@@ -15,6 +15,7 @@
   - `brasoes.py` desenha as 16 insígnias, uma por cor; `t_regras.py` confere mudas, minério, obras, fila, escudo e terreno explorado; `t_caminho.py` confere caminhos longos, corpo dentro de muro, obra atravessável e vão entre montanha e borda; `t_fazenda.py` confere fazendeiros por fazenda, bônus do moinho e treinos dos acampamentos;
   - `arte.py` pinta escudos, figuras e letras de ouro com os modelos do jogo (rodar antes dos dois de baixo);
   - `gif.py` monta o ícone animado com cenas do vídeo da partida (`gifw.py` é o gravador, que deixa abaixo de 1 MB); `banners.py` monta os banners com prints e quadros do vídeo;
+  - `guia.py` escreve as páginas do guia do GitHub (`docs/en` e `docs/pt`) com os textos e os números do próprio jogo: rodar quando mudar custo, texto, tropa ou construção. `guia_img.py` desenha os retratos e as placas de `docs/img` (também uns poucos por vez: `python guia_img.py u_archer b_mill`);
   - `openverse/buscar.py` e `openverse/baixar.py` acham e preparam os sons (todos CC0); `CREDITOS_SONS.md` lista a origem de cada um; `licencas/` tem as licenças OFL das fontes;
   - `checar.py` confere a sintaxe de todos os arquivos, textos que faltam em uma das línguas, sons que não existem e o tamanho de cada arquivo (rodar sempre antes de entregar);
   - `t_caos.py [semente] [minutos] [modo] [reinos]` roda uma partida inteira só de computadores e conta obra parada, golpe no vazio e erro; modos: conquest, keep, king, dom, time, colony;

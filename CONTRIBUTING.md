@@ -8,6 +8,7 @@
 4. No Lua file may pass 64 KB compressed: the game does not send bigger ones to players. `checar.py` measures it.
 5. `sh_props*.lua` and `sh_rigs*.lua` are generated. Change `_fontes/obras*.py` or `_fontes/unidades*.py` and run `_fontes/modelos.py`.
 6. New sounds must be CC0 and go in `_fontes/CREDITOS_SONS.md`.
+7. The guide pages in `docs/en` and `docs/pt` are written by `_fontes/guia.py` from the game's own texts and numbers. Run it after changing a cost, a text or a unit.
 
 The checks run outside the game, with Python 3 and `pip install lupa numpy scipy pillow`:
 
@@ -29,5 +30,6 @@ A merged change reaches the Workshop with the next version, not right away.
 4. Nenhum arquivo Lua pode passar de 64 KB comprimido: o jogo não envia aos jogadores. O `checar.py` mede.
 5. `sh_props*.lua` e `sh_rigs*.lua` são gerados. Mude `_fontes/obras*.py` ou `_fontes/unidades*.py` e rode `_fontes/modelos.py`.
 6. Som novo só CC0, e com a origem em `_fontes/CREDITOS_SONS.md`.
+7. As páginas do guia em `docs/en` e `docs/pt` são escritas pelo `_fontes/guia.py` com os textos e os números do jogo. Rode depois de mudar custo, texto ou tropa.
 
 Uma mudança aceita chega à Oficina na versão seguinte, não na hora.

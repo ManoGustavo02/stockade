@@ -18,6 +18,17 @@ When you get tired of looking from above, press F2 and walk through your own tow
 
 <br clear="right">
 
+## Have a look around
+
+<p align="center">
+  <a href="docs/en/units.md"><img src="docs/img/nav_units_en.jpg" alt="Units" width="49%"></a>
+  <a href="docs/en/buildings.md"><img src="docs/img/nav_buildings_en.jpg" alt="Buildings" width="49%"></a>
+  <a href="docs/en/ways-to-play.md"><img src="docs/img/nav_modes_en.jpg" alt="Ways to play" width="49%"></a>
+  <a href="docs/en/map-maker.md"><img src="docs/img/nav_maker_en.jpg" alt="Map maker" width="49%"></a>
+</p>
+
+There is also a page for the [technologies](docs/en/technologies.md), one with [every key](docs/en/controls.md) and one for [server owners](docs/en/servers.md).
+
 ## Playing it
 
 The easy way is the Steam Workshop. To run it from here, copy the `stockade` folder (the inner one, with `addon.json` inside) to `garrysmod/addons`, pick Stockade in the gamemode menu, load a big map and press F1.
@@ -31,7 +42,7 @@ On a server:
 If you play long matches with big armies, use the 64-bit version of the game. It is in Steam, under Garry's Mod > Properties > Betas > x86-64.
 
 <p align="center">
-  <img src="docs/village.jpg" alt="Soldiers fighting for a free village at night" width="100%">
+  <img src="docs/img/village.jpg" alt="Soldiers fighting for a free village at night" width="100%">
   <br><i>Taking a free village after dark. The guards disagree.</i>
 </p>
 

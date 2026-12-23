@@ -18,6 +18,17 @@ Cansou de olhar de cima? Aperte F2 e ande pela sua própria cidade.
 
 <br clear="right">
 
+## Dê uma volta
+
+<p align="center">
+  <a href="docs/pt/tropas.md"><img src="docs/img/nav_units_pt.jpg" alt="Tropas" width="49%"></a>
+  <a href="docs/pt/construcoes.md"><img src="docs/img/nav_buildings_pt.jpg" alt="Construções" width="49%"></a>
+  <a href="docs/pt/modos.md"><img src="docs/img/nav_modes_pt.jpg" alt="Modos de jogo" width="49%"></a>
+  <a href="docs/pt/criador-de-mapas.md"><img src="docs/img/nav_maker_pt.jpg" alt="Criador de mapas" width="49%"></a>
+</p>
+
+Tem também uma página com as [tecnologias](docs/pt/tecnologias.md), uma com [todas as teclas](docs/pt/controles.md) e uma para [donos de servidor](docs/pt/servidores.md).
+
 ## Como jogar
 
 O jeito fácil é pela Oficina Steam. Para rodar daqui, copie a pasta `stockade` (a de dentro, que tem o `addon.json`) para `garrysmod/addons`, escolha Stockade no menu de gamemodes, abra um mapa grande e aperte F1.
@@ -31,7 +42,7 @@ Em servidor:
 Se for jogar partidas longas com exércitos grandes, use a versão de 64 bits do jogo. Fica na Steam, em Garry's Mod > Propriedades > Betas > x86-64.
 
 <p align="center">
-  <img src="docs/village.jpg" alt="Soldados lutando por uma vila livre à noite" width="100%">
+  <img src="docs/img/village.jpg" alt="Soldados lutando por uma vila livre à noite" width="100%">
   <br><i>Tomando uma vila livre no escuro. Os guardas não gostaram.</i>
 </p>
 
