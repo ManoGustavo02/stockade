@@ -1,0 +1,8 @@
+"stockade"
+{
+	"base"		"base"
+	"title"		"Stockade"
+	"category"	"pve"
+	"menusystem"	"1"
+	"maps"		"^sk_"
+}

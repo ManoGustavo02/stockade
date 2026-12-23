@@ -1,0 +1,101 @@
+# Confere o código do gamemode sem abrir o jogo: sintaxe, nomes globais que ninguém define (um "UI" sem
+# "local UI = SK.UI" para o arquivo inteiro), chaves de texto sem tradução, mensagens de rede sem registro e
+# arquivos grandes demais para chegar ao jogador.      python checar.py
+import glob, lzma, os, re, sys
+from lupa.luajit21 import LuaRuntime
+
+GM = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "stockade", "gamemodes", "stockade", "gamemode")
+RAIZ_SOM = os.path.join(GM, "..", "..", "..", "sound")
+L = LuaRuntime(unpack_returned_tuples=True)
+scan = L.eval(r"""
+function(code, name)
+    local f, e = loadstring(code, "@" .. name)
+    if not f then return e end
+    local ju = require("jit.util")
+    -- o número das instruções muda de versão para versão: descobre compilando dois exemplos
+    local GGET = bit.band(ju.funcbc(loadstring("return xyzzy"), 1), 0xff)
+    local GSET = bit.band(ju.funcbc(loadstring("xyzzy = 1"), 2), 0xff)
+    local out = {}
+    local function walk(fn)
+        local n = ju.funcinfo(fn).bytecodes
+        for pc = 1, n - 1 do
+            local ins = ju.funcbc(fn, pc)
+            local op = bit.band(ins, 0xff)
+            local nm = op == GGET and "GGET" or (op == GSET and "GSET")
+            if nm then
+                local k = ju.funck(fn, -bit.rshift(ins, 16) - 1)
+                out[#out + 1] = {nm, k, ju.funcinfo(fn, pc).currentline}
+            end
+        end
+        for k = -1, -65536, -1 do
+            local c = ju.funck(fn, k)
+            if c == nil then break end
+            if type(c) == "proto" then walk(c) end
+        end
+    end
+    walk(f)
+    return out
+end""")
+# o que o Garry's Mod e o Lua já trazem
+OK = set("""_G assert error ipairs pairs next pcall xpcall print select tonumber tostring type unpack setmetatable getmetatable rawget rawset
+math string table os bit coroutine debug collectgarbage require loadstring jit GM GAMEMODE SERVER CLIENT include AddCSLuaFile
+Angle AngleRand Color Vector VectorRand Matrix Mesh Material CreateMaterial CreateSound CreateConVar CreateClientConVar GetConVar GetConVar_Internal RunConsoleCommand
+CurTime RealTime SysTime FrameTime RealFrameTime FrameNumber UnPredictedCurTime EyePos EyeAngles EyeVector LocalPlayer ScrW ScrH ScreenScale Entity Player IsValid IsEntity
+isstring isnumber istable isfunction isbool isvector isangle ispanel isentity Lerp LerpVector LerpAngle LerpColor ColorAlpha HSVToColor ColorToHSV
+Msg MsgC MsgN MsgAll ErrorNoHalt ErrorNoHaltWithStack ProtectedCall PrintMessage PrintTable Format CompileString CompileFile Derma_Message
+ents player team net file util timer hook concommand cvars surface draw render cam mesh gui input vgui derma language sound resource game engine physenv effects list gamemode
+usermessage http sql constraint cleanup undo properties menubar notification achievements killicon markup matproxy scripted_ents weapons spawnmenu steamworks system chat umsg navmesh ai baseclass saverestore undo
+g_VoicePanelList g_SpawnMenu g_ContextMenu CAMI sam ULib ulx Praetor DynamicLight DrawColorModify ParticleEmitter EmitSound Sound SuppressHostEvents DamageInfo AddOriginToPVS RecipientFilter
+utf8 TextEntryLoseFocus GetRenderTarget GetRenderTargetEx GetHostName DEFINE_BASECLASS BRANCH VERSION ClientsideModel SoundDuration AccessorFunc IncludeCS WorldToLocal LocalToWorld SafeRemoveEntity
+SetClipboardText FindMetaTable tobool gameevent color_white color_black vector_origin angle_zero vector_up STNDRD MsgAllN CreateFont DisableClipping halo SafeRemoveEntityDelayed SortedPairs NULL player_manager""".split())
+CONST = re.compile(r"^(TEXT_ALIGN|KEY|MOUSE|BOX|MATERIAL|MASK|CONTENTS|MOVETYPE|SOLID|COLLISION_GROUP|RENDER|STENCIL|OBS_MODE|IN|FL|EF|HUD|SNDLVL|CHAN|FCVAR|FORCE|TOP|BOTTOM|LEFT|RIGHT|FILL|NODOCK|ACT|PATTACH|DMG|SF|BLEND|BLENDFUNC|IMAGE|RT|TEXTUREFLAGS|CREATERENDERTARGETFLAGS|SURF|TEAM|USE|TYPE|HITGROUP|LIFE|SIM|ONOFF|FORCE_|TRANSMIT|MAT|FVPHYSICS|RENDERMODE|RENDERGROUP|kRender)(_|\d|$)")
+bad = 0
+src = {}
+for p in sorted(glob.glob(os.path.join(GM, "**", "*.lua"), recursive=True)):
+    src[os.path.relpath(p, GM).replace("\\", "/")] = open(p, encoding="utf-8").read()
+defined, uses = set(), []
+for name, code in src.items():
+    r = scan(code, name)
+    if isinstance(r, str):
+        print("SINTAXE", r); bad += 1; continue
+    for k in range(1, len(r) + 1):
+        op, g, line = r[k][1], r[k][2], r[k][3]
+        if op == "GSET" and g not in ("SK",):
+            defined.add(g)
+            if g not in OK: print("GLOBAL CRIADO %s:%d %s" % (name, line, g)); bad += 1
+        elif op == "GGET":
+            uses.append((name, line, g))
+seen = set()
+for name, line, g in uses:
+    if g in OK or g == "SK" or CONST.match(g) or g in defined or (name, g) in seen: continue
+    seen.add((name, g)); bad += 1
+    print("NOME QUE NÃO EXISTE %s:%d %s" % (name, line, g))
+lang = src["sh_lang.lua"]
+en = set(re.findall(r"\ben\.(\w+)", lang)); pt = set(re.findall(r"\bpt\.(\w+)", lang))
+for k in sorted(en ^ pt): print("SÓ EM UMA LÍNGUA", k); bad += 1
+# textos montados na hora (nome de tropa, prédio, tecnologia, missão, modo, som): confere pela própria tabela de dados
+defs = next(v for k, v in src.items() if k.endswith("sh_defs.lua"))
+def nomes(tab):
+    corpo = defs[defs.index("SK.%s = {" % tab):]
+    corpo = corpo[:corpo.index("\n}")]
+    return re.findall(r"^    (\w+) = \{", corpo, re.M)
+def lista(tab):
+    return re.findall(r'"(\w+)"', re.search(r"SK\.%s = \{(.*?)\}" % tab, defs, re.S).group(1))
+feitos = [p + n for n in nomes("Units") for p in ("u_", "d_")] + [p + n for n in nomes("Buildings") for p in ("b_", "d_")] + [p + n for n in nomes("Techs") for p in ("t_", "d_")]
+feitos += ["ms_" + k for k in lista("MISSION_KINDS")] + ["set_vic_" + m + s for m in lista("MODES") for s in ("", "_desc")]
+for k in feitos:
+    if k not in en: print("TEXTO SEM TRADUÇÃO (montado)", k); bad += 1
+snd = src["cl_sound.lua"]
+for f in set(re.findall(r'"(stockade/\w+\.ogg)"', snd)):
+    if not os.path.exists(os.path.join(RAIZ_SOM, f)): print("SOM QUE NÃO EXISTE", f); bad += 1
+for name, code in src.items():
+    for k in re.findall(r"""\bT\(\s*["']([A-Za-z0-9_]+)["']\s*[,)]""", code):
+        if k not in en: print("TEXTO SEM TRADUÇÃO %s %s" % (name, k)); bad += 1
+regs = set(re.findall(r'"(sk_\w+)"', src["sh_net.lua"]))
+for name, code in src.items():
+    for k in re.findall(r'net\.(?:Start|Receive)\(\s*"(\w+)"', code):
+        if k.startswith("sk_") and k not in regs: print("REDE SEM REGISTRO %s %s" % (name, k)); bad += 1
+    n = len(lzma.compress(code.encode(), format=lzma.FORMAT_ALONE))
+    if n > 62000: print("GRANDE DEMAIS %s %d bytes" % (name, n)); bad += 1
+print("%d arquivos, %d problema(s)" % (len(src), bad))
+sys.exit(1 if bad else 0)

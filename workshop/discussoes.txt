@@ -1,0 +1,45 @@
+========================================
+DISCUSSÃO 1
+========================================
+Título:
+Feedback & suggestions / Feedback e sugestões
+
+Texto:
+Got an idea for Stockade or something you would change? Post it here. New units or buildings, AI behaviour, balance, maps that play well, editor tools, settings you miss, anything goes. I read everything and the good ones end up in updates.
+
+[hr][/hr]
+
+Tem uma ideia para o Stockade ou algo que você mudaria? Manda aqui. Unidades ou construções novas, comportamento da IA, balanceamento, mapas que ficam bons, ferramentas do editor, configurações que fazem falta, vale tudo. Eu leio tudo e as boas viram atualização.
+
+========================================
+DISCUSSÃO 2
+========================================
+Título:
+Bug reports / Reportar bugs
+
+Texto:
+Found a bug? Post it here with as much of this as you can:
+[list]
+[*]Gamemode version (the server console prints "[Stockade] vX.X.X loaded" on start)
+[*]Map, and whether it was a random field or a saved scenario
+[*]How many players and AI, and the AI levels
+[*]Admin mod (SAM, ULX, none...) and other addons that might be related
+[*]Errors from the console (copy the red/yellow text)
+[*]Whether it happened in the lobby, during the match, in walk mode, in the editor or on the results screen
+[*]What you did, what you expected and what happened
+[/list]
+Screenshots or a short clip help a lot.
+
+[hr][/hr]
+
+Achou um bug? Poste aqui com o máximo disso que conseguir:
+[list]
+[*]Versão do gamemode (o console do servidor mostra "[Stockade] vX.X.X loaded" ao iniciar)
+[*]Mapa, e se era um campo aleatório ou um cenário salvo
+[*]Quantos jogadores e IAs, e os níveis das IAs
+[*]Admin mod (SAM, ULX, nenhum...) e outros addons que possam ter relação
+[*]Erros do console (copie o texto vermelho/amarelo)
+[*]Se aconteceu no lobby, durante a partida, no modo andar, no editor ou na tela de resultados
+[*]O que você fez, o que esperava e o que aconteceu
+[/list]
+Prints ou um vídeo curto ajudam muito.

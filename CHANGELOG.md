@@ -1,0 +1,245 @@
+# Changelog
+
+## 1.3.0
+
+### English
+
+- Six ways to play, picked at the war table: Conquest, Fall of the keep, Kill the king, Villages, Against the clock and Peaceful colony. In the colony nobody can attack anybody: just build, do missions and mind the wolves.
+- Free villages on the map. Beat the guards, hold the square with soldiers and the village joins you: it sends resources without a pause and houses 5 more people.
+- Day and night. After dark everyone sees less far, and wolves come out looking for your food.
+- Wild animals: deer to hunt, wolf packs, and bears that are better left alone.
+- Missions, from easy to hard, with bigger rewards for the harder ones.
+- Houses can grow: spend wood to add a second and a third floor. Works with several houses selected at once.
+- New building: Infirmary. Trains plague doctors, who heal wounded soldiers and peasants.
+- New building: Foundry. Research Gunpowder at the smithy to get musketeers and cannons. They hit hard and cost a lot.
+- Idle soldiers now defend themselves and the people around them.
+- Catapults do more damage to towers, and the computer brings siege weapons against players who hide behind towers.
+- The computer rests between attacks. Choose long pauses, normal or relentless.
+- Stone, iron, wood and berries are spread more evenly between the realms. You can also choose how much there is on the field.
+- Stone walls: easier to place, they get finished, and broken pieces can be rebuilt.
+- Fixed peasants chopping trees that were not there, builders stopping halfway and the pose for carrying wood.
+- Fixed clicking one peasant selecting all of them.
+- Fixed the chest model, which had missing parts.
+- Fixed fog being drawn over buildings.
+- Fixed two script errors: cl_voice.lua ('UI') and sh_sim.lua ('at').
+- Much lighter with big armies: on maps with water the whole match was being drawn four times per frame. Troops also share their routes now.
+- Uses less memory on the 32-bit version of the game, which was crashing in longer matches. If you can, use the 64-bit version (Steam > Garry's Mod > Properties > Betas > x86-64).
+- The code is now on GitHub: https://github.com/ManoGustavo02/stockade
+
+### Português
+
+- Seis jeitos de jogar, escolhidos na mesa de guerra: Conquista, Queda do castelo, Morte ao rei, Vilas, Contra o relógio e Colônia em paz. Na colônia ninguém pode atacar ninguém: é só construir, fazer missões e cuidar dos lobos.
+- Vilas livres pelo mapa. Vença os guardas, segure a praça com soldados e a vila é sua: ela manda recursos sem parar e abriga mais 5 pessoas.
+- Dia e noite. Depois que escurece todo mundo enxerga menos longe, e os lobos saem atrás da sua comida.
+- Animais selvagens: cervos para caçar, matilhas de lobos e ursos que é melhor não incomodar.
+- Missões, das fáceis às difíceis, com recompensa maior nas difíceis.
+- As casas crescem: gaste madeira para erguer o segundo e o terceiro andar. Funciona com várias casas selecionadas.
+- Construção nova: Enfermaria. Treina médicos da peste, que curam soldados e camponeses feridos.
+- Construção nova: Fundição. Pesquise Pólvora na ferraria para ter mosqueteiros e canhões. Batem forte e custam caro.
+- Soldados parados agora se defendem e defendem quem está por perto.
+- Catapultas causam mais dano em torres, e o computador leva armas de cerco contra quem se esconde atrás delas.
+- O computador descansa entre os ataques. Escolha pausas longas, normais ou sem descanso.
+- Pedra, ferro, madeira e frutas ficaram mais bem divididos entre os reinos. Também dá para escolher a quantidade no campo.
+- Muralhas de pedra: mais fáceis de colocar, são concluídas, e as partes quebradas podem ser reerguidas.
+- Corrigidos os camponeses cortando árvores que não existiam, a obra que parava no meio e a pose de carregar lenha.
+- Corrigido o clique em um camponês que selecionava todos.
+- Corrigido o modelo do baú, que estava com partes faltando.
+- Corrigida a névoa desenhada por cima das construções.
+- Corrigidos dois erros de script: cl_voice.lua ('UI') e sh_sim.lua ('at').
+- Muito mais leve com exércitos grandes: em mapas com água a partida inteira era desenhada quatro vezes por quadro. As tropas também passaram a dividir os caminhos.
+- Gasta menos memória na versão de 32 bits do jogo, que fechava sozinha em partidas longas. Se puder, use a versão de 64 bits (Steam > Garry's Mod > Propriedades > Betas > x86-64).
+- O código agora está no GitHub: https://github.com/ManoGustavo02/stockade
+
+## 1.2.0
+
+### English
+
+- Smarter pathfinding: troops and peasants look over the whole map for the way, so they no longer stop halfway on big maps full of mountains and walls.
+- Units no longer sink into walls, gates, trees or mountains: the whole body collides now, not only its middle.
+- Walls and gates still under construction can be walked across, so builders no longer go round a forest to reach the other side. Whoever is standing on one steps out when it is finished.
+- Mountains near the edge of the map now reach the edge. The strip that let units (and the computer) sneak around walls is gone.
+- The unit panel shows how much a peasant is carrying, so leftovers from an interrupted job are no longer a mystery.
+- Voice: the list of who is talking moved to the left, under the realm's seal, so it no longer covers the orders of the selected troops.
+- New war table option: Voice for Everyone or Allies only. With Allies only you only hear your own side; whoever is out hears everyone but cannot talk to those still playing.
+- Farms next to a mill yield 30% more food. When placing a farm, the mill's range is drawn on the ground.
+- New mill techs: Crop Rotation (2 farmers per farm) and Open Fields (3 farmers per farm).
+- New camp techs: Tree Nursery at the lumber camp and Prospecting at the mining camp: saplings and seams come sooner, and more of them.
+- The farm panel shows how many farmers it has and whether it gets the mill bonus.
+- Flags now wave in the wind as real cloth, all blowing the same way: on the keep, towers, harbours and walls.
+- The king walks with his sword lowered and a hand on his belt, and raises the sword to point when giving an order.
+- Houses: the beam that crossed the small upper window was fixed.
+- The computer uses the new techs.
+
+### Português
+
+- Caminhos mais espertos: tropas e camponeses procuram o caminho no mapa inteiro e não param mais no meio em mapas grandes, cheios de montanhas e muralhas.
+- As unidades não entram mais em muralhas, portões, árvores ou montanhas: agora o corpo inteiro colide, e não só o meio dele.
+- Dá para atravessar muralhas e portões ainda em obra, então quem constrói não precisa mais dar a volta pela floresta. Quem estiver em cima sai para o lado quando a obra fica pronta.
+- As montanhas perto da borda do mapa agora vão até a borda. Acabou a faixa por onde as unidades (e o computador) passavam escondidas por fora das muralhas.
+- O painel da unidade mostra quanto o camponês está carregando, então a sobra de um trabalho interrompido não é mais mistério.
+- Voz: a lista de quem está falando foi para a esquerda, embaixo do brasão do reino, e não cobre mais as ordens das tropas selecionadas.
+- Opção nova na mesa de guerra: Voz para Todo mundo ou Só aliados. Em Só aliados você ouve só o seu lado; quem já perdeu ouve todo mundo, mas não fala com quem ainda está jogando.
+- Fazendas perto de um moinho rendem 30% a mais de comida. Ao colocar uma fazenda, o alcance do moinho aparece no chão.
+- Treinos novos no moinho: Rotação de Culturas (2 fazendeiros por fazenda) e Campos Abertos (3 fazendeiros por fazenda).
+- Treinos novos nos acampamentos: Viveiro de Mudas na serraria e Prospecção no acampamento de mina: mudas e veios vêm mais cedo, e em maior número.
+- O painel da fazenda mostra quantos fazendeiros ela tem e se ganha o bônus do moinho.
+- As bandeiras agora balançam ao vento como pano de verdade, todas para o mesmo lado: no castelo, nas torres, nos portos e nas muralhas.
+- O rei anda com a espada baixa e a mão na cintura, e ergue a espada para apontar quando dá uma ordem.
+- Casas: corrigida a viga que passava na frente da janelinha de cima.
+- O computador usa os treinos novos.
+
+## 1.1.0
+
+### English
+
+- Lumber camps now plant saplings around them, and they grow into full trees. Mining camps uncover new stone and iron as time goes by.
+- New training at the barracks: Shield Drill. Spearmen and swordsmen raise the shield and can block blows and arrows coming from the front.
+- Each of the 16 colours now has its own crest: shields, tunics, banners, flags, wax seals and the war table.
+- Shields remade: iron rim, studs, painted wood and the crest of the realm.
+- Land you have explored stays open after your troops leave. If you prefer the old way, the war table has an option for the fog to close again.
+- Placing a building: the ground shows in green or red where it fits, with a cross on the blocked spots, and the reason is written beside it.
+- Buildings can now face all four sides. Press R, or hold Shift and use the mouse wheel.
+- Building queue: tell a busy peasant to build something else and it waits in line, with a ghost of the building on the ground.
+- Builders spread around the work, change places now and then and no longer stop halfway.
+- Camera: hold the right mouse button and drag to look around, even while moving. A quick click still gives orders. End puts the camera back.
+- Fixed peasants chopping the air when no tree could be reached.
+- Wheat farmers now carry a sheaf of wheat instead of a basket of fruit.
+- The number shown on each delivery is bigger and easier to read.
+- The war table now closes as soon as the match starts and goes straight to the loading screen.
+- Minimap is brighter.
+
+### Português
+
+- A serraria agora planta mudas em volta dela, e elas crescem até virar árvore. O acampamento de mina revela pedra e ferro novos com o passar do tempo.
+- Treino novo no quartel: Treino de Escudo. Lanceiros e espadachins erguem o escudo e podem bloquear golpes e flechas que vêm de frente.
+- Cada uma das 16 cores agora tem a sua própria insígnia: escudos, túnicas, estandartes, bandeiras, selos de cera e a mesa de guerra.
+- Escudos refeitos: borda de ferro, rebites, madeira pintada e a insígnia do reino.
+- O terreno explorado continua aberto depois que as tropas saem. Se preferir como era antes, a mesa de guerra tem uma opção para a névoa voltar a fechar.
+- Na hora de construir, o chão mostra em verde ou vermelho onde cabe, com um X nos pontos bloqueados, e o motivo aparece escrito ao lado.
+- As construções agora viram para os quatro lados. Aperte R, ou segure Shift e use a roda do mouse.
+- Fila de construção: mande um camponês ocupado construir outra coisa e ela espera a vez, com um fantasma da construção no chão.
+- Quem constrói se espalha em volta da obra, troca de lugar de vez em quando e não para mais no meio.
+- Câmera: segure o botão direito do mouse e arraste para olhar em volta, até andando. Um clique rápido continua dando ordens. End volta a câmera ao normal.
+- Corrigidos os camponeses que davam machadadas no ar quando não dava para chegar em nenhuma árvore.
+- Quem trabalha no trigo agora carrega um feixe de trigo em vez de um cesto de frutas.
+- O número que aparece em cada entrega está maior e mais fácil de ler.
+- A mesa de guerra agora fecha assim que a partida começa e vai direto para a tela de carregamento.
+- Minimapa mais claro.
+
+## 1.0.2
+
+### English
+
+- Fog of war remade: the land, trees, rocks and mountains are always in sight. The fog only hides enemy troops, enemy buildings and chests.
+- The fog now looks the same over the whole map, without lighter and darker patches or cut lines.
+- The mist drifts and changes shape, and opens and closes smoothly as your people move.
+- Minimap: the whole land is visible, darker where you have no vision. Enemy buildings and chests you already found stay marked.
+- You can now place buildings on ground you have not explored yet.
+- Every delivery shows how much came in ("+10") where it was dropped off and under the counter at the top, with a soft sound.
+- Axe, pickaxe, hammer and sickle: the grip and the swing were redone, and the blade now hits the target.
+- Peasants now pick berries by hand into a basket. The sickle is only used on the wheat.
+- Workers stand at the right distance and face the tree, rock or bush they are working on.
+- Archers remade: they take an arrow from the quiver, set it on the string, draw until the bow bends, and release.
+- Arrows leave from the bow, fly straighter and stay stuck in whoever or whatever they hit. If the target falls first, the arrow lands in the ground instead of stopping in the air.
+- Castles, towers and war galleys now show a volley of arrows instead of a single one. Damage is the same.
+- Catapult reload remade: the crew hooks the rope, winds the arm down with the cranks and loads a new stone.
+- Catapult stones stop at the front of the building and break into pieces, with dust and a mark on the ground.
+- Sword, spear, knight and ram attacks redone: blades cut with the edge and the ram crew holds the log.
+- Units now flinch when hit, and the sound and effect change between armour, body, wood and stone.
+
+### Português
+
+- Névoa de guerra refeita: o terreno, as árvores, as pedras e as montanhas ficam sempre à vista. A névoa só esconde tropas inimigas, construções inimigas e baús.
+- A névoa agora é igual no mapa inteiro, sem partes mais claras e mais escuras nem linhas cortadas.
+- A bruma se move e muda de forma, e abre e fecha suavemente conforme a sua gente anda.
+- Minimapa: todo o terreno aparece, mais escuro onde você não tem visão. Construções inimigas e baús que você já achou continuam marcados.
+- Agora dá para construir em terreno ainda não explorado.
+- Cada entrega mostra quanto entrou ("+10") no lugar onde foi deixada e embaixo do contador lá em cima, com um som leve.
+- Machado, picareta, martelo e foice: a empunhadura e o golpe foram refeitos, e a lâmina agora acerta o alvo.
+- Os camponeses agora colhem as frutas com as mãos e colocam num cesto. A foice só é usada no trigo.
+- Quem trabalha fica na distância certa e virado para a árvore, pedra ou moita.
+- Arqueiros refeitos: pegam a flecha na aljava, encaixam na corda, puxam até o arco vergar e soltam.
+- As flechas saem do arco, voam mais retas e ficam presas em quem ou no que acertam. Se o alvo cair antes, a flecha termina no chão em vez de parar no ar.
+- Castelos, torres e galés de guerra agora mostram uma salva de flechas em vez de uma só. O dano é o mesmo.
+- Recarga da catapulta refeita: a equipe engata a corda, abaixa o braço nas manivelas e coloca outra pedra.
+- As pedras da catapulta param na frente da construção e se quebram em pedaços, com poeira e marca no chão.
+- Ataques de espada, lança, cavaleiro e aríete refeitos: a lâmina corta com o fio e a equipe do aríete segura o tronco.
+- As unidades agora recuam quando são atingidas, e o som e o efeito mudam entre armadura, corpo, madeira e pedra.
+
+## 1.0.1
+
+### English
+
+- Fixed the empty map: on maps like gm_flatgrass nothing from the match was drawn (troops, buildings, trees, fog).
+- Fixed players being invisible before the match.
+- Fixed the errors when opening the war table and the map maker.
+- Noclip can be turned off again with the same key.
+- The mouse no longer gets stuck in the centre when another addon closes a window.
+- Only one tag over each head: if another addon already shows one, Stockade hides its own. The server can also choose automatic, always on or off.
+- Stockade's own tag now has picture, name, rank and realm.
+- Characters remade: faces, hats, helmets, hoods, clothes, hands and the king's cape.
+- New axe, sickle, hammer and shields.
+- Buildings fixed: tower and mill doors, gates, stable, chimneys, signs and the scarecrow.
+- War table: every colour shows its square and its name.
+- The hourglass on the loading screen now runs its sand and turns over.
+- Nicknames with fancy letters no longer show up as empty boxes.
+- Clearer text and new pictures of the units and buildings in the commander's book.
+
+### Português
+
+- Corrigido o mapa vazio: em mapas como o gm_flatgrass nada da partida aparecia (tropas, construções, árvores, névoa).
+- Corrigidos os jogadores invisíveis antes da partida.
+- Corrigidos os erros ao abrir a mesa de guerra e o criador de mapas.
+- O noclip agora desliga com a mesma tecla.
+- O mouse não fica mais preso no centro quando outro addon fecha uma janela.
+- Só uma etiqueta acima da cabeça: se outro addon já mostra uma, o Stockade esconde a dele. O servidor também pode escolher entre automático, sempre ligado ou desligado.
+- A etiqueta do Stockade agora tem foto, nome, cargo e reino.
+- Personagens refeitos: rostos, chapéus, capacetes, capuzes, roupas, mãos e a capa do rei.
+- Machado, foice, martelo e escudos novos.
+- Construções corrigidas: portas da torre e do moinho, portões, estábulo, chaminés, placas e o espantalho.
+- Mesa de guerra: toda cor mostra o quadradinho e o nome.
+- A ampulheta da tela de carregamento agora escorre a areia e vira.
+- Nomes com letras especiais não aparecem mais como quadradinhos vazios.
+- Textos mais nítidos e imagens novas das unidades e construções no livro do comandante.
+
+## 1.0.0
+
+### English
+
+- First release: a medieval real-time strategy gamemode played over the whole map you are on.
+- Every match raises its own land: mountains that climb from low hills to snowy tops, with passes to march through, woods and quarries everywhere, and the realms far from each other.
+- The real map counts: walls, slopes, water and halls at ground level are part of the field. Nothing is ever placed underground or in the water.
+- Arrows fly in an arc: archers shoot over low ridges, but not over a high mountain.
+- Map maker: raise and smooth mountains, scatter rocks, plant resources, place realms and chests, paint mirrored, undo, set the rules and play on it right away.
+- Four resources, 17 buildings, 9 units and 14 technologies.
+- Palisades, stone walls, gates and towers. Walls joined to a tower are manned: they take less damage and the tower shoots farther.
+- Harbours with a pier into the water, transport ships that carry troops across, and war galleys.
+- Formations, slopes climbed on foot, old chests with materials, fog of war.
+- Computer lords on easy, normal, hard and brutal. They build walls and towers, repair, raid, retreat and help their allies. Eight realms by default, from 2 to 16 chosen at the war table, free for all or in teams.
+- On foot you are a king among your army: call the soldiers around you, send them, or have them follow you.
+- Watching: free camera, a war camera that finds the fighting, or the view of any commander, with the numbers of every realm.
+- War table with banners, match rules, pause, resign and a results screen with a graph of the match.
+- Works with Praetor, SAM and ULX: their permissions, their commands on a staff page, and goto, bring, freeze and jail during a match. Any CAMI addon too. Without an admin addon the game's own ranks decide: superadmin does everything, admin hosts and makes maps, users play.
+- The chat and the Tab list are the game's own or those of your addons. Team chat speaks to your allies.
+- No spawn menu, props or tools while it runs.
+- English and Portuguese.
+
+### Português
+
+- Primeira versão: um gamemode de estratégia medieval em tempo real jogado no mapa inteiro em que você está.
+- Cada partida ergue o próprio terreno: montanhas que sobem de colinas baixas até topos com neve, com passagens para as tropas, florestas e pedreiras por toda parte, e os reinos longe uns dos outros.
+- O mapa de verdade conta: paredes, ladeiras, água e interiores no nível do chão fazem parte do campo. Nada é colocado no subterrâneo nem dentro da água.
+- As flechas voam em arco: o arqueiro atira por cima de morros baixos, mas não de uma montanha alta.
+- Criador de mapas: erga e suavize montanhas, espalhe pedras, plante recursos, coloque reinos e baús, pinte espelhado, desfaça, escolha as regras e jogue na hora.
+- Quatro recursos, 17 construções, 9 unidades e 14 tecnologias.
+- Paliçadas, muralhas de pedra, portões e torres. A muralha ligada a uma torre fica guarnecida: sofre menos dano e a torre atira mais longe.
+- Portos com píer que entra na água, navios que atravessam tropas e galés de guerra.
+- Formações, ladeiras escaladas a pé, baús antigos com materiais, névoa de guerra.
+- Senhores do computador no fácil, normal, difícil e brutal. Eles erguem muralhas e torres, consertam, saqueiam, recuam e ajudam os aliados. Oito reinos no padrão, de 2 a 16 escolhidos na mesa de guerra, todos contra todos ou em times.
+- A pé, você é um rei no meio do exército: chame os soldados em volta, mande atacar ou faça eles seguirem você.
+- Assistindo: câmera livre, câmera da guerra que acha a luta, ou a visão de qualquer comandante, com os números de cada reino.
+- Mesa de guerra com estandartes, regras da partida, pausa, rendição e tela de resultados com o gráfico da partida.
+- Funciona com Praetor, SAM e ULX: as permissões deles, os comandos deles numa página da equipe, e goto, bring, freeze e jail durante a partida. Qualquer addon com CAMI também. Sem addon de administração, valem os cargos do próprio jogo: superadmin faz tudo, admin comanda e cria mapas, user joga.
+- O chat e a lista do Tab são os do jogo ou os dos seus addons. O chat de time fala com os aliados.
+- Sem menu de spawn, props ou ferramentas enquanto ele roda.
+- Inglês e português.

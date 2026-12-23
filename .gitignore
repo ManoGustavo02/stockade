@@ -1,0 +1,11 @@
+_fontes/_antigo/
+_fontes/previa/
+_fontes/prints/
+_fontes/openverse/brutos/
+_fontes/openverse/*.log
+_fontes/openverse/resultados.json
+_fontes/openverse/curtos.txt
+_fontes/caminhos_locais.py
+__pycache__/
+*.pyc
+*.gma

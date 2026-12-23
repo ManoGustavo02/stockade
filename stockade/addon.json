@@ -1,0 +1,6 @@
+{
+    "title": "Stockade - Medieval RTS",
+    "type": "gamemode",
+    "tags": ["fun", "build"],
+    "ignore": ["*.psd", "*.py", "*.md", ".git/*"]
+}
