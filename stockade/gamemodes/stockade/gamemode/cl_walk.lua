@@ -252,10 +252,12 @@ function WK.Point()
     local tg = WK.Target()
     local foe = tg and tg.kind ~= "n" and not SK.Allied(tg.e.f)
     local cx, cy = WK.Spot()
+    local ferry = tg and tg.kind == "u" and tg.e.f == C.myF and SK.Units[tg.e.t].cargo
+    if ferry then cx, cy = tg.e.x, tg.e.y end
     if foe then cx, cy = tg.e.x + (tg.e.w or 0) / 2, tg.e.y + (tg.e.h or 0) / 2 end
     if not cx then SK.Snd.Play("deny", 0.5) return end
     WK.follow = false
-    if orderTo(cx, cy, foe and tg.e.id or 0) then
+    if orderTo(cx, cy, (foe or ferry) and tg.e.id or 0) then
         LocalPlayer().SKPointAt = CurTime()
         SK.Input.Mark(cx, cy, foe and "attack" or "move")
         SK.Snd.Play(foe and "ack_attack" or "ack_move", 0.7)

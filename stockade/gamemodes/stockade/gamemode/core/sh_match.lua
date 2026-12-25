@@ -363,10 +363,21 @@ function SK.Footprint(t, rot)
     return d.w, d.h
 end
 
+-- how many towers of ours are up or going up, and how many the rules allow (nil = no limit)
+function Match:Towers(f)
+    local n, cap = 0, self.set.towers or 8
+    for _, b in pairs(self.blds) do if b.t == "tower" and b.f == f then n = n + 1 end end
+    return n, cap > 0 and cap or nil
+end
+
 -- can faction f place building t at x, y?
 function Match:CanPlace(f, t, x, y, rot)
     local def = SK.Buildings[t]
     if not def then return false, "bad" end
+    if t == "tower" and f ~= 0 then
+        local n, cap = self:Towers(f)
+        if cap and n >= cap then return false, "towers" end
+    end
     local w, h = SK.Footprint(t, rot)
     local G = self.G
     local ents = self.ents
@@ -379,6 +390,17 @@ function Match:CanPlace(f, t, x, y, rot)
         end
     end
     if def.hall and f ~= 0 then return false, "bad" end
+    -- Nobody plans on ground their side has never seen: the answer alone would tell what stands there.
+    local F = self.factions[f]
+    if F and F.kind == "human" and self.set.fog and not self.set.reveal then
+        local seen = self.seen[self:VGroup(F)]
+        for yy = y, y + h - 1 do
+            for xx = x, x + w - 1 do
+                local i = seen and G:Idx(xx, yy)
+                if i and not seen[i] then return false, "unseen" end
+            end
+        end
+    end
     -- a wall may climb a kerb or a slope: that is where a gap would hurt most
     local ok, why = G:AreaFree(x, y, w, h, ignore, def.wall and 60 or (def.farm and 40 or 34), def.tall, def.wall)
     if not ok then return false, why end
@@ -576,6 +598,7 @@ function Match:KillUnit(u, killer)
     if u.cargo and F then
         for _, c in ipairs(u.cargo) do
             F.pop = F.pop - c.def.pop
+            if self.aboard then self.aboard[c.id] = nil end
             F.stats.lost = F.stats.lost + 1
         end
         u.cargo, u.cargoPop = nil, 0
@@ -607,6 +630,73 @@ function Match:UCost(u, breach)
     return self:Cost(u.f, breach, c == "cavalry" or c == "siege")
 end
 
+-- Where a ship and people on land can meet: the beach nearest to (x, y) that this ship can sail to. land: the stretch of
+-- land it has to be on (nil = any); far: how much the ship's own way counts. Returns land x, y and water x, y.
+function Match:Landing(ship, x, y, land, far)
+    local G = self.G
+    local sea, _, shores = G:Waters()
+    local si = G:Idx(math.floor(ship.x), math.floor(ship.y))
+    local mine = si and sea[si]
+    if not mine then return nil end
+    far = far or 0.35
+    local blk, best, bs = G.blk, nil, nil
+    for k = 1, #shores do
+        local s = shores[k]
+        if s[5] == mine and (not land or s[6] == land) then
+            local dx, dy = s[1] + 0.5 - x, s[2] + 0.5 - y
+            local ex, ey = s[3] + 0.5 - ship.x, s[4] + 0.5 - ship.y
+            local c = math.sqrt(dx * dx + dy * dy) + far * math.sqrt(ex * ex + ey * ey) + s[7] * 2
+            if (not bs or c < bs) and blk[G:Idx(s[1], s[2])] == 0 and blk[G:Idx(s[3], s[4])] == 0 then best, bs = s, c end
+        end
+    end
+    if best then return best[1] + 0.5, best[2] + 0.5, best[3] + 0.5, best[4] + 0.5 end
+end
+
+-- the stretch of land someone stands on
+function Match:LandOf(x, y)
+    local G = self.G
+    local _, country = G:Waters()
+    local i = G:Idx(math.floor(x), math.floor(y))
+    if i and country[i] then return country[i] end
+    local j = G:NearestOpen(x, y, self:Cost(0, false), 4)
+    return j and country[j]
+end
+
+-- send people to one of our transports, and the transport to the beach nearest to them.
+-- Returns how many go and how many asked; or nil and why not ("full", "shore")
+function Match:SendAboard(f, ids, ship, queue)
+    local list = {}
+    for _, id in ipairs(ids) do
+        local u = self.units[id]
+        if u and u.f == f and not u.def.naval then list[#list + 1] = u end
+    end
+    if #list == 0 then return 0, 0 end
+    -- whoever is nearest goes first, as many as still fit
+    table.sort(list, function(a, b)
+        local da, db = (a.x - ship.x) ^ 2 + (a.y - ship.y) ^ 2, (b.x - ship.x) ^ 2 + (b.y - ship.y) ^ 2
+        if da ~= db then return da < db end
+        return a.id < b.id
+    end)
+    local room, go, sx, sy = ship.def.cargo - (ship.cargoPop or 0), {}, 0, 0
+    for _, u in ipairs(list) do
+        if u.def.pop <= room then
+            room = room - u.def.pop
+            go[#go + 1] = u
+            sx, sy = sx + u.x, sy + u.y
+        end
+    end
+    if #go == 0 then return nil, "full" end
+    sx, sy = sx / #go, sy / #go
+    local lx, ly, wx, wy = self:Landing(ship, sx, sy, self:LandOf(go[1].x, go[1].y))
+    if not lx then return nil, "shore" end
+    for _, u in ipairs(go) do
+        u.halt = nil
+        self:Give(u, {t = "board", id = ship.id, x = lx, y = ly}, queue)
+    end
+    if (ship.x - wx) ^ 2 + (ship.y - wy) ^ 2 > 0.6 then self:Give(ship, {t = "move", x = wx, y = wy}) else ship.ord, ship.path = {}, nil end
+    return #go, #list
+end
+
 -- take a unit aboard: it leaves the field until the ship lands it
 function Match:Board(u, ship)
     if u.def.naval or not ship.def.cargo then return false end
@@ -622,37 +712,44 @@ function Match:Board(u, ship)
     self.nUnits = math.max(0, (self.nUnits or 1) - 1)
     u.ord, u.path, u.tgt, u.aboard = {}, nil, nil, ship.id
     ship.cargo[#ship.cargo + 1] = u
+    self.aboard = self.aboard or {}
+    self.aboard[u.id] = ship.id
     ship.cargoPop = (ship.cargoPop or 0) + u.def.pop
     self:Emit({"board", u.id, ship.id, ship.f})
     return true
 end
 
--- put everyone ashore on open land around the ship; returns how many landed
-function Match:Unload(ship, tx, ty)
+-- put everyone ashore on open land around (lx, ly), and send them on to (tx, ty) if there is somewhere to go; returns how
+-- many landed
+function Match:Unload(ship, lx, ly, tx, ty)
     if not ship.cargo or #ship.cargo == 0 then return 0 end
     local G = self.G
-    local land = self:Cost(ship.f, false)
-    local taken, left, n = {}, {}, 0
+    local walk, _, country = self:Cost(ship.f, false), G:Waters()
+    local home = self:LandOf(lx, ly)
+    -- on this side of the cliffs only
+    local function land(i) return country[i] == home and walk(i) or nil end
+    local taken, left, out = {}, {}, {}
     for _, u in ipairs(ship.cargo) do
-        local i = G:NearestOpen(ship.x, ship.y, land, 3, taken)
+        local i = G:NearestOpen(lx, ly, land, 5, taken)
         if i then
             taken[i] = true
             local x, y = G:XY(i)
             u.x, u.y, u.aboard = x + 0.5, y + 0.5, nil
             u.ord, u.path = {}, nil
+            if self.aboard then self.aboard[u.id] = nil end
             self.ents[u.id] = u
             self.units[u.id] = u
             self.nUnits = (self.nUnits or 0) + 1
             ship.cargoPop = ship.cargoPop - u.def.pop
-            n = n + 1
-            if tx then self:Give(u, {t = "move", x = tx, y = ty}) end
+            out[#out + 1] = u
             self:Emit({"unit", u.id})
         else
             left[#left + 1] = u
         end
     end
     ship.cargo = left
-    return n
+    if tx and #out > 0 then self:GroupMove(out, {t = "move", x = tx, y = ty}, false) end
+    return #out
 end
 
 function Match:DestroyBuilding(b, killer)
@@ -903,24 +1000,8 @@ function Match:Smart(f, ids, x, y, tid, queue)
     end
     -- our own transport clicked: everyone on foot goes aboard, and the ship sails to meet them
     if e.kind == "u" and e.f == f and e.def.cargo then
-        local walkers, sx, sy = {}, 0, 0
-        for _, id in ipairs(ids) do
-            local u = unitIsOwned(self, f, id)
-            if u and not u.def.naval then
-                walkers[#walkers + 1] = id
-                sx, sy = sx + u.x, sy + u.y
-            end
-        end
-        if #walkers > 0 then
-            self:Order(f, walkers, {t = "board", id = e.id}, queue)
-            if #e.ord == 0 then
-                local j = self.G:NearestOpen(sx / #walkers, sy / #walkers, self:NavalCost(f), 14)
-                if j then
-                    local wx, wy = self.G:XY(j)
-                    self:Give(e, {t = "move", x = wx + 0.5, y = wy + 0.5})
-                end
-            end
-        end
+        local _, asked = self:SendAboard(f, ids, e, queue)
+        if asked == 0 then self:Order(f, ids, {t = "move", x = x, y = y}, queue) end
         return
     end
     if e.kind == "c" then

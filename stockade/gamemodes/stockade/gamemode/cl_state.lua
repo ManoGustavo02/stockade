@@ -103,6 +103,7 @@ SK.BigHandlers.init = function(d)
         C.nodes[n.id] = n
     end
     C.explored = {}
+    C.shots = {}         -- when each archer, engine or tower last let fly, in match time
     -- ground our side already knew (we came back to a match under way)
     if d.seen then
         local i, on = 0, false
@@ -499,6 +500,7 @@ function SK.HandleEvent(ev)
             if SK.World and SK.World.NodeGone then SK.World.NodeGone(nd) end
         end
     elseif k == "proj" then
+        C.shots[ev.src] = SK.Now()
         if SK.FX then SK.FX.Projectile(ev) end
     elseif k == "hit" then
         if SK.FX then SK.FX.Hit(ev) end
@@ -682,7 +684,7 @@ function SK.UpdateClientVision()
         if SK.Allied(u.f) then mark(u.x, u.y, SK.Units[u.t].sight, u.t == "knight" and 80 or 56) end
     end
     for _, b in pairs(C.blds) do
-        if SK.Allied(b.f) then
+        if SK.Allied(b.f) and b.done then
             local eye = b.def.shoot and 160 or (b.def.wall and 90 or 70)
             mark(b.x + b.w / 2, b.y + b.h / 2, (b.def.sight or 4) + max(b.w, b.h) / 2, eye)
         end

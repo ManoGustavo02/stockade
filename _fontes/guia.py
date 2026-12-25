@@ -91,7 +91,7 @@ def tabela(fs):
 def tropa(u, w=190):
     d = SK.Units[u]
     alc = num(d.range) if d.range >= 1.5 else T("man_melee")
-    n = "<sub>" + T("man_stats", num(d.hp), num(d.atk), num(d.arm[1]), num(d.arm[2]), alc, num(d.speed)) + "</sub>"
+    n = "<sub>" + T("man_stats", num(d.hp), num(d.atk), num(d.arm[1]), num(d.arm[2]), alc, num(d.speed)) + (" · " + T("man_rate", num(d.cd)) if d.range >= 1.5 and d.atk > 0 else "") + "</sub>"
     if d.beast:
         return ficha(u, ["u_" + u], T("u_" + u), [T("d_" + u), "%s&nbsp;+%d" % (ic("i_food"), d.meat), n], w)
     bom = D("Best against ", "Bom contra ")
@@ -112,7 +112,7 @@ def casa(b, imgs=None, w=190, extra=""):
         li.append(T("man_trains", ", ".join(hl(link("units", u, T("u_" + u))) for u in d.trains.values())))
     if d.techs:
         li.append(D("Studies: ", "Pesquisa: ") + ", ".join(hl(link("technologies", t, T("t_" + t))) for t in d.techs.values()))
-    li.append("<sub>" + T("man_bhp", num(d.hp)) + " · " + T("man_size", d.w, d.h) + "</sub>")
+    li.append("<sub>" + T("man_bhp", num(d.hp)) + " · " + T("man_size", d.w, d.h) + (" · " + T("man_rate", num(d.shoot.cd)) if d.shoot else "") + "</sub>")
     return ficha(b, imgs or ["b_" + b], T("b_" + b), li, w)
 
 

@@ -898,6 +898,9 @@ function E.RulesDialog()
     local pops, peace = {}, {}
     for _, v in ipairs({50, 75, 100, 150, 200, 250, 300}) do pops[#pops + 1] = {v, tostring(v)} end
     choice("popCap", pops)
+    local caps = {}
+    for _, v in ipairs(SK.TOWER_CAPS) do caps[#caps + 1] = {v, v == 0 and T("set_towers_0") or tostring(v)} end
+    choice("towers", caps)
     choice("speed", {{1, T("set_speed_1")}, {1.5, T("set_speed_15")}, {2, T("set_speed_2")}})
     for _, v in ipairs({0, 3, 5, 10, 15, 20, 30}) do peace[#peace + 1] = {v, v == 0 and T("set_peace_none") or T("set_minutes", v)} end
     choice("peace", peace)

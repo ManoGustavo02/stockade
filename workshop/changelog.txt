@@ -1,3 +1,24 @@
+[h2]1.3.1[/h2]
+[b]English[/b][list]
+[*]Fixed people not being able to board transport ships. Pick them, right-click the ship and it comes to the nearest beach to get them.
+[*]Landing works better too: right-click any spot across the water and everyone goes ashore and walks there.
+[*]The game now tells you when a ship is full and how many can still fit.
+[*]A king aboard a ship no longer counts as a dead king.
+[*]New rule at the war table: Towers per realm. It starts at 8 and goes from 3 to no limit. The build button shows how many you already have.
+[*]Fixed the fog trick: buildings that are not finished no longer reveal the land around them, and you can only build where your side has already been.
+[*]Archers, siege weapons, cannons, towers and the keep now show their rate of fire, with a countdown to the next shot.
+[/list]
+
+[b]Português[/b][list]
+[*]Corrigido o embarque nos navios de transporte, que não funcionava. Selecione as pessoas, clique com o botão direito no navio e ele vem buscar na praia mais perto.
+[*]O desembarque também melhorou: clique com o botão direito em qualquer lugar do outro lado e todo mundo desce e anda até lá.
+[*]O jogo agora avisa quando o navio está cheio e quantos ainda cabem.
+[*]Rei a bordo de um navio não conta mais como rei morto.
+[*]Regra nova na mesa de guerra: Torres por reino. Começa em 8 e vai de 3 até sem limite. O botão de construir mostra quantas você já tem.
+[*]Corrigido o truque da névoa: construção que não foi terminada não revela mais o terreno em volta, e só dá para construir onde o seu lado já passou.
+[*]Arqueiros, armas de cerco, canhões, torres e o castelo agora mostram a cadência de tiro, com contagem até o próximo disparo.
+[/list]
+
 [h2]1.3.0[/h2]
 [b]English[/b][list]
 [*]Six ways to play, picked at the war table: Conquest, Fall of the keep, Kill the king, Villages, Against the clock and Peaceful colony. In the colony nobody can attack anybody: just build, do missions and mind the wolves.

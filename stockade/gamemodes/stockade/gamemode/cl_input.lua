@@ -185,10 +185,33 @@ function I.PickUnit(mx, my, onlyOwn)
             local big = BIG[u.t] ~= nil
             local sx, sy, ok = Cam.ToScreen(p + Vector(0, 0, big and 26 or (u.t == "wolf" and 16 or 24)))
             if ok then
-                local r = unitScreenRadius(p, big and 34 or 22)
+                -- a ship is a big thing: anywhere on the hull will do
+                local r = unitScreenRadius(p, SK.Units[u.t].naval and 58 or (big and 34 or 22))
                 local d = (sx - mx) ^ 2 + (sy - my) ^ 2
                 if d < r * r and (not bd or d < bd) then best, bd = u, d end
             end
+        end
+    end
+    return best
+end
+
+-- the transport of ours that a right click here would board: only when people on foot are picked. It comes before
+-- whoever is standing around it, so a crowded beach does not get in the way of the click
+function I.PickFerry(mx, my)
+    local walkers = false
+    for id in pairs(C.sel) do
+        local u = C.units and C.units[id]
+        if u and u.f == C.myF and not SK.Units[u.t].naval then walkers = true break end
+    end
+    if not walkers then return nil end
+    local best, bd
+    for _, u in pairs(C.units or {}) do
+        if u.f == C.myF and SK.Units[u.t].cargo then
+            local p = W.UnitPos(u)
+            local sx, sy, ok = Cam.ToScreen(p + Vector(0, 0, 30))
+            local r = unitScreenRadius(p, 64)
+            local d = (sx - mx) ^ 2 + (sy - my) ^ 2
+            if ok and d < r * r and (not bd or d < bd) then best, bd = u, d end
         end
     end
     return best
@@ -270,8 +293,10 @@ function I.PickChest(mx, my, gx, gy)
 end
 
 -- what is under the mouse: unit, building, chest or node
-function I.Hover(mx, my)
+function I.Hover(mx, my, plain)
     local gx, gy = Cam.Pick(mx, my)
+    local s = not plain and I.PickFerry(mx, my)
+    if s then return s, "u", gx, gy, true end
     local u = I.PickUnit(mx, my)
     if u then return u, "u", gx, gy end
     local b = I.PickBuilding(mx, my)
@@ -294,6 +319,14 @@ function I.StartPlace(t)
         SK.Toast(SK.T("s_req", SK.T("t_" .. def.need)), "bad")
         return
     end
+    if t == "tower" then
+        local n, cap = I.Towers()
+        if cap and n >= cap then
+            SK.Snd.Play("deny")
+            SK.Toast(SK.T("n_cant_towers", cap), "bad")
+            return
+        end
+    end
     if not SK.CanAfford(def.cost) then
         SK.Snd.Play("deny")
         SK.Toast(SK.T("n_cant_cost"), "bad")
@@ -311,6 +344,13 @@ function SK.CanAfford(cost)
     return true
 end
 
+-- how many towers our realm has, going up or standing, and how many the rules allow (nil = no limit)
+function I.Towers()
+    local n, cap = 0, C.set and C.set.towers or 8
+    for _, b in pairs(C.blds or {}) do if b.t == "tower" and b.f == C.myF then n = n + 1 end end
+    return n, cap > 0 and cap or nil
+end
+
 -- the same rules the server uses, from what this client knows. Returns whether it can stand there, what is in
 -- the way ("tree", "rock", "building"...) and which cells of the plot are the trouble (row by row from 0)
 function I.CanPlaceHere(t, x, y, rot)
@@ -325,6 +365,7 @@ function I.CanPlaceHere(t, x, y, rot)
             local k = (yy - y) * w + (xx - x)
             local i = g:Idx(xx, yy)
             if not i then no(k, "edge")
+            elseif not SK.CellExplored(i) then no(k, "unseen")
             else
                 -- a wall climbs where nothing else can stand
                 if g.ter[i] ~= 0 and not (def.wall and g.ter[i] == 4) then no(k, g.ter[i] == 3 and "water" or (g.mt and g.mt[i] and "mountain" or "terrain"))
@@ -347,6 +388,10 @@ function I.CanPlaceHere(t, x, y, rot)
         end
     end
     if why then return false, why, bad end
+    if t == "tower" then
+        local n, cap = I.Towers()
+        if cap and n >= cap then return false, "towers" end
+    end
     if def.port and g:ShoreCount(x, y, w, h) < 3 then return false, "shore" end
     if hi - lo > (def.wall and 60 or (def.farm and 40 or 34)) then return false, "slope" end
     return true
@@ -448,7 +493,7 @@ function I.SelectSameOnScreen(t)
 end
 
 function I.ClickSelect(mx, my, add, double)
-    local e, kind = I.Hover(mx, my)
+    local e, kind = I.Hover(mx, my, true)
     if kind == "u" then
         if double or input.IsKeyDown(KEY_LCONTROL) then
             if e.f == C.myF then I.SelectSameOnScreen(e.t) return end
@@ -484,12 +529,14 @@ end
 ---------------------------------------------------------------- right click: the order
 
 function I.Command(mx, my, queue)
-    local e, kind, gx, gy = I.Hover(mx, my)
+    local e, kind, gx, gy, ferry = I.Hover(mx, my)
+    if ferry then gx, gy = e.x, e.y end
     if not gx then return end
     local ids = I.OwnSelectedUnits()
     if #ids > 0 then
         local tid = (kind and e.id) or 0
-        if kind == "u" and SK.Allied(e.f) then tid = 0 end
+        -- one of our own people is no target, except the transport that takes the others aboard
+        if kind == "u" and SK.Allied(e.f) and not ferry then tid = 0 end
         local attack = (kind == "u" or kind == "b") and not SK.Allied(e.f)
         I.Order("smart", function()
             SK.WriteIds(ids)
@@ -497,7 +544,7 @@ function I.Command(mx, my, queue)
             net.WriteUInt(tid, SK.ID_BITS)
             net.WriteBool(queue)
         end)
-        mark(gx, gy, attack and "attack" or ((kind == "n" or kind == "c") and "gather" or "move"))
+        mark(gx, gy, attack and "attack" or ((ferry or kind == "n" or kind == "c") and "gather" or "move"))
         SK.Snd.Play(attack and "ack_attack" or "ack_move", 0.55)
         return
     end
@@ -622,7 +669,7 @@ function CATCH:OnMouseReleased(mc)
             I.BoxSelect(d[1], d[2], mx, my, shift)
         else
             -- twice on the very same one, in the same spot: only that takes everybody of the kind
-            local e = I.Hover(d[1], d[2])
+            local e = I.Hover(d[1], d[2], true)
             local L = I.lastClick
             local double = L and e and L.e == e.id and CurTime() - L.t < 0.28 and abs(d[1] - L.x) + abs(d[2] - L.y) < 12
             I.lastClick = not double and e and {e = e.id, t = CurTime(), x = d[1], y = d[2]} or nil
@@ -692,7 +739,7 @@ hook.Add("Think", "Stockade_Catcher", function()
     if want and C.G and not vgui.GetHoveredPanel() or (want and vgui.GetHoveredPanel() == I.catcher) then
         local mx, my = input.GetCursorPos()
         if not (SK.HUD and SK.HUD.Over(mx, my)) then
-            I.hover, I.hoverKind, I.hx, I.hy = I.Hover(mx, my)
+            I.hover, I.hoverKind, I.hx, I.hy, I.hoverFerry = I.Hover(mx, my)
         else
             I.hover, I.hoverKind = nil, nil
             I.hx, I.hy = nil, nil

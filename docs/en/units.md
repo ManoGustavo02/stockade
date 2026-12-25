@@ -45,7 +45,7 @@ Every soldier has a counter. Spearmen beat knights, knights run down archers and
 <p>Shoots from behind the line, over low ridges and friendly heads. High mountains, walls and buildings of the map stop the arrows.</p>
 <p><img src="../img/i_wood.png" width="20" align="absmiddle" alt="Wood">&nbsp;35 &nbsp; <img src="../img/i_food.png" width="20" align="absmiddle" alt="Food">&nbsp;25 &nbsp;·&nbsp; From the <a href="buildings.md#range">archery range</a> &nbsp; <kbd>Z</kbd></p>
 <p>Best against infantry.</p>
-<p><sub>Health 35 · Attack 4 · Armour 0/0 · Range 7.5 · Speed 1.55</sub></p>
+<p><sub>Health 35 · Attack 4 · Armour 0/0 · Range 7.5 · Speed 1.55 · One shot every 1.8 s</sub></p>
 </td>
 </tr>
 <tr>
@@ -96,7 +96,7 @@ Every soldier has a counter. Spearmen beat knights, knights run down archers and
 <h3>Catapult</h3>
 <p>Hurls stones over walls at long range. Cannot hit anything standing too close.</p>
 <p><img src="../img/i_wood.png" width="20" align="absmiddle" alt="Wood">&nbsp;180 &nbsp; <img src="../img/i_iron.png" width="20" align="absmiddle" alt="Iron">&nbsp;60 &nbsp;·&nbsp; From the <a href="buildings.md#workshop">siege workshop</a> &nbsp; <kbd>X</kbd></p>
-<p><sub>Health 100 · Attack 32 · Armour 0/4 · Range 11 · Speed 0.85</sub></p>
+<p><sub>Health 100 · Attack 32 · Armour 0/4 · Range 11 · Speed 0.85 · One shot every 5 s</sub></p>
 </td>
 </tr>
 </table>
@@ -111,7 +111,7 @@ Every soldier has a counter. Spearmen beat knights, knights run down archers and
 <p>One shot goes through any armour, from farther than a bow, but reloading takes long. Keep infantry in front.</p>
 <p><img src="../img/i_iron.png" width="20" align="absmiddle" alt="Iron">&nbsp;75 &nbsp; <img src="../img/i_food.png" width="20" align="absmiddle" alt="Food">&nbsp;60 &nbsp;·&nbsp; From the <a href="buildings.md#foundry">foundry</a> &nbsp; <kbd>Z</kbd></p>
 <p>Best against cavalry.</p>
-<p><sub>Health 48 · Attack 19 · Armour 0/0 · Range 8.5 · Speed 1.4</sub></p>
+<p><sub>Health 48 · Attack 19 · Armour 0/0 · Range 8.5 · Speed 1.4 · One shot every 4.2 s</sub></p>
 </td>
 </tr>
 <tr>
@@ -120,7 +120,7 @@ Every soldier has a counter. Spearmen beat knights, knights run down archers and
 <h3>Cannon</h3>
 <p>Two men and a bronze barrel that brings down towers and walls. Dear, slow and helpless up close.</p>
 <p><img src="../img/i_wood.png" width="20" align="absmiddle" alt="Wood">&nbsp;200 &nbsp; <img src="../img/i_iron.png" width="20" align="absmiddle" alt="Iron">&nbsp;300 &nbsp;·&nbsp; From the <a href="buildings.md#foundry">foundry</a> &nbsp; <kbd>X</kbd></p>
-<p><sub>Health 170 · Attack 95 · Armour 0/5 · Range 13 · Speed 0.72</sub></p>
+<p><sub>Health 170 · Attack 95 · Armour 0/5 · Range 13 · Speed 0.72 · One shot every 7.5 s</sub></p>
 </td>
 </tr>
 </table>
@@ -144,7 +144,7 @@ Every soldier has a counter. Spearmen beat knights, knights run down archers and
 <p>Archers on a galley. Rules the water and shoots anything near the shore. Strong against other ships.</p>
 <p><img src="../img/i_wood.png" width="20" align="absmiddle" alt="Wood">&nbsp;180 &nbsp; <img src="../img/i_iron.png" width="20" align="absmiddle" alt="Iron">&nbsp;40 &nbsp;·&nbsp; From the <a href="buildings.md#port">harbour</a> &nbsp; <kbd>X</kbd></p>
 <p>Best against ships.</p>
-<p><sub>Health 340 · Attack 8 · Armour 1/4 · Range 8 · Speed 2</sub></p>
+<p><sub>Health 340 · Attack 8 · Armour 1/4 · Range 8 · Speed 2 · One shot every 2 s</sub></p>
 </td>
 </tr>
 </table>

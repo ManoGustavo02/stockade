@@ -525,6 +525,11 @@ function Match:NewMission(F, w)
         local ok = not (k.wild and (set.wild == 0 or set.wild == false)) and not (k.chests and set.chests == false)
             and not (k.villages and #(self.villages or {}) == 0) and not (k.war and set.victory == "colony")
         for _, o in pairs(F.missions) do if o.kind == k[1] then ok = false end end
+        -- no asking for towers the rules would not let the realm raise
+        if k[1] == "tower" then
+            local n, cap = self:Towers(F.i)
+            if cap and n + k[3] > cap then ok = false end
+        end
         if F.lastMission and F.lastMission[w] == k[1] then ok = false end
         if ok then list[#list + 1] = k end
     end

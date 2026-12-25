@@ -343,6 +343,69 @@ function Grid:NearestOpen(x, y, cost, maxR, taken)
     return nil
 end
 
+-- Which sea and which stretch of land every cell belongs to, and the beaches: pairs of a land cell and a water cell
+-- close enough for people to go from one to the other. The ground does not change during a match, so once is enough.
+SK.SHORE_GAP = 3
+function Grid:Waters()
+    if self.sea then return self.sea, self.country, self.shores end
+    local W, H, N, ter = self.W, self.H, self.N, self.ter
+    local sea, country = {}, {}
+    local function flood(out, wet)
+        local n = 0
+        for i0 = 1, N do
+            local t = ter[i0]
+            if not out[i0] and ((wet and t == 3) or (not wet and t ~= 3 and t ~= 1)) then
+                n = n + 1
+                out[i0] = n
+                local q, qh = {i0}, 1
+                while qh <= #q do
+                    local i = q[qh]
+                    qh = qh + 1
+                    local x = (i - 1) % W
+                    for k = 1, 4 do
+                        local j = (k == 1 and x > 0 and i - 1) or (k == 2 and x < W - 1 and i + 1) or (k == 3 and i - W) or (k == 4 and i + W) or 0
+                        if j >= 1 and j <= N and not out[j] then
+                            local tj = ter[j]
+                            if (wet and tj == 3) or (not wet and tj ~= 3 and tj ~= 1) then
+                                out[j] = n
+                                q[#q + 1] = j
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+    flood(sea, true)
+    flood(country, false)
+    -- from the edge of the water outwards: every land cell within reach keeps the nearest water of each sea
+    local shores, at, R = {}, {}, SK.SHORE_GAP
+    for i = 1, N do
+        local s = sea[i]
+        if s and (sea[i - 1] ~= s or sea[i + 1] ~= s or sea[i - W] ~= s or sea[i + W] ~= s) then
+            local x, y = (i - 1) % W, floor((i - 1) / W)
+            for dy = max(-R, -y), min(R, H - 1 - y) do
+                for dx = max(-R, -x), min(R, W - 1 - x) do
+                    local d = dx * dx + dy * dy
+                    local j = i + dy * W + dx
+                    if d <= R * R and ter[j] == 0 then
+                        local l = at[j]
+                        if not l then l = {} at[j] = l end
+                        local p = l[s]
+                        if not p then
+                            p = {x + dx, y + dy, x, y, s, country[j], sqrt(d)}
+                            l[s] = p
+                            shores[#shores + 1] = p
+                        elseif sqrt(d) < p[7] then p[3], p[4], p[7] = x, y, sqrt(d) end
+                    end
+                end
+            end
+        end
+    end
+    self.sea, self.country, self.shores = sea, country, shores
+    return sea, country, shores
+end
+
 -- distance from a point to a rectangle of cells (0 when inside)
 function SK.RectDist(px, py, x, y, w, h)
     local dx = max(x - px, 0, px - (x + w))

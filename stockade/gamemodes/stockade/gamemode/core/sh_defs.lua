@@ -262,6 +262,7 @@ function SK.DefaultSettings()
     return {
         startRes = "standard",
         popCap = 150,
+        towers = 8,             -- how many towers a realm may have at once; 0 = as many as it can pay for
         fog = true,
         victory = "conquest",   -- conquest | keep | king | dom | time | colony
         minutes = 30,           -- how long a match against the clock lasts
@@ -285,7 +286,8 @@ end
 
 -- rules a drawn map may carry with it
 SK.MAP_RULES = {"startRes", "popCap", "victory", "speed", "peace", "fog", "refog", "reveal", "chests",
-    "minutes", "resources", "villages", "wild", "night", "missions", "autodef", "pace"}
+    "minutes", "resources", "villages", "wild", "night", "missions", "autodef", "pace", "towers"}
+SK.TOWER_CAPS = {3, 5, 8, 12, 20, 0}
 SK.MODES = {"conquest", "keep", "king", "dom", "time", "colony"}
 SK.VILLAGE_R = 7.5          -- how close soldiers have to stand to take a village, in cells
 SK.DOM_GOAL = 900           -- points that end a match over the villages

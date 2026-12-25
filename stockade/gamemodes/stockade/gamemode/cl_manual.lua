@@ -94,6 +94,7 @@ local function chapter(body, key)
             local l1 = d.from and T("man_cost", costString(d.cost)) .. "   ·   " .. T("man_from", T("b_" .. d.from)) .. "   ·   " .. T("man_time", d.time)
                 or (d.meat and T("s_meat", d.meat) or T("set_vic_king"))
             local l2 = T("man_stats", d.hp, d.atk, d.arm[1], d.arm[2], d.range >= 1 and d.range or T("man_melee"), d.speed)
+            if d.range >= 1 and d.atk > 0 then l2 = l2 .. "   ·   " .. T("man_rate", d.cd) end
             local bonus = {}
             for cls, v in SortedPairs(d.bonus or {}) do bonus[#bonus + 1] = "+" .. v .. " " .. T("cls_" .. cls) end
             local lines = {l1, l2}
@@ -115,7 +116,7 @@ local function chapter(body, key)
                     for _, t in ipairs(d.trains) do u[#u + 1] = T("u_" .. t) end
                     extra[#extra + 1] = T("man_trains", table.concat(u, ", "))
                 end
-                if d.shoot then extra[#extra + 1] = T("s_shoots", d.shoot.atk, d.shoot.range) end
+                if d.shoot then extra[#extra + 1] = T("s_shoots", d.shoot.atk, d.shoot.range) .. "   ·   " .. T("man_rate", d.shoot.cd) end
                 if #extra > 0 then lines[2] = table.concat(extra, "   ·   ") end
                 entry(body, "p_" .. bt, T("b_" .. bt) .. "  [" .. d.key .. "]", lines, T("d_" .. bt))
             end

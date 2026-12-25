@@ -45,7 +45,7 @@ Todo soldado tem um contra. Lanceiros vencem cavaleiros, cavaleiros atropelam ar
 <p>Atira de trás da linha, por cima de morros baixos e dos companheiros. Montanhas altas, paredes e prédios do mapa param as flechas.</p>
 <p><img src="../img/i_wood.png" width="20" align="absmiddle" alt="Madeira">&nbsp;35 &nbsp; <img src="../img/i_food.png" width="20" align="absmiddle" alt="Comida">&nbsp;25 &nbsp;·&nbsp; Vem de: <a href="construcoes.md#range">Campo de Tiro</a> &nbsp; <kbd>Z</kbd></p>
 <p>Bom contra infantaria.</p>
-<p><sub>Vida 35 · Ataque 4 · Armadura 0/0 · Alcance 7,5 · Velocidade 1,55</sub></p>
+<p><sub>Vida 35 · Ataque 4 · Armadura 0/0 · Alcance 7,5 · Velocidade 1,55 · Um tiro a cada 1,8 s</sub></p>
 </td>
 </tr>
 <tr>
@@ -96,7 +96,7 @@ Todo soldado tem um contra. Lanceiros vencem cavaleiros, cavaleiros atropelam ar
 <h3>Catapulta</h3>
 <p>Arremessa pedras por cima das muralhas de longe. Não acerta quem está perto demais.</p>
 <p><img src="../img/i_wood.png" width="20" align="absmiddle" alt="Madeira">&nbsp;180 &nbsp; <img src="../img/i_iron.png" width="20" align="absmiddle" alt="Ferro">&nbsp;60 &nbsp;·&nbsp; Vem de: <a href="construcoes.md#workshop">Oficina de Cerco</a> &nbsp; <kbd>X</kbd></p>
-<p><sub>Vida 100 · Ataque 32 · Armadura 0/4 · Alcance 11 · Velocidade 0,85</sub></p>
+<p><sub>Vida 100 · Ataque 32 · Armadura 0/4 · Alcance 11 · Velocidade 0,85 · Um tiro a cada 5 s</sub></p>
 </td>
 </tr>
 </table>
@@ -111,7 +111,7 @@ Todo soldado tem um contra. Lanceiros vencem cavaleiros, cavaleiros atropelam ar
 <p>Um tiro atravessa qualquer armadura, de mais longe que um arco, mas recarregar demora. Deixe infantaria na frente.</p>
 <p><img src="../img/i_iron.png" width="20" align="absmiddle" alt="Ferro">&nbsp;75 &nbsp; <img src="../img/i_food.png" width="20" align="absmiddle" alt="Comida">&nbsp;60 &nbsp;·&nbsp; Vem de: <a href="construcoes.md#foundry">Fundição</a> &nbsp; <kbd>Z</kbd></p>
 <p>Bom contra cavalaria.</p>
-<p><sub>Vida 48 · Ataque 19 · Armadura 0/0 · Alcance 8,5 · Velocidade 1,4</sub></p>
+<p><sub>Vida 48 · Ataque 19 · Armadura 0/0 · Alcance 8,5 · Velocidade 1,4 · Um tiro a cada 4,2 s</sub></p>
 </td>
 </tr>
 <tr>
@@ -120,7 +120,7 @@ Todo soldado tem um contra. Lanceiros vencem cavaleiros, cavaleiros atropelam ar
 <h3>Canhão</h3>
 <p>Dois homens e um cano de bronze que derruba torres e muralhas. Caro, lento e indefeso de perto.</p>
 <p><img src="../img/i_wood.png" width="20" align="absmiddle" alt="Madeira">&nbsp;200 &nbsp; <img src="../img/i_iron.png" width="20" align="absmiddle" alt="Ferro">&nbsp;300 &nbsp;·&nbsp; Vem de: <a href="construcoes.md#foundry">Fundição</a> &nbsp; <kbd>X</kbd></p>
-<p><sub>Vida 170 · Ataque 95 · Armadura 0/5 · Alcance 13 · Velocidade 0,72</sub></p>
+<p><sub>Vida 170 · Ataque 95 · Armadura 0/5 · Alcance 13 · Velocidade 0,72 · Um tiro a cada 7,5 s</sub></p>
 </td>
 </tr>
 </table>
@@ -144,7 +144,7 @@ Todo soldado tem um contra. Lanceiros vencem cavaleiros, cavaleiros atropelam ar
 <p>Arqueiros numa galé. Domina a água e atira em tudo perto da margem. Forte contra outros navios.</p>
 <p><img src="../img/i_wood.png" width="20" align="absmiddle" alt="Madeira">&nbsp;180 &nbsp; <img src="../img/i_iron.png" width="20" align="absmiddle" alt="Ferro">&nbsp;40 &nbsp;·&nbsp; Vem de: <a href="construcoes.md#port">Porto</a> &nbsp; <kbd>X</kbd></p>
 <p>Bom contra navios.</p>
-<p><sub>Vida 340 · Ataque 8 · Armadura 1/4 · Alcance 8 · Velocidade 2</sub></p>
+<p><sub>Vida 340 · Ataque 8 · Armadura 1/4 · Alcance 8 · Velocidade 2 · Um tiro a cada 2 s</sub></p>
 </td>
 </tr>
 </table>

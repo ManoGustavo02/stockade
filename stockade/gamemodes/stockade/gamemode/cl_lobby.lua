@@ -538,6 +538,9 @@ local function fill(fr, L)
     local function three(k) return {{0, T(k .. "_0")}, {1, T(k .. "_1")}, {2, T(k .. "_2")}} end
     choiceSetting(rs, L, "resources", three("set_rs"))
     choiceSetting(rs, L, "popCap", pops)
+    local caps = {}
+    for _, v in ipairs(SK.TOWER_CAPS) do caps[#caps + 1] = {v, v == 0 and T("set_towers_0") or tostring(v)} end
+    choiceSetting(rs, L, "towers", caps)
     choiceSetting(rs, L, "speed", {{1, T("set_speed_1")}, {1.5, T("set_speed_15")}, {2, T("set_speed_2")}})
     local peace = {}
     for _, v in ipairs({0, 3, 5, 10, 15, 20, 30}) do peace[#peace + 1] = {v, v == 0 and T("set_peace_none") or T("set_minutes", v)} end

@@ -17,7 +17,7 @@ Os prédios são erguidos pelos camponeses: quanto mais camponeses num prédio, 
 <p><img src="../img/i_wood.png" width="20" align="absmiddle" alt="Madeira">&nbsp;400 &nbsp; <img src="../img/i_stone.png" width="20" align="absmiddle" alt="Pedra">&nbsp;300 &nbsp;·&nbsp; <kbd>K</kbd></p>
 <p>Treina: <a href="tropas.md#peasant">Camponês</a></p>
 <p>Pesquisa: <a href="tecnologias.md#wheelbarrow">Carrinho de Mão</a>, <a href="tecnologias.md#masonry">Alvenaria</a></p>
-<p><sub>Vida 2400 · 6x6 casas</sub></p>
+<p><sub>Vida 2400 · 6x6 casas · Um tiro a cada 2,2 s</sub></p>
 </td>
 </tr>
 <tr>
@@ -179,9 +179,9 @@ Clique onde a muralha começa e onde ela termina; os seus camponeses constroem a
 <td align="center" width="250"><a id="tower"></a><img src="../img/b_tower.webp" alt="Torre" height="170"></td>
 <td>
 <h3>Torre</h3>
-<p>Atira nos inimigos que consegue ver. Pode ser erguida em cima da sua própria muralha.</p>
+<p>Atira nos inimigos que consegue ver. Pode ser erguida em cima da sua própria muralha. As regras da partida dizem quantas cada reino pode ter.</p>
 <p><img src="../img/i_wood.png" width="20" align="absmiddle" alt="Madeira">&nbsp;40 &nbsp; <img src="../img/i_stone.png" width="20" align="absmiddle" alt="Pedra">&nbsp;125 &nbsp;·&nbsp; <kbd>V</kbd></p>
-<p><sub>Vida 800 · 2x2 casas</sub></p>
+<p><sub>Vida 800 · 2x2 casas · Um tiro a cada 1,8 s</sub></p>
 </td>
 </tr>
 <tr>

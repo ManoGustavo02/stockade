@@ -702,10 +702,14 @@ local function buildCard()
                 local d = SK.Buildings[t]
                 local lack = d.need and not C.techs[d.need]
                 local afford = SK.CanAfford(d.cost) and not lack
-                card[#card + 1] = {icon = "p_" .. t, key = d.key, fn = function() I.StartPlace(t) end, disabled = not afford, locked = lack,
+                local up, most
+                if t == "tower" then up, most = I.Towers() end
+                local shut = most and up >= most
+                card[#card + 1] = {icon = "p_" .. t, key = d.key, fn = function() I.StartPlace(t) end, disabled = not afford or shut, locked = lack,
+                    badge = most and up .. "/" .. most or nil,
                     active = C.placing and C.placing.t == t, portrait = true,
                     tip = {{T("b_" .. t), SK.F(19, "B")}, costTip(d.cost), {T("d_" .. t), SK.F(15), UI.INK2, wrap = true},
-                        d.pop and {T("s_pop_add", d.pop), SK.F(15), UI.GREEN} or (lack and {T("s_req", T("t_" .. d.need)), SK.F(15), UI.RED}) or nil}}
+                        most and {T("s_towers", up, most), SK.F(15), shut and UI.RED or UI.INK2} or d.pop and {T("s_pop_add", d.pop), SK.F(15), UI.GREEN} or (lack and {T("s_req", T("t_" .. d.need)), SK.F(15), UI.RED}) or nil}}
             end
             while #card < 14 do card[#card + 1] = false end
             card[15] = {icon = "i_back", key = "Esc", fn = function() I.page = nil C.placing = nil end,
@@ -924,9 +928,17 @@ local function statRow(x, y, list, right)
     local h = S(30)
     for _, st in ipairs(list) do
         surface.SetFont(f)
-        local w = S(34) + surface.GetTextSize(st[2]) + S(10)
+        local w = S(34) + surface.GetTextSize(st.wide or st[2]) + S(10)
         if x + w > right then break end
         UI.Wood(x, y, w, h)
+        if st.frac then
+            -- fills up while the next shot is being made ready
+            local ready = st.frac >= 1
+            surface.SetDrawColor(20, 10, 6, 200)
+            surface.DrawRect(x + S(4), y + h - S(6), w - S(8), S(3))
+            surface.SetDrawColor(ready and 126 or 226, ready and 176 or 168, ready and 92 or 74)
+            surface.DrawRect(x + S(4), y + h - S(6), (w - S(8)) * st.frac, S(3))
+        end
         UI.Icon(st[1], x + S(6), y + (h - S(21)) / 2, S(21))
         UI.Text(st[2], f, x + S(32), y + h / 2, UI.PAPER, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
         if st[3] and mx >= x and my >= y and mx < x + w and my < y + h then
@@ -934,6 +946,16 @@ local function statRow(x, y, list, right)
         end
         x = x + w + S(6)
     end
+end
+
+-- how often it shoots and, while it reloads, the seconds left until it can shoot again
+local function reloadStat(id, cd)
+    local sp = (C.set and C.set.speed) or 1
+    local at = C.shots and C.shots[id]
+    local left = at and max(0, cd - (SK.Now() - at)) or 0
+    local whole = string.format("%.1f s", cd / sp)
+    return {"i_hourglass", left > 0 and string.format("%.1f / %s", left / sp, whole) or whole, T("st_rate"), T(left > 0 and "st_rate_wait" or "st_rate_d", whole),
+        wide = string.format("%.1f / %s", cd / sp, whole), frac = 1 - left / cd}
 end
 
 local PS = 116
@@ -976,6 +998,7 @@ local function drawUnitInfo(u, x, y, w, h)
     if d.heal then list[#list + 1] = {"i_heal", tostring(d.heal), T("st_heal"), T("st_heal_d")} end
     if d.atk > 0 then list[#list + 1] = {"i_attack", tostring(d.atk), T("st_attack"), T("st_attack_d")} end
     if d.range >= 1 then list[#list + 1] = {"i_range", tostring(d.range), T("st_range"), T("st_range_d")} end
+    if d.range >= 1 and d.atk > 0 then list[#list + 1] = reloadStat(u.id, d.cd) end
     list[#list + 1] = {"i_shield", d.arm[1] .. " / " .. d.arm[2], T("st_armour"), T("st_armour_d")}
     if u.t == "peasant" and u.carry and u.carry > 0 then
         list[#list + 1] = {"i_" .. SK.RES[u.carry], tostring(u.load or 0), T("s_carrying"), T("s_carrying_d", u.load or 0, T("r_" .. SK.RES[u.carry]):lower())}
@@ -1070,7 +1093,10 @@ local function drawBuildingInfo(b, x, y, w, h)
     end
     if def.shoot then
         local manned = b.t == "tower" and b.linked
-        info[#info + 1] = T("s_shoots", def.shoot.atk, def.shoot.range + (manned and SK.LINK_RANGE or 0))
+        local atk = def.shoot.atk + ((b.f == C.myF and C.techs.arrowslits) and 3 or 0)
+        statRow(tx, ly, {{"i_attack", tostring(atk), T("st_attack"), T("st_attack_d")},
+            {"i_range", tostring(def.shoot.range + (manned and SK.LINK_RANGE or 0)), T("st_range"), T("st_range_d")}, reloadStat(b.id, def.shoot.cd)}, right)
+        ly = ly + S(37)
         if b.t == "tower" then info[#info + 1] = T(manned and "s_tower_manned" or "s_tower_alone") end
     end
     if def.wall or def.gate then info[#info + 1] = T(b.linked and "s_wall_linked" or "s_wall_alone") end
@@ -1408,6 +1434,14 @@ local function drawCursorHint()
             local F, d = C.factions[e.f], SK.Units[e.t]
             if d and d.beast then
                 UI.SetTip({{T("u_" .. e.t), SK.F(16, "B")}, {T(d.tame and "s_tame" or "s_wild"), SK.F(15, "B"), d.tame and UI.INK2 or UI.RED}, {T("s_meat", d.meat), SK.F(14), UI.INK2}})
+                return
+            end
+            -- our transport with people picked: what the right button does, and how much room is left
+            local cargo = d and d.cargo and e.f == C.myF and d.cargo
+            if cargo and I.hoverFerry then
+                local full = (e.carry or 0) >= cargo
+                UI.SetTip({{T("u_" .. e.t), SK.F(16, "B")}, {T("s_aboard", e.carry or 0, cargo), SK.F(15, "B"), full and UI.RED or UI.INK2},
+                    {T(full and "p_board_full" or "p_board"), SK.F(14), UI.INK2}})
                 return
             end
             UI.SetTip({{T("u_" .. e.t), SK.F(16, "B")}, {F and (F.realm or F.name) or "", SK.F(15, "B"), relColor(e.f)}})

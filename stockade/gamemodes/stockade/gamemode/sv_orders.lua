@@ -32,7 +32,13 @@ net.Receive("sk_order", function(_, ply)
         local x, y = readPos()
         local tid = net.ReadUInt(SK.ID_BITS)
         local q = net.ReadBool()
-        M:Smart(f, ids, x, y, tid > 0 and tid or nil, q)
+        local ship = M.units[tid]
+        if ship and ship.f == f and ship.def.cargo then
+            local n, want = M:SendAboard(f, ids, ship, q)
+            if want == 0 then M:Smart(f, ids, x, y, nil, q)         -- only ships were picked: they sail there
+            elseif not n then SK.Notice(ply, "n_board_" .. want, ship.def.cargo)
+            elseif n < want then SK.Notice(ply, "n_board_some", n, want) end
+        else M:Smart(f, ids, x, y, tid > 0 and tid or nil, q) end
     elseif op == SK.OP.move or op == SK.OP.amove then
         local ids = SK.ReadIds()
         local x, y = readPos()
@@ -48,7 +54,7 @@ net.Receive("sk_order", function(_, ply)
         local q = net.ReadBool()
         if t and not SK.Buildings[t].wall then
             local bld, why = M:PlaceBuilding(f, t, x, y, rot, ids, q)
-            if not bld then SK.Notice(ply, "n_cant_" .. (why or "place")) end
+            if not bld then SK.Notice(ply, "n_cant_" .. (why or "place"), M.set.towers or 8) end
         end
     elseif op == SK.OP.wall then
         local t = SK.BuildingList[net.ReadUInt(5)]
@@ -98,7 +104,7 @@ net.Receive("sk_order", function(_, ply)
         for _, id in ipairs(SK.ReadIds()) do
             local u = M.units[id]
             if u and u.f == f and u.def.cargo and (u.cargoPop or 0) > 0 then
-                M:Give(u, {t = "unload", x = u.x, y = u.y})
+                M:Give(u, {t = "unload", x = u.x, y = u.y, here = true})
             end
         end
     end

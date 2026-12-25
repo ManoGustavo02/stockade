@@ -17,7 +17,7 @@ Buildings are raised by peasants: the more peasants on one building, the faster 
 <p><img src="../img/i_wood.png" width="20" align="absmiddle" alt="Wood">&nbsp;400 &nbsp; <img src="../img/i_stone.png" width="20" align="absmiddle" alt="Stone">&nbsp;300 &nbsp;·&nbsp; <kbd>K</kbd></p>
 <p>Trains: <a href="units.md#peasant">Peasant</a></p>
 <p>Studies: <a href="technologies.md#wheelbarrow">Wheelbarrow</a>, <a href="technologies.md#masonry">Masonry</a></p>
-<p><sub>Health 2400 · 6x6 cells</sub></p>
+<p><sub>Health 2400 · 6x6 cells · One shot every 2.2 s</sub></p>
 </td>
 </tr>
 <tr>
@@ -179,9 +179,9 @@ Click where a wall starts and where it ends; your peasants build the whole line.
 <td align="center" width="250"><a id="tower"></a><img src="../img/b_tower.webp" alt="Tower" height="170"></td>
 <td>
 <h3>Tower</h3>
-<p>Shoots at enemies it can see. Can be raised on top of your own wall.</p>
+<p>Shoots at enemies it can see. Can be raised on top of your own wall. The rules of the match say how many each realm may have.</p>
 <p><img src="../img/i_wood.png" width="20" align="absmiddle" alt="Wood">&nbsp;40 &nbsp; <img src="../img/i_stone.png" width="20" align="absmiddle" alt="Stone">&nbsp;125 &nbsp;·&nbsp; <kbd>V</kbd></p>
-<p><sub>Health 800 · 2x2 cells</sub></p>
+<p><sub>Health 800 · 2x2 cells · One shot every 1.8 s</sub></p>
 </td>
 </tr>
 <tr>

@@ -890,49 +890,74 @@ function H.drop(M, u, o, dt)
     return true
 end
 
--- walk to our own transport and climb aboard
+-- walk down to the beach where our transport comes in, wait for it there and climb aboard
 function H.board(M, u, o, dt)
     local ship = M.units[o.id]
     if not ship or ship.f ~= u.f or not ship.def.cargo or u.def.naval then return true end
     if (ship.cargoPop or 0) + u.def.pop > ship.def.cargo then return true end
-    local reach = ship.def.radius + u.def.radius + 1.1
-    if dist(u.x, u.y, ship.x, ship.y) <= reach then
+    local d = dist(u.x, u.y, ship.x, ship.y)
+    if d <= 2.2 or (#ship.ord == 0 and d <= SK.SHORE_GAP + (o.here and 1.8 or 1)) then
         M:Board(u, ship)
         return true
     end
-    local r = M:MoveTo(u, {x = ship.x, y = ship.y, r = reach - 0.2,
-        key = "bd" .. ship.id .. ":" .. floor(ship.x) .. ":" .. floor(ship.y)}, dt, false)
-    if r == "fail" then
-        o.tries = (o.tries or 0) + 1
+    -- the ship stopped somewhere else (or there was no meeting place yet): agree on another beach
+    if not o.x or (o.here and #ship.ord == 0 and M.t >= (o.askAt or 0)) then
+        o.askAt = M.t + 2
+        o.again = (o.again or 0) + 1
+        if o.again > 4 then return true end
+        local lx, ly, wx, wy = M:Landing(ship, u.x, u.y, M:LandOf(u.x, u.y))
+        if not lx then return true end
+        o.x, o.y, o.here = lx, ly, nil
         u.path = nil
-        return o.tries > 6
+        if #ship.ord == 0 and dist(ship.x, ship.y, wx, wy) > 0.8 then M:Give(ship, {t = "move", x = wx, y = wy}) end
     end
-    return false
+    if not o.here then
+        local r = M:MoveTo(u, {x = o.x, y = o.y, r = 1.2, key = "bd" .. floor(o.x) .. ":" .. floor(o.y)}, dt, false)
+        -- shoulder to shoulder with those who got there first is close enough
+        if r == "arrived" or (r == "fail" and dist(u.x, u.y, o.x, o.y) < 4) then
+            o.here = true
+            u.path = nil
+        elseif r == "fail" then
+            o.tries = (o.tries or 0) + 1
+            u.path = nil
+            return o.tries > 4
+        end
+        return false
+    end
+    u.anim = A.idle
+    face(u, ship.x, ship.y)
+    o.wait = (o.wait or 0) + dt
+    return o.wait > 60
 end
 
--- a transport sails to the shore nearest the target and lands everyone
+-- a transport sails to the beach nearest the target and lands everyone. here = simply the closest beach there is
 function H.unload(M, u, o, dt)
     if not u.cargo or #u.cargo == 0 then return true end
-    local G = M.G
     if not o.wx then
-        local j = G:NearestOpen(o.x, o.y, M:NavalCost(u.f), 16)
-        if not j then return true end
-        local x, y = G:XY(j)
-        o.wx, o.wy = x + 0.5, y + 0.5
+        if o.here then o.lx, o.ly, o.wx, o.wy = M:Landing(u, u.x, u.y, nil, 1)
+        else
+            o.lx, o.ly, o.wx, o.wy = M:Landing(u, o.x, o.y, M:LandOf(o.x, o.y), 0.15)
+            if not o.lx then o.lx, o.ly, o.wx, o.wy = M:Landing(u, o.x, o.y, nil, 0.15) end
+        end
+        if not o.wx then return true end
     end
-    -- land as soon as there is open ground beside the hull
-    if dist(u.x, u.y, o.wx, o.wy) <= 1.2 then
-        if M:Unload(u, o.x, o.y) == 0 then
+    if dist(u.x, u.y, o.wx, o.wy) <= 1 then
+        u.anim = A.idle
+        if M:Unload(u, o.lx, o.ly, not o.here and o.x or nil, o.y) == 0 then
             o.fails = (o.fails or 0) + 1
-            if o.fails > 20 then return true end
-            return false
+            return o.fails > 20
         end
         return #u.cargo == 0
     end
     local r = M:MoveTo(u, {x = o.wx, y = o.wy, r = 0.6, key = "ul" .. floor(o.wx) .. ":" .. floor(o.wy)}, dt, false)
-    if r == "fail" then return true end
-    if r == "arrived" then
-        o.wx, o.wy = u.x, u.y
+    if r == "fail" then
+        -- the way is shut (a pier, another ship): land as near as we got
+        o.tries = (o.tries or 0) + 1
+        u.path = nil
+        if o.tries > 3 then
+            if o.here then return true end
+            o.here, o.wx = true, nil
+        end
     end
     return false
 end
@@ -1675,7 +1700,8 @@ function Match:UpdateVision(slot)
     end
     for _, b in pairs(self.blds) do
         local vg = vgOf[b.f]
-        if vg and turn[vg] then
+        -- a plan on the ground has no eyes: until it stands, only the builders beside it see anything
+        if vg and turn[vg] and b.done then
             local eye = b.def.shoot and 160 or (b.def.wall and 90 or 70)
             mark(vg, b.x + b.w / 2, b.y + b.h / 2, (b.def.sight or 4) + max(b.w, b.h) / 2, eye)
         end
@@ -1712,7 +1738,7 @@ function Match:CheckVictory()
                     if b.f == F.i and b.t == "keep" then alive = true break end
                 end
             elseif mode == "king" then
-                alive = F.kingId ~= nil and self.units[F.kingId] ~= nil
+                alive = F.kingId ~= nil and (self.units[F.kingId] ~= nil or (self.aboard and self.aboard[F.kingId] ~= nil))
             else
                 for _, u in pairs(self.units) do if u.f == F.i then alive = true break end end
                 if not alive then

@@ -169,6 +169,8 @@ local function applySetting(key, v)
         if SET_RULES[key][v] then set[key] = v end
     elseif key == "popCap" then
         set.popCap = math.Clamp(math.floor(tonumber(v) or 150), 50, 300)
+    elseif key == "towers" then
+        set.towers = math.Clamp(math.floor(tonumber(v) or 8), 0, 40)
     elseif key == "speed" then
         local n = tonumber(v) or 1
         if n == 1 or n == 1.5 or n == 2 then set.speed = n end
