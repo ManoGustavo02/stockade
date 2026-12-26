@@ -23,6 +23,7 @@ SK.NET = {
     "sk_state",     -- s>c villages, missions and points (reliable, when they change)
     "sk_want",      -- c>s "somebody works here and I see nothing": asks for the trees and rocks around a spot
     "sk_sprout",    -- s>c saplings and new seams, told when they come into sight
+    "sk_land",      -- s>c roads and planks laid or gone (reliable, to everyone)
     "sk_chest",     -- s>c chests: new, being opened, opened (reliable: the lid must never stay shut by mistake)
 }
 if SERVER then
@@ -79,7 +80,7 @@ function SK.Nick(ply) return IsValid(ply) and SK.CleanName(ply:Nick()) or "?" en
 
 -- unit / building / node type ids <-> small numbers
 SK.UNIT_IDX, SK.BLD_IDX, SK.NODE_IDX, SK.TECH_IDX = {}, {}, {}, {}
-SK.NodeList = {"tree", "stone", "iron", "berries"}
+SK.NodeList = {"tree", "stone", "iron", "berries", "gold"}
 for i, id in ipairs(SK.UnitList) do SK.UNIT_IDX[id] = i end
 for i, id in ipairs(SK.BuildingList) do SK.BLD_IDX[id] = i end
 for i, id in ipairs(SK.NodeList) do SK.NODE_IDX[id] = i end

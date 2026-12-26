@@ -135,6 +135,13 @@ def moved(P, dx=0, dy=0, dz=0, yaw=0):
         elif t == "cloth":
             p = d["p"]
             d["p"] = list(V(p[0], p[1], p[2])) + [p[3], p[4]]
+        elif t == "loft":
+            assert yaw % 360 == 0, "loft não gira"
+            d["c"] = list(V(*d["c"]))
+        elif t == "mesh":
+            d["c"] = list(V(*d["c"]))
+            if yaw % 360:
+                d["yaw"] = (d.get("yaw", 0) + yaw) % 360
         else:
             d["c"] = list(V(*d["c"]))
             if t == "cyl":
@@ -1429,14 +1436,9 @@ def B_farm():
 
 
 def ARROW():
-    """flecha no eixo +X: haste, ponta de aço e três penas em volta"""
-    P = [cyl((-11, 0, 0), (21, 0, 0), 0.42, None, "pole", None, 5), cyl((10, 0, 0), (1.4, 0, 0), 0.75, 0.75, "iron", None, 5),
-         hexa([(15, 0, 0.1), (15, 0, 0.1), (11, -1.5, 0.35), (11, 1.5, 0.35)], [(15, 0, -0.1), (15, 0, -0.1), (11, -1.5, -0.35), (11, 1.5, -0.35)], "steel")]
-    for k in range(3):
-        t = k * 2 * PI / 3
-        c, s = math.cos(t), math.sin(t)
-        P.append(quad((-11, s * 2, c * 2), (-5.5, s * 1.1, c * 1.1), (-5, s * 0.2, c * 0.2), (-10.4, s * 0.2, c * 0.2), "cloth", k == 0, (0, 0.3, 0.8)))
-    return P
+    """flecha esculpida, no eixo +X"""
+    from malhas import M
+    return [M("pr_flecha")]
 
 
 def CHEST():
@@ -1500,7 +1502,7 @@ def make_props():
          "workshop": B_workshop(), "smithy": B_smithy(), "tower": B_tower(), "port": B_port(), "pier": PIER(),
          "pgate": B_gate(False), "sgate": B_gate(True), "pgate_leaf": GATE_LEAF(False), "sgate_leaf": GATE_LEAF(True),
          "chest": CHEST(), "chest_lid": CHEST_LID(), "link_flag": LINK_FLAG(), "arrow": ARROW(),
-         "shot": [ball((0, 0, 0), 7.5, "rock", (8, 5), 5, 0.14, True)], "stump": N_stump(0), "sapling": SAPLING()}
+         "shot": [dict(t="mesh", m="pr_pedra", c=[0, 0, 0], s=1.23)], "stump": N_stump(0), "sapling": SAPLING()}
     P.update(LOOT())
     P.update(FARM_PARTS())
     for kind in ("palisade", "wall"):
@@ -1519,4 +1521,6 @@ def make_props():
     P["grass0"], P["grass1"] = N_grass(900), N_grass(901)
     import obras2
     P.update(obras2.make())
+    import obras3
+    P.update(obras3.make())
     return P

@@ -14,7 +14,7 @@ SK.ConfigDefaults = {
     aiTakeover = true,      -- a player who leaves is replaced by a computer lord
     walkMode = true,        -- commanders may walk the field in first person
     tags = "auto",          -- names over heads: "auto" steps aside for another addon's tags, "on", "off"
-    maxField = 320,         -- largest field side, in cells
+    maxField = 360,         -- largest field side, in cells
     fieldMode = "whole",    -- "whole": the field covers the whole map; "open": the biggest open square only
     matchDefaults = SK.DefaultSettings(),
     autoReturn = 90,        -- seconds on the results screen before the lobby comes back
@@ -35,13 +35,22 @@ function SK.LoadConfig()
     if raw and not t.v then t.maxField = nil end
     -- and before plain players stopped hosting on their own
     if raw and (t.v or 1) < 3 then t.openHost = nil end
-    t.v = 3
+    -- 1.4.0: more towers, more people and a little more land. Only what was never touched moves to the new measure
+    if raw and (t.v or 1) < 4 then
+        if t.maxField == 320 then t.maxField = nil end
+        local m = t.matchDefaults
+        if type(m) == "table" then
+            if m.towers == 8 then m.towers = nil end
+            if m.popCap == 150 then m.popCap = nil end
+        end
+    end
+    t.v = 4
     SK.Config = merge(t, table.Copy(SK.ConfigDefaults))
     -- sanity
     for k, v in pairs(SK.Config.ranks) do
         if not SK.RankLevels[v] then SK.Config.ranks[k] = SK.ConfigDefaults.ranks[k] end
     end
-    SK.Config.maxField = math.Clamp(math.floor(tonumber(SK.Config.maxField) or 320), 48, SK.MAX_FIELD)
+    SK.Config.maxField = math.Clamp(math.floor(tonumber(SK.Config.maxField) or 360), 48, SK.MAX_FIELD)
     SK.Config.maxRealms = math.Clamp(math.floor(tonumber(SK.Config.maxRealms) or SK.MAX_REALMS), 2, SK.MAX_REALMS)
     SK.Config.realms = math.Clamp(math.floor(tonumber(SK.Config.realms) or SK.STD_REALMS), 2, SK.Config.maxRealms)
     if SK.Config.tags ~= "on" and SK.Config.tags ~= "off" then SK.Config.tags = "auto" end
@@ -94,7 +103,7 @@ function SK.MapThumb(sc)
     for i, v in pairs(SK.UnpackMountains(sc.mt or "", N)) do
         if v > SK.ROCK_MAX then put((i - 1) % f.W, math.floor((i - 1) / f.W), "m") end
     end
-    local L = {"t", "s", "i", "b"}
+    local L = {"t", "s", "i", "b", "g"}
     local nodes = sc.nodes or {}
     for k = 1, #nodes, 3 do put(nodes[k + 1], nodes[k + 2], L[nodes[k]] or "t") end
     for k, s in ipairs(sc.starts or {}) do put(s[1], s[2], SK.RealmMark(k)) end

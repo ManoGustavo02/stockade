@@ -171,4 +171,4 @@ def B_hall():
 
 def make():
     return {"house_l2": B_house_l2(0), "house2_l2": B_house_l2(1), "house_l3": B_house_l3(0), "house2_l3": B_house_l3(1), "infirmary": B_infirmary(), "foundry": B_foundry(), "hall": B_hall(),
-            "ball": [ball((0, 0, 0), 4.2, "iron", (9, 6))], "bullet": [ball((0, 0, 0), 1.1, "steel", (6, 4))]}
+            "ball": [dict(t="mesh", m="pr_bala", c=[0, 0, 0], s=1.6)], "bullet": [ball((0, 0, 0), 1.1, "steel", (6, 4))]}

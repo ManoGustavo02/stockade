@@ -1,5 +1,5 @@
 -- Estado de exemplo: um lobby cheio e, quando pedido, uma partida de verdade jogada pela IA.
-CVARS.stockade_language.v = LANG or "pt"
+CVARS.stockade_language.v = os.getenv("GMOCK_LANG") or LANG or "pt"
 local C = SK.C
 NewPlayer({nick = "Mano Fulano", ping = 18})
 NewPlayer({nick = "Fulano da Silva Sauro Pereira", ping = 64})
@@ -34,9 +34,10 @@ function MATCH(min, n, me)
     C.alive, C.mode, C.fogOff, C.explored, C.visible, C.visStamp, C.techs, C.researching, C.toasts = true, "command", true, {}, {}, 0, {}, {}, {}
     for i, F in ipairs(M.factions) do C.factions[i] = {name = F.name, realm = F.realm, king = F.king, col = F.col, sx = F.start[1], sy = F.start[2], i = i, kind = (i == 1 or i == 3) and "human" or "ai", ai = "hard", sid = i == 1 and P[1].sid or (i == 3 and P[2].sid or ""), team = 0, alive = true} end
     C.realms = {}
-    for i, F in ipairs(M.factions) do C.realms[i] = {wood = math.floor(F.res.wood), stone = math.floor(F.res.stone), iron = math.floor(F.res.iron), food = math.floor(F.res.food), pop = F.pop, cap = F.cap, army = 12} end
+    for i, F in ipairs(M.factions) do C.realms[i] = {wood = math.floor(F.res.wood), stone = math.floor(F.res.stone), iron = math.floor(F.res.iron), food = math.floor(F.res.food), gold = math.floor(F.res.gold), pop = F.pop, cap = F.cap, army = 12} end
     local F = M.factions[me or 1]
     C.res = {} for r, v in pairs(F.res) do C.res[r] = math.floor(v) end
+    C.prices = {wood = 0.85, stone = 1.1, iron = 1.35, food = 1}
     C.pop, C.cap = F.pop, F.cap
     for id, b in pairs(M.blds) do C.blds[id] = setmetatable({own = b.f == me}, {__index = b}) for y = b.y, b.y + b.h - 1 do for x = b.x, b.x + b.w - 1 do C.occ[G0:Idx(x, y)] = id end end end
     for id, u in pairs(M.units) do C.units[id] = {id = id, t = u.t, f = u.f, x = u.x, y = u.y, hp = math.floor(u.hp / u.maxhp * 100), anim = u.anim, carry = 0, idle = false, def = u.def, yaw = 0, ryaw = 0, phase = id % 7 / 7, at = CurTime()} end

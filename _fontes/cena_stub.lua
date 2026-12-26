@@ -6,6 +6,7 @@ math.atan2 = math.atan2 or math.atan
 function math.Clamp(v, a, b) return v < a and a or (v > b and b or v) end
 function math.Round(v) return floor(v + 0.5) end
 function math.ApproachAngle(a, b, d) local k = (b - a + 180) % 360 - 180 return a + math.Clamp(k, -d, d) end
+function math.Approach(a, b, d) if a < b then return math.min(b, a + d) end return math.max(b, a - d) end
 function math.NormalizeAngle(a) return (a + 180) % 360 - 180 end
 function math.AngleDifference(a, b) return (a - b + 180) % 360 - 180 end
 function Lerp(f, a, b) return a + (b - a) * f end
@@ -102,7 +103,9 @@ function Me:Draw()
     if SEMCOR then return end
     local top = stack[#stack]
     local k = CURM and CURM.kv
-    DRAWS[#DRAWS + 1] = {m = top, d = self.d, mat = CURMAT, clip = CLIP, uv = CURM and CURM.uv, col = CURM and CURM.col, al = k and tonumber(k['$alpha']), tr = k and k['$translucent'] and true or nil}
+    MESHID = MESHID or 0
+    if not self.id then MESHID = MESHID + 1 self.id = MESHID end
+    DRAWS[#DRAWS + 1] = {m = top, d = self.d, id = self.id, mat = CURMAT, clip = CLIP, uv = CURM and CURM.uv, col = CURM and CURM.col, al = k and tonumber(k['$alpha']), tr = k and k['$translucent'] and true or nil, dep = DEPTHW}
 end
 function Me:Destroy() assert(not self.dead) self.dead = true MESHES = MESHES - 1 end
 
@@ -161,8 +164,32 @@ render = setmetatable({
         local o = {}
         for _, p in ipairs({a, b, c, a, c, d}) do for _, v in ipairs({p.x, p.y, p.z, 0.5, 0.5, col.r, col.g, col.b, col.a or 255}) do o[#o + 1] = v end end
         DRAWS[#DRAWS + 1] = {d = o, mat = "color/white", tr = true}
-    end, DrawQuadEasy = function() end,
-    StartBeam = function() end, AddBeam = function() end, EndBeam = function() end,
+    end,
+    OverrideDepthEnable = function(on, w) DEPTHW = on and w or nil end,
+    DrawQuadEasy = function(p, n, w, h, col)
+        -- só os deitados: é o que a prévia precisa ver
+        if n.z < 0.9 or not col then return end
+        local o = {}
+        w, h = w / 2, h / 2
+        for _, c in ipairs({{-w, -h, 0, 0}, {w, -h, 1, 0}, {w, h, 1, 1}, {-w, -h, 0, 0}, {w, h, 1, 1}, {-w, h, 0, 1}}) do
+            for _, v in ipairs({p.x + c[1], p.y + c[2], p.z, c[3], c[4], col.r, col.g, col.b, col.a or 255}) do o[#o + 1] = v end
+        end
+        DRAWS[#DRAWS + 1] = {d = o, mat = CURMAT, tr = true}
+    end,
+    StartBeam = function() BEAM = {} end, AddBeam = function(p, w, u, c) BEAM[#BEAM + 1] = {p.x, p.y, p.z, w, u, c} end,
+    EndBeam = function()
+        local o = {}
+        for i = 1, #BEAM - 1 do
+            local a, b = BEAM[i], BEAM[i + 1]
+            local d, e = Vector(b[1] - a[1], b[2] - a[2], b[3] - a[3]), Vector(a[1] - EYE.x, a[2] - EYE.y, a[3] - EYE.z)
+            local s = d:Cross(e):GetNormalized()
+            for _, c in ipairs({{a, -1, 0}, {b, -1, 0}, {b, 1, 1}, {a, -1, 0}, {b, 1, 1}, {a, 1, 1}}) do
+                local q, k = c[1], c[2] * c[1][4] / 2
+                for _, v in ipairs({q[1] + s.x * k, q[2] + s.y * k, q[3] + s.z * k, q[5], c[3], q[6].r, q[6].g, q[6].b, q[6].a or 255}) do o[#o + 1] = v end
+            end
+        end
+        DRAWS[#DRAWS + 1] = {d = o, mat = CURMAT, tr = true}
+    end,
 }, {__index = function() return function() end end})
 surface, draw, vgui, gui, input, sound, net, timer, game, file, language, chat, resource, concommand, system =
     noop, noop, noop, noop, noop, noop, noop, noop, noop, noop, noop, noop, noop, noop, noop
@@ -173,6 +200,9 @@ util = setmetatable({TraceLine = function(t)
     o.HitPos = Vector(t.start.x, t.start.y, z)
     return o
 end}, {__index = function() return function() end end})
+file = setmetatable({Read = function(p) return string.find(p, "meshes", 1, true) and PECAS or nil end}, {__index = function() return function() end end})
+function ErrorNoHalt(s) print(s) end
+function string.Explode(sep, s) local o = {} for q in string.gmatch(s .. sep, "(.-)" .. sep) do o[#o + 1] = q end return o end
 hook = {t = {}, Add = function(e, n, f) hook.t[e] = hook.t[e] or {} hook.t[e][n] = f end,
     Run = function(e, ...) for _, f in pairs(hook.t[e] or {}) do f(...) end end}
 local cv = {GetInt = function(s) return tonumber(s.v) or 0 end, GetFloat = function(s) return tonumber(s.v) or 0 end, GetBool = function(s) return s.v ~= "0" end, GetString = function(s) return s.v end}
@@ -181,9 +211,55 @@ RealTime = RealTime or function() return CurTime() end
 function CreateClientConVar(_, v) return setmetatable({v = v}, cv) end
 CreateConVar = CreateClientConVar
 function GetConVar() return setmetatable({v = "1"}, cv) end
-local part = setmetatable({}, {__index = function() return function() end end})
-function ParticleEmitter() return {IsValid = function() return true end, SetPos = function() end, Add = function(_, m) assert(m) PARTS = (PARTS or 0) + 1 return part end} end
+-- partículas de verdade (posição, arrasto, peso, quique), para previa_fx.py poder pintar o ar do jogo
+PLIVE = {}
+local Pt = {}
+Pt.__index = function(_, k) return Pt[k] or function() end end
+function Pt:SetVelocity(v) self.v = Vector(v) end
+function Pt:SetGravity(v) self.g = Vector(v) end
+function Pt:SetAirResistance(n) self.drag = n end
+function Pt:SetDieTime(n) self.life = n end
+function Pt:SetStartAlpha(n) self.a0 = n end
+function Pt:SetEndAlpha(n) self.a1 = n end
+function Pt:SetStartSize(n) self.s0 = n end
+function Pt:SetEndSize(n) self.s1 = n end
+function Pt:SetRoll(n) self.roll = n end
+function Pt:SetRollDelta(n) self.dr = n end
+function Pt:SetColor(r, g, b) assert(r >= 0 and r <= 255 and g >= 0 and g <= 255 and b >= 0 and b <= 255, "cor fora da faixa") self.r, self.gr, self.b = r, g, b end
+function Pt:SetCollide(on) self.hit = on end
+function Pt:SetBounce(n) self.bounce = n end
+function Pt:SetStartLength(n) self.l0 = n end
+function Pt:SetEndLength(n) self.l1 = n end
+function ParticleEmitter() return {IsValid = function() return true end, SetPos = function() end, Add = function(_, m, p)
+    assert(m and p)
+    PARTS = (PARTS or 0) + 1
+    local q = setmetatable({m = m, p = Vector(p), v = Vector(), g = Vector(), drag = 0, life = 1, a0 = 255, a1 = 0, s0 = 1, s1 = 1, roll = 0, dr = 0, r = 255, gr = 255, b = 255, hit = false, bounce = 0, l0 = 0, l1 = 0, age = 0}, Pt)
+    PLIVE[#PLIVE + 1] = q
+    return q
+end} end
+function PSTEP(dt)
+    local n = 0
+    for i = 1, #PLIVE do
+        local q = PLIVE[i]
+        q.age = q.age + dt
+        if q.age < q.life then
+            n = n + 1
+            PLIVE[n] = q
+            local v, k = q.v, math.max(0, 1 - q.drag * dt / 100)
+            v.x, v.y, v.z = (v.x + q.g.x * dt) * k, (v.y + q.g.y * dt) * k, (v.z + q.g.z * dt) * k
+            q.p.x, q.p.y, q.p.z = q.p.x + v.x * dt, q.p.y + v.y * dt, q.p.z + v.z * dt
+            q.roll = q.roll + q.dr * dt
+            if q.hit then
+                local z = GROUND(q.p.x, q.p.y)
+                if q.p.z < z then q.p.z = z v.x, v.y, v.z = v.x * 0.6, v.y * 0.6, math.abs(v.z) * q.bounce end
+            end
+        end
+    end
+    for i = #PLIVE, n + 1, -1 do PLIVE[i] = nil end
+end
+function DynamicLight() return {} end
 function LocalPlayer() return {SteamID64 = function() return "1" end, IsValid = function() return true end} end
 MASK_SOLID_BRUSHONLY, MASK_SOLID, KEY_LCONTROL, MOUSE_LEFT, MOUSE_RIGHT, MOUSE_MIDDLE = 1, 2, 3, 107, 108, 109
 TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER, TEXT_ALIGN_RIGHT = 0, 1, 2
 vector_origin, angle_zero = Vector(), Angle()
+if not RealFrameTime then function RealFrameTime() return 1 / 60 end end

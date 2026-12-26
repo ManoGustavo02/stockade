@@ -4,7 +4,7 @@ local L = SK.Lobby
 local PS = SK.POS_SCALE
 
 SK.OP = {smart = 1, move = 2, amove = 3, stop = 4, place = 5, wall = 6, train = 7, research = 8, cancel = 9,
-    rally = 10, gate = 11, delete = 12, unload = 13, form = 14, house = 15}
+    rally = 10, gate = 11, delete = 12, unload = 13, form = 14, house = 15, deal = 16, tribute = 17}
 
 local function readPos()
     return net.ReadUInt(16) / PS, net.ReadUInt(16) / PS
@@ -36,7 +36,7 @@ net.Receive("sk_order", function(_, ply)
         if ship and ship.f == f and ship.def.cargo then
             local n, want = M:SendAboard(f, ids, ship, q)
             if want == 0 then M:Smart(f, ids, x, y, nil, q)         -- only ships were picked: they sail there
-            elseif not n then SK.Notice(ply, "n_board_" .. want, ship.def.cargo)
+            elseif not n then SK.Notice(ply, "n_board_" .. want, M:CargoRoom(ship))
             elseif n < want then SK.Notice(ply, "n_board_some", n, want) end
         else M:Smart(f, ids, x, y, tid > 0 and tid or nil, q) end
     elseif op == SK.OP.move or op == SK.OP.amove then
@@ -52,15 +52,19 @@ net.Receive("sk_order", function(_, ply)
         local rot = net.ReadUInt(2)
         local ids = SK.ReadIds()
         local q = net.ReadBool()
-        if t and not SK.Buildings[t].wall then
+        if t and not SK.Buildings[t].wall and not SK.Buildings[t].line then
             local bld, why = M:PlaceBuilding(f, t, x, y, rot, ids, q)
-            if not bld then SK.Notice(ply, "n_cant_" .. (why or "place"), M.set.towers or 8) end
+            if not bld then SK.Notice(ply, "n_cant_" .. (why or "place"), M.set.towers or 12) end
         end
     elseif op == SK.OP.wall then
         local t = SK.BuildingList[net.ReadUInt(5)]
         local x0, y0, x1, y1 = net.ReadUInt(9), net.ReadUInt(9), net.ReadUInt(9), net.ReadUInt(9)
         local ids = SK.ReadIds()
-        if t and SK.Buildings[t].wall then
+        if t and SK.Buildings[t].line then
+            local n, _, short, want = M:PlaceWall(f, t, x0, y0, x1, y1, ids)
+            if short then SK.Notice(ply, "n_cant_wallcost", n, want)
+            elseif n == 0 then SK.Notice(ply, t == "bridge" and "n_cant_bridge" or "n_cant_road") end
+        elseif t and SK.Buildings[t].wall then
             local want = #SK.WallLine(x0, y0, x1, y1)
             local n, _, short = M:PlaceWall(f, t, x0, y0, x1, y1, ids)
             if short then SK.Notice(ply, "n_cant_wallcost", n, want)
@@ -97,6 +101,15 @@ net.Receive("sk_order", function(_, ply)
         M:Demolish(f, SK.ReadIds())
     elseif op == SK.OP.house then
         if M:UpgradeHouse(f, SK.ReadIds()) == 0 then SK.Notice(ply, "n_cant_cost") end
+    elseif op == SK.OP.deal then
+        local res, buy, lots = SK.RES[net.ReadUInt(3)], net.ReadBool(), net.ReadUInt(4)
+        if res then
+            local gold, why = M:Deal(f, res, buy, math.Clamp(lots, 1, 10))
+            if not gold then SK.Notice(ply, why == "market" and "n_cant_market" or (buy and "n_cant_gold" or "n_cant_lot"), SK.TRADE_LOT) end
+        end
+    elseif op == SK.OP.tribute then
+        local to, res, n = net.ReadUInt(5), SK.RES[net.ReadUInt(3)], net.ReadUInt(20)
+        if res and not M:Tribute(f, to, res, n) then SK.Notice(ply, "n_cant_cost") end
     elseif op == SK.OP.form then
         M:SetForm(f, SK.FORMS[net.ReadUInt(2) + 1])
     elseif op == SK.OP.unload then

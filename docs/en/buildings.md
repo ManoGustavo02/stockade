@@ -16,7 +16,7 @@ Buildings are raised by peasants: the more peasants on one building, the faster 
 <p>The heart of your holding. Trains peasants, takes every resource and shoots at enemies nearby.</p>
 <p><img src="../img/i_wood.png" width="20" align="absmiddle" alt="Wood">&nbsp;400 &nbsp; <img src="../img/i_stone.png" width="20" align="absmiddle" alt="Stone">&nbsp;300 &nbsp;·&nbsp; <kbd>K</kbd></p>
 <p>Trains: <a href="units.md#peasant">Peasant</a></p>
-<p>Studies: <a href="technologies.md#wheelbarrow">Wheelbarrow</a>, <a href="technologies.md#masonry">Masonry</a></p>
+<p>Studies: <a href="technologies.md#wheelbarrow">Wheelbarrow</a>, <a href="technologies.md#masonry">Masonry</a>, <a href="technologies.md#levy">Standing Levy</a></p>
 <p><sub>Health 2400 · 6x6 cells · One shot every 2.2 s</sub></p>
 </td>
 </tr>
@@ -51,7 +51,7 @@ Buildings are raised by peasants: the more peasants on one building, the faster 
 <td align="center" width="250"><a id="minecamp"></a><img src="../img/b_minecamp.webp" alt="Mining Camp" height="170"></td>
 <td>
 <h3>Mining Camp</h3>
-<p>Stone and iron are dropped here. Build it next to the rocks. New stone and iron turn up around it.</p>
+<p>Stone, iron and gold are dropped here. Build it next to the rocks. New stone and iron turn up around it.</p>
 <p><img src="../img/i_wood.png" width="20" align="absmiddle" alt="Wood">&nbsp;80 &nbsp;·&nbsp; <kbd>M</kbd></p>
 <p>Studies: <a href="technologies.md#picks">Iron Picks</a>, <a href="technologies.md#shaft">Shaft Mining</a>, <a href="technologies.md#prospect">Prospecting</a></p>
 <p><sub>Health 500 · 3x3 cells</sub></p>
@@ -74,6 +74,36 @@ Buildings are raised by peasants: the more peasants on one building, the faster 
 <p>Food that never runs out, worked by one peasant (more with the mill's techs). Slower than berries, but endless, and 30% more next to a mill.</p>
 <p><img src="../img/i_wood.png" width="20" align="absmiddle" alt="Wood">&nbsp;60 &nbsp;·&nbsp; <kbd>F</kbd></p>
 <p><sub>Health 150 · 4x4 cells</sub></p>
+</td>
+</tr>
+<tr>
+<td align="center" width="250"><a id="coop"></a><img src="../img/b_coop.webp" alt="Chicken Coop" height="170"></td>
+<td>
+<h3>Chicken Coop</h3>
+<p>Goes beside a farm and brings in eggs by itself. One coop to a farm.</p>
+<p><img src="../img/i_wood.png" width="20" align="absmiddle" alt="Wood">&nbsp;75 &nbsp; <img src="../img/i_food.png" width="20" align="absmiddle" alt="Food">&nbsp;25 &nbsp;·&nbsp; <kbd>G</kbd></p>
+<p><sub>Health 180 · 2x2 cells</sub></p>
+</td>
+</tr>
+<tr>
+<td align="center" width="250"><a id="fishery"></a><img src="../img/b_fishery.webp" alt="Fishing Hut" height="170"></td>
+<td>
+<h3>Fishing Hut</h3>
+<p>Stands on the shore. Three peasants can fish here, and the fish never run out.</p>
+<p><img src="../img/i_wood.png" width="20" align="absmiddle" alt="Wood">&nbsp;110 &nbsp;·&nbsp; <kbd>X</kbd></p>
+<p>Studies: <a href="technologies.md#nets">Better Nets</a></p>
+<p><sub>Health 500 · 3x3 cells</sub></p>
+</td>
+</tr>
+<tr>
+<td align="center" width="250"><a id="market"></a><img src="../img/b_market.webp" alt="Market" height="170"></td>
+<td>
+<h3>Market</h3>
+<p>Buys and sells wood, stone, iron and food for gold, and sends out trade carts. Merchants who stop here leave gold behind.</p>
+<p><img src="../img/i_wood.png" width="20" align="absmiddle" alt="Wood">&nbsp;175 &nbsp;·&nbsp; <kbd>U</kbd></p>
+<p>Trains: <a href="units.md#cart">Trade Cart</a></p>
+<p>Studies: <a href="technologies.md#coinage">Coinage</a>, <a href="technologies.md#guild">Merchants' Guild</a></p>
+<p><sub>Health 900 · 4x4 cells</sub></p>
 </td>
 </tr>
 <tr>
@@ -110,6 +140,7 @@ Buildings are raised by peasants: the more peasants on one building, the faster 
 <p>Trains archers.</p>
 <p><img src="../img/i_wood.png" width="20" align="absmiddle" alt="Wood">&nbsp;160 &nbsp;·&nbsp; <kbd>R</kbd></p>
 <p>Trains: <a href="units.md#archer">Archer</a></p>
+<p>Studies: <a href="technologies.md#longbow">Longbows</a></p>
 <p><sub>Health 1000 · 4x4 cells</sub></p>
 </td>
 </tr>
@@ -120,6 +151,7 @@ Buildings are raised by peasants: the more peasants on one building, the faster 
 <p>Trains knights.</p>
 <p><img src="../img/i_wood.png" width="20" align="absmiddle" alt="Wood">&nbsp;170 &nbsp; <img src="../img/i_stone.png" width="20" align="absmiddle" alt="Stone">&nbsp;30 &nbsp;·&nbsp; <kbd>T</kbd></p>
 <p>Trains: <a href="units.md#knight">Knight</a></p>
+<p>Studies: <a href="technologies.md#horseshoes">Horseshoes</a></p>
 <p><sub>Health 1100 · 4x4 cells</sub></p>
 </td>
 </tr>
@@ -127,9 +159,10 @@ Buildings are raised by peasants: the more peasants on one building, the faster 
 <td align="center" width="250"><a id="workshop"></a><img src="../img/b_workshop.webp" alt="Siege Workshop" height="170"></td>
 <td>
 <h3>Siege Workshop</h3>
-<p>Builds battering rams and catapults.</p>
+<p>Builds battering rams, catapults and wooden horses.</p>
 <p><img src="../img/i_wood.png" width="20" align="absmiddle" alt="Wood">&nbsp;200 &nbsp; <img src="../img/i_iron.png" width="20" align="absmiddle" alt="Iron">&nbsp;40 &nbsp;·&nbsp; <kbd>G</kbd></p>
-<p>Trains: <a href="units.md#ram">Battering Ram</a>, <a href="units.md#catapult">Catapult</a></p>
+<p>Trains: <a href="units.md#ram">Battering Ram</a>, <a href="units.md#catapult">Catapult</a>, <a href="units.md#trojan">Wooden Horse</a></p>
+<p>Studies: <a href="technologies.md#ironram">Iron Fittings</a></p>
 <p><sub>Health 1100 · 4x4 cells</sub></p>
 </td>
 </tr>
@@ -139,7 +172,7 @@ Buildings are raised by peasants: the more peasants on one building, the faster 
 <h3>Smithy</h3>
 <p>Researches better weapons and armour, and arrow slits for towers.</p>
 <p><img src="../img/i_wood.png" width="20" align="absmiddle" alt="Wood">&nbsp;120 &nbsp; <img src="../img/i_stone.png" width="20" align="absmiddle" alt="Stone">&nbsp;40 &nbsp;·&nbsp; <kbd>J</kbd></p>
-<p>Studies: <a href="technologies.md#forging">Forging</a>, <a href="technologies.md#forging2">Iron Casting</a>, <a href="technologies.md#fletching">Fletching</a>, <a href="technologies.md#mail">Chain Mail</a>, <a href="technologies.md#plate">Plate Armour</a>, <a href="technologies.md#barding">Horse Barding</a>, <a href="technologies.md#arrowslits">Arrow Slits</a>, <a href="technologies.md#gunpowder">Gunpowder</a></p>
+<p>Studies: <a href="technologies.md#forging">Forging</a>, <a href="technologies.md#forging2">Iron Casting</a>, <a href="technologies.md#fletching">Fletching</a>, <a href="technologies.md#mail">Chain Mail</a>, <a href="technologies.md#plate">Plate Armour</a>, <a href="technologies.md#barding">Horse Barding</a>, <a href="technologies.md#arrowslits">Arrow Slits</a>, <a href="technologies.md#gunpowder">Gunpowder</a>, <a href="technologies.md#steel">Fine Steel</a></p>
 <p><sub>Health 900 · 3x3 cells</sub></p>
 </td>
 </tr>
@@ -160,6 +193,7 @@ Buildings are raised by peasants: the more peasants on one building, the faster 
 <p>Builds ships. Must stand on firm ground right at the water's edge.</p>
 <p><img src="../img/i_wood.png" width="20" align="absmiddle" alt="Wood">&nbsp;180 &nbsp;·&nbsp; <kbd>O</kbd></p>
 <p>Trains: <a href="units.md#transport">Transport Cog</a>, <a href="units.md#warship">War Galley</a></p>
+<p>Studies: <a href="technologies.md#holds">Deeper Holds</a>, <a href="technologies.md#shipguns">Ship Cannons</a></p>
 <p><sub>Health 1200 · 4x4 cells</sub></p>
 </td>
 </tr>
@@ -171,6 +205,7 @@ Click where a wall starts and where it ends; your peasants build the whole line.
 
 - Gates open by themselves for you and your allies and stay shut for enemies. Select a gate to hold it open or lock it.
 - Towers shoot at anything they can see. Arrow slits at the smithy make them hit harder.
+- Archers and musketeers can climb a finished stone wall, one to a piece: select them and right-click the wall. Up there they shoot almost two cells farther and take a little over half of each blow. Any other order brings them down.
 - Run a wall or a gate into a finished tower and the tower mans it: every piece up to twelve steps along the line takes a quarter less damage and flies your pennant, and a tower with walls joined shoots 1.5 cells farther. While you drag a wall, the towers it will join light up.
 - The computer lords build walls too, more of them the harder they are. Bring rams.
 
@@ -197,7 +232,7 @@ Click where a wall starts and where it ends; your peasants build the whole line.
 <td align="center" width="250"><a id="wall"></a><img src="../img/b_wall.webp" alt="Stone Wall" height="170"></td>
 <td>
 <h3>Stone Wall</h3>
-<p>Stone wall, far tougher than a palisade. Click the start, then the end of the line.</p>
+<p>Stone wall, far tougher than a palisade. Click the start, then the end of the line. Archers and musketeers can stand on top of it: right-click the finished wall with them.</p>
 <p><img src="../img/i_stone.png" width="20" align="absmiddle" alt="Stone">&nbsp;10 &nbsp;·&nbsp; <kbd>X</kbd></p>
 <p><sub>Health 900 · 1x1 cells</sub></p>
 </td>
@@ -222,6 +257,31 @@ Click where a wall starts and where it ends; your peasants build the whole line.
 </tr>
 </table>
 
+## Bridges and roads
+
+<table>
+<tr>
+<td align="center" width="250"><a id="bridge"></a><img src="../img/b_bridge.webp" alt="Bridge" height="170"></td>
+<td>
+<h3>Bridge</h3>
+<p>Three planks wide, from one shore to the other. Click where it starts, then where it ends. Anyone can cross it, and walls can stand on it. Hold Alt to click on the bridge itself.</p>
+<p><img src="../img/i_wood.png" width="20" align="absmiddle" alt="Wood">&nbsp;8 &nbsp;·&nbsp; <kbd>B</kbd></p>
+<p><sub>Health 420 · 1x1 cells</sub></p>
+</td>
+</tr>
+<tr>
+<td align="center" width="250"><a id="road"></a><img src="../img/b_road.webp" alt="Road" height="170"></td>
+<td>
+<h3>Road</h3>
+<p>Everyone walks 40% faster on it, carts too. Click where it starts, then where it ends. Hold Alt to click on the road itself.</p>
+<p><img src="../img/i_stone.png" width="20" align="absmiddle" alt="Stone">&nbsp;1 &nbsp;·&nbsp; <kbd>Z</kbd></p>
+<p><sub>Health 60 · 1x1 cells</sub></p>
+</td>
+</tr>
+</table>
+
+<img src="../img/bridge.jpg" alt="A wall carried across a pond on a bridge, archers on top of the one behind" width="100%">
+
 ## Free villages
 
 <table>
@@ -234,6 +294,16 @@ Click where a wall starts and where it ends; your peasants build the whole line.
 </td>
 </tr>
 </table>
+
+## Gold and trade
+
+Gold can be dug, traded for, carried home, given or stolen.
+
+- The market buys and sells wood, stone, iron and food in lots of a hundred. It keeps a share of every deal. Selling a lot of one thing lowers its price for everybody, and buying raises it.
+- Trade carts go by themselves between your market and the most promising place: an ally's market, a free village or another market of yours. Right-click any market to send a cart there, even an enemy's. The other realm earns something too.
+- The longer the way, the more gold a trip brings, so guard the road. Whoever breaks a cart takes what is on it.
+- Roads make carts, armies and peasants 40% faster. Bridges take them over rivers. Both are open to everyone, so think about what else may come down that road.
+- With the gift button above the minimap you send goods to any realm, friend or enemy. A computer lord who gets enough gold leaves you alone for a while.
 
 ---
 

@@ -41,7 +41,8 @@ Snd.list = {
     howl = {"stockade/howl.ogg"},
     wolf = {"stockade/wolf1.ogg", "stockade/wolf2.ogg"},
     yelp = {"stockade/yelp.ogg"},
-    bear = {"npc/antlion_guard/growl_high.wav", "npc/antlion_guard/angry1.wav"},
+    -- only one-shots here: growl_high.wav loops for ever and nobody can stop it once it plays
+    bear = {"npc/antlion_guard/frustrated_growl1.wav", "npc/antlion_guard/frustrated_growl3.wav", "npc/antlion_guard/angry1.wav"},
     hitwood = {"physics/wood/wood_box_impact_hard1.wav", "physics/wood/wood_box_impact_hard2.wav", "physics/wood/wood_box_impact_hard3.wav"},
     ram = {"physics/wood/wood_crate_impact_hard2.wav", "physics/wood/wood_crate_impact_hard3.wav"},
     impact = {"physics/concrete/boulder_impact_hard1.wav", "physics/concrete/boulder_impact_hard2.wav", "physics/concrete/boulder_impact_hard3.wav"},
@@ -52,6 +53,8 @@ Snd.list = {
     lootwood = {"physics/wood/wood_box_impact_soft1.wav", "physics/wood/wood_box_impact_soft2.wav", "physics/wood/wood_box_impact_soft3.wav"},
     lootstone = {"physics/concrete/rock_impact_soft1.wav", "physics/concrete/rock_impact_soft2.wav", "physics/concrete/rock_impact_soft3.wav"},
     lootiron = {"physics/metal/metal_solid_impact_soft1.wav", "physics/metal/metal_solid_impact_soft2.wav", "physics/metal/metal_solid_impact_soft3.wav"},
+    plop = {"ambient/water/drip1.wav", "ambient/water/drip2.wav", "ambient/water/drip3.wav", "ambient/water/drip4.wav"},
+    splash = {"ambient/water/water_splash1.wav", "ambient/water/water_splash2.wav", "ambient/water/water_splash3.wav"},
     treefall = {"physics/wood/wood_plank_break1.wav", "physics/wood/wood_plank_break3.wav"},
 }
 
@@ -82,7 +85,8 @@ function Snd.Play3D(name, pos, vol)
     local now = SysTime()
     if now - budgetT > 0.1 then budget, budgetT = 0, now end
     budget = budget + 1
-    if budget > 6 then return end
+    -- (a slow machine gets fewer blows at once: each one costs it a moment)
+    if budget > ((SK.World and SK.World.pace or 17) > 40 and 3 or 6) then return end
     local p = pick(name)
     if not p then return end
     local v = (vol or 1) * cvVol:GetFloat()

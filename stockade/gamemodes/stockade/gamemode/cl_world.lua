@@ -56,7 +56,12 @@ end
 
 function W.Reset()
     for _, ch in pairs(W.natChunks) do freeList(ch.meshes) freeList(ch.shade) end
-    for _, fc in pairs(W.fogChunks) do if fc.mesh then A.Free({fc.mesh}) end end
+    for _, fc in pairs(W.fogChunks) do
+        if fc.mesh then A.Free({fc.mesh}) end
+        if fc.new then A.Free({fc.new}) end
+    end
+    for _, b in pairs(W.fogBlocks or {}) do if b.mesh then A.Free({b.mesh}) end end
+    W.fogRound, W.fogBlocks = {}, {}
     W.natChunks, W.fogChunks = {}, {}
     W.natQueue, W.natDirty, W.natIdx = nil, nil, nil
     W.fogH = nil
@@ -64,6 +69,8 @@ function W.Reset()
     if W.border then A.Free({W.border}) W.border = nil end
     W.landBytes = 0
     if W.hills then W.hills:Free() W.hills = nil end
+    W.WaterReset()
+    W.WorksReset()
 end
 
 ---------------------------------------------------------------- the real ground and the real light
@@ -97,8 +104,9 @@ local VARIANTS = {
     stone = {"stone0", "stone1", "stone2"},
     iron = {"iron0", "iron1", "iron2"},
     berries = {"berries0", "berries1", "berries2"},
+    gold = {"gold0", "gold1", "gold2"},
 }
-local SHADE = {tree = {40, 150}, stone = {32, 150}, iron = {32, 150}, berries = {28, 130}}
+local SHADE = {tree = {40, 150}, stone = {32, 150}, iron = {32, 150}, gold = {32, 150}, berries = {28, 130}}
 
 local function chunkKey(x, y) return floor(x / CHUNK) + floor(y / CHUNK) * 1000 end
 
@@ -256,6 +264,8 @@ function W.OnInit()
     W.amb = math.Clamp(0.6 + (W.lumRef or 1) * 0.9, 0.55, 1)
     W.hills = SK.Mountains.New(g, W.LightAt)
     W.FogHeights()
+    W.WaterInit()
+    W.WorksInit()
     -- the models people meet first are prepared before they are needed
     W.warm = {}
     for _, F in ipairs(C.factions) do
@@ -265,6 +275,21 @@ function W.OnInit()
                 for f = 0, (an and an.n or 1) - 1 do W.warm[#W.warm + 1] = {u, a, f, F.col} end
             end
         end
+    end
+    local mine = C.factions[C.myF]
+    -- soldiers come later: their movements wait at the back of the line and are ready before the first battle
+    local later = {}
+    for _, u in ipairs(mine and not A.small and {"swordsman", "archer", "spearman", "knight"} or {}) do
+        for _, a in ipairs({"attack", "walk", "idle"}) do
+            local an = A.Anim(u, a)
+            for f = 0, (an and an.n or 1) - 1, 2 do later[#later + 1] = {u, a, f, mine.col} end
+        end
+    end
+    for k = 1, #W.warm do later[#later + 1] = W.warm[k] end
+    W.warm = later
+    for k = 1, mine and (A.small and 2 or 5) or 0 do
+        local an = A.RigOf(W.LOOKS[k]) and A.Anim(W.LOOKS[k], "walk")
+        for f = 0, (an and an.n or 0) - 1 do W.warm[#W.warm + 1] = {W.LOOKS[k], "walk", f, mine.col} end
     end
 end
 
@@ -295,7 +320,7 @@ function W.DrawSprout(n, k, eye)
         spM:Rotate(Angle(0, yaw, 0))
         if k < 1 and (n.crumbs or 0) < CurTime() and SK.FX and far < 1800 * 1800 then
             n.crumbs = CurTime() + 2.5 + math.random() * 3
-            SK.FX.Flecks(Vector(x, y, z + 8), 2, n.t == "iron" and "iron" or "stone", 40)
+            SK.FX.Flecks(Vector(x, y, z + 8), 2, (n.t == "iron" or n.t == "gold") and n.t or "stone", 40)
             render.SetMaterial(A.mat)
         end
     end
@@ -326,6 +351,7 @@ end
 local function stepNature()
     local t0 = SysTime()
     chunksAround(EyePos())
+    if W.StepWorks() or W.StepWater() then return end
     if W.hills and W.hills:Step(0.006) then return end
     if W.natQueue and #W.natQueue > 0 then
         while #W.natQueue > 0 and SysTime() - t0 < 0.008 do
@@ -340,7 +366,7 @@ local function stepNature()
         else
             W.natDirty = nil
         end
-    elseif W.warm and #W.warm > 0 then
+    elseif W.warm and #W.warm > 0 and ((W.pace or 0) < 24 or FrameNumber() % 3 == 0) then
         local w = table.remove(W.warm)
         A.frameBudget = 1
         A.RigFrame(w[1], w[2], w[3], w[4])
@@ -433,7 +459,7 @@ function W.FogHeights()
     for cy = 0, math.ceil(g.H / CHUNK) - 1 do
         for cx = 0, math.ceil(g.W / CHUNK) - 1 do W.fogDirty[cx + cy * 1000] = true end
     end
-    W.fogFresh = true
+    W.fogFresh, W.fogUp = true, nil
 end
 
 function W.FogZ(x, y)
@@ -450,6 +476,24 @@ end
 -- a long soft slope, and the sheet thins out toward the border of the field instead of ending in a line.
 -- Corners keep their place for the whole match: only how covered they are changes, so nothing is made anew.
 local row, half, al, verts = {}, {}, {}, {}
+-- The squares of one round show the same moment of the clearing, so they go up together: laid one by one they would
+-- stand next to each other with a straight edge between them until the last had its turn.
+-- Where nothing has moved for a while, nine squares are melted into one block: a big map has hundreds of squares in
+-- view, each drawn three times, and most of them lie still for the whole match.
+W.fogRound, W.fogBlocks = W.fogRound or {}, W.fogBlocks or {}
+local BLOCK, REST = 3, 3
+local melt                          -- the block at work: {block, list, corners so far, next square}
+local function raiseFog()
+    local R, now = W.fogRound, RealTime()
+    for k = 1, #R do
+        local fc = R[k]
+        local b = fc.block
+        b.at, b.rest = now, nil
+        if b.mesh then A.Free({b.mesh}) b.mesh = nil end
+        if fc.mesh then A.Free({fc.mesh}) end
+        fc.mesh, fc.new, R[k] = fc.new, nil, nil
+    end
+end
 local function buildFogChunk(cx, cy)
     local g, V = G(), W.fogV
     local GW, GH = g.W, g.H
@@ -457,14 +501,30 @@ local function buildFogChunk(cx, cy)
     local x1, y1 = min(GW, x0 + CHUNK), min(GH, y0 + CHUNK)
     local nx, ny = x1 - x0, y1 - y0
     local lo, hi = 255, 0
-    for y = y0 - 2, y1 + 1 do
+    -- most squares of a new map have not been seen by anybody: those need no arithmetic
+    local plain = x0 >= 3 and y0 >= 3 and x1 <= GW - 3 and y1 <= GH - 3 and nx % 2 == 0 and ny % 2 == 0
+    if plain then
+        for y = y0 - 2, y1 + 1 do
+            local base = y * GW + 1 + x0
+            for x = -2, nx + 1 do
+                local v = V[base + x]
+                if v and v ~= 1 then plain = false break end
+            end
+            if not plain then break end
+        end
+    end
+    if plain then
+        hi = 255
+        for y = 0, ny, 2 do for x = 0, nx, 2 do al[y * 32 + x] = 255 end end
+    end
+    for y = y0 - 2, plain and y0 - 3 or y1 + 1 do
         local base = min(GH - 1, max(0, y)) * GW + 1
         for x = -2, nx + 1 do row[x] = V[base + min(GW - 1, max(0, x0 + x))] or 1 end
         local h = half[y - y0] or {}
         half[y - y0] = h
         for x = 0, nx do h[x] = row[x - 2] + (row[x - 1] + row[x]) * 2 + row[x + 1] end
     end
-    for y = 0, ny do
+    for y = 0, plain and -1 or ny do
         local a, b, c, d = half[y - 2], half[y - 1], half[y], half[y + 1]
         local ey = min(y0 + y, GH - y0 - y)
         for x = 0, nx do
@@ -479,13 +539,24 @@ local function buildFogChunk(cx, cy)
     local key = cx + cy * 1000
     local fc = W.fogChunks[key]
     if not fc then
-        fc = {x = g.ox + (x0 + nx / 2) * SK.CELL, y = g.oy + (y0 + ny / 2) * SK.CELL, P = {}}
+        fc = {x = g.ox + (x0 + nx / 2) * SK.CELL, y = g.oy + (y0 + ny / 2) * SK.CELL, P = {}, nx = nx, ny = ny}
         W.fogChunks[key] = fc
+        local bx, by = floor(cx / BLOCK), floor(cy / BLOCK)
+        local b = W.fogBlocks[bx + by * 1000]
+        if not b then
+            local half = (BLOCK / 2) * CHUNK
+            b = {x = g.ox + (bx * BLOCK * CHUNK + half) * SK.CELL, y = g.oy + (by * BLOCK * CHUNK + half) * SK.CELL, at = 0}
+            b.z = g:Height(min(GW - 1, bx * BLOCK * CHUNK + half), min(GH - 1, by * BLOCK * CHUNK + half)) + 100
+            W.fogBlocks[bx + by * 1000] = b
+        end
+        b[#b + 1], fc.block = fc, b
     end
-    if fc.mesh then A.Free({fc.mesh}) fc.mesh = nil end
+    if fc.new then A.Free({fc.new}) fc.new = nil end
+    W.fogRound[#W.fogRound + 1] = fc
     if hi == 0 then return end
     -- fully covered ground needs no detail: a quarter of the triangles
     local st = (lo == 255 and nx % 2 == 0 and ny % 2 == 0) and 2 or 1
+    fc.st = st
     local CS, P, n = SK.CELL, fc.P, 0
     for y = 0, ny, st do
         for x = 0, nx, st do
@@ -510,7 +581,41 @@ local function buildFogChunk(cx, cy)
     end
     if n == 0 then return end
     for k = n + 1, #verts do verts[k] = nil end
-    fc.mesh = A.Bake(verts)
+    fc.new = A.Bake(verts)
+end
+
+-- one square a call, out of the corners it already has, and at the end the block itself
+local function meltFog()
+    local now = RealTime()
+    if melt and (W.fogBlocks[melt.key] ~= melt.b or now - melt.b.at <= REST) then melt = nil end
+    if not melt then
+        for key, b in pairs(W.fogBlocks) do
+            if not b.rest and now - b.at > REST then melt = {key = key, b = b, l = {}, n = 0, q = 1} break end
+        end
+        if not melt then return false end
+    end
+    local b, l, n = melt.b, melt.l, melt.n
+    local fc = b[melt.q]
+    if not fc then
+        if n > 0 then b.mesh = A.Bake(l) end
+        b.rest, melt = true, nil
+        return true
+    end
+    if fc.mesh then
+        local P, st = fc.P, fc.st
+        for y = 0, fc.ny - st, st do
+            for x = 0, fc.nx - st, st do
+                local k = y * 32 + x
+                local p1, p2, p3, p4 = P[k], P[k + st], P[k + st * 33], P[k + st * 32]
+                if p1.color.a + p2.color.a + p3.color.a + p4.color.a > 0 then
+                    l[n + 1], l[n + 2], l[n + 3], l[n + 4], l[n + 5], l[n + 6] = p1, p2, p3, p1, p3, p4
+                    n = n + 6
+                end
+            end
+        end
+    end
+    melt.n, melt.q = n, melt.q + 1
+    return true
 end
 
 function W.FogMats()
@@ -530,8 +635,7 @@ local shown = {}
 function W.DrawFog(now)
     if not W.fogH then return end
     W.FogMats()
-    local g, eye, ang = G(), EyePos(), EyeAngles()
-    local F, R = ang:Forward(), ang:Right()
+    local g, eye = G(), EyePos()
     -- From the table the sheet is drawn close to the eye, shrunk toward it by as much: on screen it stays
     -- exactly on the ground it belongs to, but woods, rocks and mountains are now under it and sit in the
     -- same shade as the land around them, with no line where the mist would cut through a slope.
@@ -541,16 +645,20 @@ function W.DrawFog(now)
         if up > 90 then s = 0.3 end
     end
     local n = 0
-    for _, fc in pairs(W.fogChunks) do
-        if fc.mesh then
-            local dx, dy = fc.x - eye.x, fc.y - eye.y
-            local r = CHUNK * SK.CELL
-            local d = dx * F.x + dy * F.y
-            -- behind us, or far off to the side
-            if d > -r * 1.5 - abs(eye.z - g.oz) * abs(F.z) and abs(dx * R.x + dy * R.y) < (max(0, d) + abs(eye.z - g.oz)) * 1.7 + r * 1.5
-                and W.InView(fc.x, fc.y, W.MidZ((fc.x - g.ox) / SK.CELL - CHUNK / 2, (fc.y - g.oy) / SK.CELL - CHUNK / 2) + 100, r * 0.75 + 600) then
+    local r = CHUNK * SK.CELL
+    for _, b in pairs(W.fogBlocks) do
+        if (b.mesh or not b.rest) and W.InView(b.x, b.y, b.z, r * BLOCK * 0.75 + 600) then
+            if b.rest then
                 n = n + 1
-                shown[n] = fc.mesh
+                shown[n] = b.mesh
+            else
+                for q = 1, #b do
+                    local fc = b[q]
+                    if fc.mesh and W.InView(fc.x, fc.y, b.z, r * 0.75 + 900) then
+                        n = n + 1
+                        shown[n] = fc.mesh
+                    end
+                end
             end
         end
     end
@@ -614,10 +722,12 @@ local function stepFog()
             W.seenList = C.visList
             W.fogFresh = nil
         end
+        W.WorksSeen()
     end
     if C.fogOff then return end
-    if now - stepAt >= STEP or now < stepAt then
-        local dt = math.Clamp(now - stepAt, 0, 0.2)
+    -- the ground a round is laid from holds still until that round is up
+    if #W.fogQueue == 0 and (now - stepAt >= STEP or now < stepAt) then
+        local dt = math.Clamp(now - stepAt, 0, 0.35)
         stepAt = now
         local V, go = W.fogV, W.fogGo
         for i, want in pairs(go) do
@@ -627,8 +737,7 @@ local function stepFog()
             if v == want then go[i] = nil end
             touch(i)
         end
-        -- the last round is finished before a new one starts: every square gets its turn, however big the map
-        if #W.fogQueue == 0 and next(W.fogDirty) then
+        if next(W.fogDirty) then
             local Q, wide, high = {}, math.ceil(g.W / CHUNK), math.ceil(g.H / CHUNK)
             local eye = EyePos()
             for key in pairs(W.fogDirty) do
@@ -645,11 +754,17 @@ local function stepFog()
         end
     end
     local Q, t0 = W.fogQueue, SysTime()
+    if #Q == 0 and W.fogUp and t0 > (W.fogMelt or 0) then
+        if not meltFog() then W.fogMelt = t0 + 0.5 end
+    end
     while #Q > 0 do
         local q = table.remove(Q)
         buildFogChunk(q[1], q[2])
-        if SysTime() - t0 > 0.003 then break end
+        if #Q == 0 then raiseFog() W.fogUp = true end
+        if SysTime() - t0 > (W.fogUp and 0.003 or 0.012) then break end
     end
+    -- the very first sheet over the whole land goes up as it comes
+    if not W.fogUp then raiseFog() end
 end
 
 hook.Add("Think", "Stockade_World", function()
@@ -675,15 +790,40 @@ local function baseZ(b)
     return hi, b.drop
 end
 
+-- walls join hands with whatever stands beside them: who does is worked out again when one comes or goes
+local wallStamp = 0
+local function isWallish(b)
+    return b and (b.def.wall or b.def.gate or b.t == "tower")
+end
+-- a field one can walk through; the hut of the fishers counts as a farm in the rules, but it has walls and a roof
+local function isField(d) return d.farm and not d.fish end
+W.IsField = isField
+
+-- the ground around it has changed: planks lose a rail, reeds make room
+local function around(b)
+    if isWallish(b) then wallStamp = wallStamp + 1 end
+    local g = G()
+    if not g then return end
+    if g.gw then W.WaterTouched(b.x + b.w / 2, b.y + b.h / 2, max(b.w, b.h) / 2 + 2) end
+    if not b.def.line and next(g.under) and g.under[g:Idx(b.x, b.y)] then W.WorksTouched(b.x, b.y) end
+end
+
 function W.BuildingChanged(b, wasDone)
-    b.bz = nil
+    b.bz, b.lamps = nil, nil
+    if b.laid ~= b.t then
+        b.laid = b.t
+        around(b)
+    end
     if b.done and not wasDone then
         freeSite(b)
         if wasDone == false and SK.FX then SK.FX.Finished(b) end
     end
 end
 
-function W.BuildingGone(b) freeSite(b) end
+function W.BuildingGone(b)
+    freeSite(b)
+    around(b)
+end
 
 -- the plot a building stands on: worn earth (or tilled soil) and a soft shadow, laid over the real ground
 local function site(b)
@@ -715,7 +855,7 @@ local function site(b)
     local k = 255 * min(1, lum)
     local n = max(b.w, b.h) * 2
     S.earth = sheet(x0 - 9, y0 - 9, X + 18, Y + 18, n, Color(k, k, k, 255), 1.1)
-    if not b.def.farm then
+    if not isField(b.def) then
         S.shade = sheet(x0 - X * 0.12 + 10, y0 - Y * 0.2 - 8, X * 1.28, Y * 1.28, n, Color(255, 255, 255, 190), 1.5)
     elseif b.done then
         -- rows of wheat, the fence and the scarecrow follow the slope one by one
@@ -763,17 +903,17 @@ local function site(b)
     return S
 end
 
-local function isWallish(b)
-    return b and (b.def.wall or b.def.gate or b.t == "tower")
-end
-
 local DIRS = {{1, 0, 0}, {1, 1, 45}, {0, 1, 90}, {-1, 1, 135}, {-1, 0, 180}, {-1, -1, 225}, {0, -1, 270}, {1, -1, 315}}
 
-local mat = Matrix()
+local mat, matAt, matTurn = Matrix(), Vector(), Angle()
 local function push(x, y, z, yaw, pitch)
     mat:Identity()
-    mat:SetTranslation(Vector(x, y, z))
-    if yaw or pitch then mat:SetAngles(Angle(pitch or 0, yaw or 0, 0)) end
+    matAt:SetUnpacked(x, y, z)
+    mat:SetTranslation(matAt)
+    if yaw or pitch then
+        matTurn.p, matTurn.y, matTurn.r = pitch or 0, yaw or 0, 0
+        mat:SetAngles(matTurn)
+    end
     cam.PushModelMatrix(mat)
 end
 
@@ -833,11 +973,10 @@ local function bank(w, h, drop)
     return A.Prop(key, 1)
 end
 
-local function drawWall(b, ox, oy, z, lum)
+-- where its arms go, and whether it is just one more yard of a straight run
+local function wallShape(b)
+    if b.arms and b.armsAt == wallStamp then return b.arms, b.straight end
     local g = G()
-    local kind = b.t == "wall" and "wall" or "palisade"
-    local ci = (C.factions[b.f] or {}).col or 1
-    local cx, cy = ox + SK.CELL / 2, oy + SK.CELL / 2
     local has = {}
     for k, d in ipairs(DIRS) do
         local i = g:Idx(b.x + d[1], b.y + d[2])
@@ -851,7 +990,15 @@ local function drawWall(b, ox, oy, z, lum)
         if has[k] and not (diag and (has[(k - 2) % 8 + 1] or has[k % 8 + 1])) then arms[#arms + 1] = k end
     end
     -- a straight run has no pillar; corners, ends and junctions do
-    local straight = #arms == 2 and arms[2] - arms[1] == 4
+    b.arms, b.straight, b.armsAt = arms, #arms == 2 and arms[2] - arms[1] == 4, wallStamp
+    return arms, b.straight
+end
+
+local function drawWall(b, ox, oy, z, lum)
+    local kind = b.t == "wall" and "wall" or "palisade"
+    local ci = (C.factions[b.f] or {}).col or 1
+    local cx, cy = ox + SK.CELL / 2, oy + SK.CELL / 2
+    local arms, straight = wallShape(b)
     local ly = straight and DIRS[arms[1]][3] or 0
     push(cx, cy, z)
     A.DrawMeshes(A.Prop(kind .. (straight and "_mid" or "_post"), ci, "y" .. ly, {ly}, lum))
@@ -903,10 +1050,17 @@ function W.Seaward(b)
     return b.sea, b.pier
 end
 
+-- what looks out over the water turns there by itself; everything else stands as it was put
+function W.RotOf(b)
+    if b.def.port or b.def.fish then return floor(W.Seaward(b) / 90 + 0.5) % 4 end
+    return b.rot or 0
+end
+
 -- a plot nobody has touched yet
 function W.Waiting(b) return not b.done and (b.prog or 0) < 0.012 end
 
-local function drawBuilding(b)
+local DOWN = Vector(0, 0, -1)
+local function drawBuilding(b, eye)
     if W.Waiting(b) then return end
     local g = G()
     local CS = SK.CELL
@@ -916,17 +1070,17 @@ local function drawBuilding(b)
     local ci = F and F.col or 1
     if not b.lum then b.lum = W.LightAt(ox + b.w * CS / 2, oy + b.h * CS / 2, z + 90) end
     local lum = b.lum
-    local clipped = not b.done and not b.def.farm
+    local clipped = not b.done and not isField(b.def)
     local tall = A.Height(b.def.wall and ((b.t == "wall" and "wall" or "palisade") .. "_post") or W.Look(b))
     if clipped then
         render.EnableClipping(true)
-        render.PushCustomClipPlane(Vector(0, 0, -1), -(z + 3 + tall * max(0.03, b.prog)))
+        render.PushCustomClipPlane(DOWN, -(z + 3 + tall * max(0.03, b.prog)))
     end
     if b.def.wall then
         drawWall(b, ox, oy, z, lum)
     elseif b.def.gate then
         drawGate(b, ox, oy, z, ci, lum)
-    elseif b.def.farm then
+    elseif isField(b.def) then
         local S = site(b)
         if S.crops then A.DrawMeshes(S.crops) end
     else
@@ -947,12 +1101,14 @@ local function drawBuilding(b)
         else
             push(ox, oy, z)
             if drop > 4 then A.DrawMeshes(bank(b.w, b.h, drop)) end
-            A.DrawMeshes(A.BuildingProp(W.Look(b), ci, b.rot, lum))
+            local rot = W.RotOf(b)
+            A.DrawMeshes(A.BuildingProp(W.Look(b), ci, rot, lum))
             if b.done then
                 local def = SK.Buildings[b.t]
-                A.DrawFlags(W.Look(b), ci, lum, b.rot or 0, def and def.w or b.w, def and def.h or b.h, 0, b.id)
+                A.DrawFlags(W.Look(b), ci, lum, rot, def and def.w or b.w, def and def.h or b.h, 0, b.id)
             end
             cam.PopModelMatrix()
+            if b.done and b.def.coop then W.DrawHens(b, ox, oy, z, eye) end
         end
     end
     if clipped then
@@ -979,8 +1135,8 @@ local cvDetail = CreateClientConVar("stockade_unitdetail", "1", true, false, "Sm
 local function unitAnim(u)
     local name = ANIMNAME[u.anim or 0] or "idle"
     if (u.t ~= "peasant" or u.air) and WORK[name] then name = "idle" end
-    -- wheat is cut with the sickle; off the field, food is berries picked by hand
-    if name == "farm" and u.node then name = "forage" end
+    -- wheat is cut with the sickle; off the field, food is berries picked by hand, or fish on the line
+    if name == "farm" and u.fish then name = "fish" elseif name == "farm" and u.node then name = "forage" end
     local r = SK.RES[u.carry or 0]
     if r == "food" and u.crop then r = "wheat" end
     if name == "carry" or name == "walk" then name = (u.t == "peasant" and r) and "carry_" .. r or "walk" end
@@ -988,8 +1144,8 @@ local function unitAnim(u)
 end
 
 -- how far from the middle of a tree, a rock or a bush the work looks right: the edge of the tool lands on it
-local ARM = {tree = 35, stone = 46, iron = 46, berries = 35}
-local WORKS = {[3] = {tree = true}, [4] = {stone = true, iron = true}, [6] = {berries = true}}
+local ARM = {tree = 35, stone = 46, iron = 46, gold = 46, berries = 35}
+local WORKS = {[3] = {tree = true}, [4] = {stone = true, iron = true, gold = true}, [6] = {berries = true}}
 
 -- the node somebody is working on: of those around, the one straight ahead
 local function workNode(u, kinds)
@@ -1012,12 +1168,31 @@ local function workNode(u, kinds)
     return best
 end
 
+-- water one step ahead and a hut of ours close by: he is not bent over any crop, he has a line out
+local function fishing(u)
+    local g = G()
+    local a = rad(u.yaw)
+    local i = g:Idx(floor(u.x + cos(a)), floor(u.y + sin(a)))
+    if not i or g.ter[i] ~= 3 then return false end
+    for dy = -3, 3 do
+        for dx = -3, 3 do
+            local j = g:Idx(floor(u.x) + dx, floor(u.y) + dy)
+            local b = j and C.occ[j] and C.blds[C.occ[j]]
+            if b and b.def.fish and b.done and b.f == u.f then
+                u.fishZ = g.hz[i]
+                return true
+            end
+        end
+    end
+    return false
+end
+
 -- a worker stands where the tool reaches, and looks at the trunk itself instead of the middle of its cell.
 -- Only the figure moves, by less than half a step; where the unit is stays the server's business.
 local function settle(u, now, dt)
     local kinds = u.t == "peasant" and WORKS[u.anim or 0]
     if not kinds then
-        u.node, u.reap, u.nodeT = nil, nil, nil
+        u.node, u.reap, u.nodeT, u.fish = nil, nil, nil, nil
     elseif (u.nodeT or 0) < now then
         u.nodeT = now + 0.4
         -- standing in (or at the edge of) a field he cuts wheat; a bush in front of him means berries
@@ -1026,11 +1201,12 @@ local function settle(u, now, dt)
             for d = 0, 8 do
                 local i = G():Idx(floor(u.x) + d % 3 - 1, floor(u.y) + floor(d / 3) - 1)
                 local b = i and C.occ[i] and C.blds[C.occ[i]]
-                if b and b.def.farm and (d == 4 or not field) then field = d == 4 and "in" or "by" end
+                if b and isField(b.def) and (d == 4 or not field) then field = d == 4 and "in" or "by" end
             end
         end
-        u.node = field ~= "in" and workNode(u, kinds) or nil
-        u.reap = u.anim == 6 and not u.node or nil
+        u.fish = u.anim == 6 and field ~= "in" and fishing(u) or nil
+        u.node = field ~= "in" and not u.fish and workNode(u, kinds) or nil
+        u.reap = u.anim == 6 and not u.node and not u.fish or nil
         u.crop = u.reap
         -- An axe swung at nothing: this side does not know (yet) what stands there. He rests on the handle for a
         -- moment while the server is asked, instead of chopping the air.
@@ -1065,16 +1241,20 @@ local function settle(u, now, dt)
     u.wx, u.wy, u.turn = Lerp(f, u.wx or 0, wx), Lerp(f, u.wy or 0, wy), Lerp(f, u.turn or 0, turn)
 end
 
-function W.UnitPos(u)
+-- out: a vector to write it into, for whoever asks many times in a frame
+function W.UnitPos(u, out)
     local g = G()
     local rx, ry = u.rx or u.x, u.ry or u.y
     if u.wx then rx, ry = rx + u.wx / SK.CELL, ry + u.wy / SK.CELL end
-    return Vector(g.ox + rx * SK.CELL, g.oy + ry * SK.CELL, u.rz or g:Height(math.Clamp(rx, 0, g.W - 1), math.Clamp(ry, 0, g.H - 1)))
+    local v = out or Vector()
+    v:SetUnpacked(g.ox + rx * SK.CELL, g.oy + ry * SK.CELL, u.rz or g:Height(math.Clamp(rx, 0, g.W - 1), math.Clamp(ry, 0, g.H - 1)))
+    return v
 end
 
 local function updateUnit(u, now, dt, eye)
     local g = G()
     if not u.def then u.def = SK.Units[u.t] end
+    u.rig = W.RigName(u)
     local f = math.Clamp((now - (u.at or now)) / 0.2, 0, 1)
     local px, py = u.rx or u.x, u.ry or u.y
     u.rx = Lerp(f, u.ox or u.x, u.x)
@@ -1087,7 +1267,28 @@ local function updateUnit(u, now, dt, eye)
     local gz = g:Height(math.Clamp(u.rx, 0, g.W - 1), math.Clamp(u.ry, 0, g.H - 1))
     if u.def.naval then u.rz = gz return end
     local wx, wy = g.ox + u.rx * SK.CELL, g.oy + u.ry * SK.CELL
-    if (u.zAt or 0) < now and abs(wx - eye.x) < 2200 and abs(wy - eye.y) < 2200 then
+    local i = g:Idx(math.Clamp(floor(u.rx), 0, g.W - 1), math.Clamp(floor(u.ry), 0, g.H - 1))
+    if u.up or u.climb then
+        -- up on the wall: a step onto the walk between the battlements, and down again
+        local b = u.up and C.occ[i] and C.blds[C.occ[i]]
+        local tz = gz
+        if b and b.def.wall then
+            local _, straight = wallShape(b)
+            tz = baseZ(b) + (straight and 100 or 115)
+        end
+        u.rz = u.rz and abs(u.rz - tz) < 220 and math.Approach(u.rz, tz, dt * 260) or tz
+        u.climb, u.tz = u.up or abs(u.rz - tz) > 2 or nil, tz
+        return
+    end
+    if g.under[i] or (g.gw and g.gw[i]) then
+        -- planks, and fords: nothing of that is in the map itself. In a ford the water stands above the ankles.
+        local ford = g.gw and g.gw[i] == 2 and not g.under[i]
+        u.tz = gz - (ford and 3 or 0)
+        if ford and (u.wade or 0) < now and (u.rx ~= px or u.ry ~= py) and abs(wx - eye.x) < 1700 and abs(wy - eye.y) < 1700 then
+            u.wade = now + 0.34
+            W.Ripple(wx, wy, gz + 3.2, 20, 1.2, 120)
+        end
+    elseif (u.zAt or 0) < now and (u.rx ~= px or u.ry ~= py or not u.tz or now - (u.zAt or 0) > 1) and abs(wx - eye.x) < 2200 and abs(wy - eye.y) < 2200 then
         u.zAt = now + 0.07 + (u.id % 5) * 0.01
         u.tz = W.GroundZ(wx, wy, u.rz or gz)
         if abs(u.tz - gz) > 60 then u.tz = gz end
@@ -1101,7 +1302,7 @@ end
 -- checks its blade or lets its horse graze. Each unit keeps its own clock so a crowd never moves in step.
 local function gesture(u, now)
     if u.fid then
-        local an = A.Anim(u.t, u.fid)
+        local an = A.Anim(u.rig or u.t, u.fid)
         local t = (now - u.fidT) / an.dur
         if t < 1 then return u.fid, t end
         u.lastFid, u.fid = u.fid, nil
@@ -1109,7 +1310,7 @@ local function gesture(u, now)
     elseif not u.fidNext then
         u.fidNext = now + 1.5 + math.random() * 9
     elseif now >= u.fidNext then
-        local r = A.RigOf(u.t)
+        local r = A.RigOf(u.rig or u.t)
         local l = {}
         for k = 1, 3 do if r.anims["fid" .. k] and "fid" .. k ~= u.lastFid then l[#l + 1] = "fid" .. k end end
         if #l == 0 then u.fidNext = math.huge return end
@@ -1162,7 +1363,7 @@ function W.UnitMoment(u, now)
     else
         u.fid, u.fidNext = nil, nil
     end
-    local an = A.Anim(u.t, name)
+    local an = A.Anim(u.rig or u.t, name)
     if not an then return "idle", 0 end
     if name == "attack" and not u.def.naval and not u.def.heal then return name, swing(u, an, now) end
     if an.stride then return name, (u.step / an.stride + u.phase) % 1 end
@@ -1180,16 +1381,30 @@ local function flinch(u, now)
 end
 
 local nearD, nearN = 1300, 0
+-- beyond this a much lighter figure does; closer in when the field is crowded
+local farD, shownN = 2600, 0
+local unitAt = Vector()
 local function drawUnit(u, now, camPos)
     local F = C.factions[u.f]
     local ci = F and F.col or 1
-    local pos = W.UnitPos(u)
+    local pos = W.UnitPos(u, unitAt)
     local d2 = pos:DistToSqr(camPos)
     if d2 > 9000 * 9000 or not W.InView(pos.x, pos.y, pos.z + 40, u.def.naval and 260 or 110) then return end
-    local r = A.RigOf(u.t)
+    local rig = u.rig or u.t
+    local r = A.RigOf(rig)
     if not r then return end
+    shownN = shownN + 1
     local name, t = W.UnitMoment(u, now)
-    if u.def.naval then pos.z = pos.z + sin(now * 0.9 + u.id) * 1.5 end
+    if u.def.naval then
+        pos.z = pos.z + sin(now * 0.9 + u.id) * 1.5
+        local rc = u.recoil
+        if rc and now - rc.t < 1.8 then
+            -- the guns throw the hull aside, and the water brings it back
+            local q, a = now - rc.t, rad(u.ryaw or u.yaw)
+            local k = sin(q * 5.5) * 7 * (1 - q / 1.8) ^ 2 * -rc.side
+            pos.x, pos.y = pos.x - sin(a) * k, pos.y + cos(a) * k
+        end
+    end
     local hurt = flinch(u, now)
     if hurt > 0 then
         local k = u.t == "knight" and 1.5 or 4
@@ -1222,10 +1437,13 @@ local function drawUnit(u, now, camPos)
             u.buf[o + 1] = u.buf[o + 1] - side * hurt * 13
             u.buf[o + 2] = u.buf[o + 2] + ahead * hurt * 13
         end
-        A.DrawRig(u.t, u.buf, hid, ci, pos.x, pos.y, pos.z, u.ryaw)
+        A.DrawRig(rig, u.buf, hid, ci, pos.x, pos.y, pos.z, u.ryaw)
     else
         local f = an.loop and floor(t * an.n) % an.n or min(an.n - 1, floor(t * (an.n - 1) + 0.5))
-        local plain, tint = A.RigFrame(u.t, name, f, ci)
+        -- a margin either way, so nobody flickers between the two on the line
+        local d = farD * (u.lv == 3 and 0.9 or 1.1)
+        u.lv = d2 > d * d and 3 or 2
+        local plain, tint = A.RigFrame(rig, name, f, ci, u.lv)
         if plain then
             push(pos.x, pos.y, pos.z, u.ryaw)
             A.DrawMeshes(plain)
@@ -1233,14 +1451,20 @@ local function drawUnit(u, now, camPos)
             cam.PopModelMatrix()
         end
     end
+    if name == "fish" and d2 < 1700 * 1700 then W.Fishing(u, pos.x, pos.y, pos.z, t) end
 end
 
 -- one soft shadow under every unit, all in one go
-local FEET = {knight = 34, ram = 62, catapult = 62, cannon = 58, bear = 36, wolf = 21, deer = 21, king = 19, transport = 0, warship = 0}
+local FEET = {knight = 34, ram = 62, catapult = 62, cannon = 58, bear = 36, wolf = 21, deer = 21, king = 19, trojan = 66, cart = 46, transport = 0, warship = 0}
+local feet, corner = {}, Vector()
+local function foot(x, y, z, u, v)
+    corner:SetUnpacked(x, y, z)
+    mesh.Position(corner) mesh.TexCoord(0, u, v) mesh.Color(255, 255, 255, 190) mesh.AdvanceVertex()
+end
 local function drawFeet()
-    local l, n = {}, 0
+    local l, n = feet, 0
     for _, u in pairs(C.units) do
-        if (FEET[u.t] or 17) > 0 and n < 900 and u.rz and W.InView(C.G.ox + u.rx * SK.CELL, C.G.oy + u.ry * SK.CELL, u.rz, 70) then
+        if not u.climb and (FEET[u.t] or 17) > 0 and n < 900 and u.rz and W.InView(C.G.ox + u.rx * SK.CELL, C.G.oy + u.ry * SK.CELL, u.rz, 70) then
             n = n + 1
             l[n] = u
         end
@@ -1253,10 +1477,7 @@ local function drawFeet()
         local u = l[k]
         local r = FEET[u.t] or 17
         local x, y, z = g.ox + u.rx * CS + 2, g.oy + u.ry * CS - 2, u.rz + 1.4
-        mesh.Position(Vector(x - r, y - r, z)) mesh.TexCoord(0, 0, 0) mesh.Color(255, 255, 255, 190) mesh.AdvanceVertex()
-        mesh.Position(Vector(x + r, y - r, z)) mesh.TexCoord(0, 1, 0) mesh.Color(255, 255, 255, 190) mesh.AdvanceVertex()
-        mesh.Position(Vector(x + r, y + r, z)) mesh.TexCoord(0, 1, 1) mesh.Color(255, 255, 255, 190) mesh.AdvanceVertex()
-        mesh.Position(Vector(x - r, y + r, z)) mesh.TexCoord(0, 0, 1) mesh.Color(255, 255, 255, 190) mesh.AdvanceVertex()
+        foot(x - r, y - r, z, 0, 0) foot(x + r, y - r, z, 1, 0) foot(x + r, y + r, z, 1, 1) foot(x - r, y + r, z, 0, 1)
     end
     mesh.End()
 end
@@ -1370,11 +1591,14 @@ local function ghostOf(kind)
     return m
 end
 
+W.GhostMat = ghostOf
+
 -- the model of a building that is not there (yet): only its outer skin, so nothing shows through itself
 function W.Phantom(t, x, y, rot, kind, ci)
     local g = G()
     local plan = SK.Buildings[t] and t or (string.gsub(t, "%d$", ""))
     local def = SK.Buildings[plan]
+    if def.line then return W.LineGhost(plan, {{x, y}}, kind, "one") end
     local w, h = SK.Footprint(plan, rot)
     local CS = SK.CELL
     local z = -math.huge
@@ -1391,11 +1615,12 @@ function W.Phantom(t, x, y, rot, kind, ci)
         local c, s = cos(rad(yaw)), sin(rad(yaw))
         push(ox + w * CS / 2 - c * 96 + s * 96, oy + h * CS / 2 - s * 96 - c * 96, z, yaw)
         model = A.Prop("port", ci)
-    elseif def.farm then
+    elseif isField(def) then
         push(ox + w * CS / 2, oy + h * CS / 2, z, 20)
         model = A.Prop("farm_scare", ci)
     else
         push(ox, oy, z)
+        if def.fish then rot = floor(G():Seaward(x, y, w, h) / 90 + 0.5) % 4 end
         model = A.BuildingProp(t, ci, rot)
     end
     -- depth first, colour after: one clean layer
@@ -1463,11 +1688,12 @@ end
 -- plots paid for and waiting their turn
 function W.DrawWaiting()
     for _, b in pairs(C.blds) do
-        if W.Waiting(b) and SK.Allied(b.f) then
+        if not b.def.line and W.Waiting(b) and SK.Allied(b.f) then
             W.Outline(b, Color(170, 205, 255, 120 + 40 * sin(CurTime() * 2.2 + b.id)), 0.02)
             W.Phantom(W.Look(b), b.x, b.y, b.rot, "queue", (C.factions[b.f] or {}).col or 1)
         end
     end
+    W.DrawLinesWaiting()
 end
 
 ---------------------------------------------------------------- night
@@ -1479,27 +1705,37 @@ local LAMPS = {
     lumbercamp = {{48, 100, 26, 0.6}}, minecamp = {{48, 100, 26, 0.6}}, mill = {{72, 146, 30, 0.8}}, barracks = {{96, 150, 36, 1}}, range = {{96, 150, 30, 0.8}},
     stable = {{96, 150, 32, 0.8}}, workshop = {{96, 150, 34, 0.9}}, smithy = {{72, 120, 28, 1.3}}, tower = {{48, 100, 60, 0.7}, {48, 48, 200, 0.7}},
     infirmary = {{52, 90, 32, 1}}, foundry = {{54, 112, 22, 1.6}, {54, 62, 156, 1.1}}, hall = {{96, 150, 40, 1.2}, {96, 76, 146, 0.5}}, port = {{96, 60, 40, 0.8}},
+    market = {{54, 72, 32, 0.8}, {138, 72, 32, 0.8}, {96, 120, 40, 1}}, fishery = {{36, 84, 30, 0.9}}, coop = {{35, 56, 24, 0.5}},
 }
 W.LAMPS = LAMPS
 local LGLOW = Material("sprites/light_glow02_add")
 
+-- worked out once for each building, and again when it changes
+local function lampsOf(b)
+    local look = W.Look(b)
+    local L = LAMPS[look] or LAMPS[(string.gsub(look, "^house2", "house"))]
+    local l = {}
+    local g, CS = G(), SK.CELL
+    local z = b.bz or baseZ(b)
+    for k, p in ipairs(L or l) do
+        local lx, ly = A.Turn(p[1], p[2], b.def.w, b.def.h, W.RotOf(b))
+        l[k] = {Vector(g.ox + b.x * CS + lx, g.oy + b.y * CS + ly, z + p[3]), p[4], 0, z, b.id * 8 + k, p[3] < 70}
+    end
+    b.lamps = l
+    return l
+end
+
+local lit = {}
 function W.DrawLamps(now, eye)
     local n = SK.NightNow and SK.NightNow() or 0
     if n < 0.05 then return end
-    local g, CS = G(), SK.CELL
-    local list = {}
+    local list = lit
+    for k = #list, 1, -1 do list[k] = nil end
     for _, b in pairs(C.blds) do
-        if b.done and not SK.Hidden(b) then
-            local look = W.Look(b)
-            local L = LAMPS[look] or LAMPS[(string.gsub(look, "^house2", "house"))]
-            if L then
-                local z = b.bz or baseZ(b)
-                for k, p in ipairs(L) do
-                    local lx, ly = A.Turn(p[1], p[2], b.def.w, b.def.h, b.rot)
-                    local at = Vector(g.ox + b.x * CS + lx, g.oy + b.y * CS + ly, z + p[3])
-                    local d = at:DistToSqr(eye)
-                    if d < 6000 * 6000 then list[#list + 1] = {at, p[4], d, z, b.id * 8 + k, p[3] < 70} end
-                end
+        if b.done and not b.def.line and not b.def.wall and not SK.Hidden(b) then
+            for _, l in ipairs(b.lamps or lampsOf(b)) do
+                l[3] = l[1]:DistToSqr(eye)
+                if l[3] < 6000 * 6000 then list[#list + 1] = l end
             end
         end
     end
@@ -1563,6 +1799,9 @@ function SK.SkipPass(depth, sky, sky3d)
 end
 
 local drawnAt = -1
+-- the lists of a frame are the same tables every time
+local near, seen, late = {}, {}, {}
+local function empty(l) for k = #l, 1, -1 do l[k] = nil end end
 local function drawScene()
     drawnAt = FrameNumber()
     W.Look3D()
@@ -1579,12 +1818,18 @@ local function drawScene()
     if amb ~= lastAmb then
         lastAmb = amb
         SK.Mountains.Materials()
-        for _, m in ipairs({A.mat, A.earth, A.field, A.cobbled, SK.Mountains.rock, SK.Mountains.turf}) do m:SetVector("$color2", Vector(amb, amb, amb)) end
+        local wet = W.WaterMats()
+        for _, m in ipairs({A.mat, A.earth, A.field, A.cobbled, SK.Mountains.rock, SK.Mountains.turf, wet.mud, wet.water, wet.glint, W.RoadMat()}) do m:SetVector("$color2", Vector(amb, amb, amb)) end
     end
     local eye = EyePos()
-    A.frameBudget = 2
+    -- how long a frame takes on this machine, in milliseconds, evened out
+    local t = SysTime()
+    W.pace = Lerp(0.06, W.pace or 17, math.Clamp((t - (W.paceAt or t)) * 1000, 2, 100))
+    W.paceAt = t
+    A.frameBudget = W.pace < 22 and 2 or ((W.pace < 34 or drawnAt % 2 == 0) and 1 or 0)
     for _, u in pairs(C.units) do updateUnit(u, now, dt, eye) end
-    local near = {}
+    empty(near) empty(seen) empty(late)
+    W.LifeStart()
     for _, ch in pairs(W.natChunks) do
         local cx = g.ox + (ch.x0 + CHUNK / 2) * SK.CELL
         local cy = g.oy + (ch.y0 + CHUNK / 2) * SK.CELL
@@ -1593,17 +1838,23 @@ local function drawScene()
     -- what lies flat on the map first: worn ground, tilled soil, shadows
     render.SetColorModulation(1, 1, 1)
     render.OverrideDepthEnable(true, false)
-    local seen = {}
-    for _, b in pairs(C.blds) do if not SK.Hidden(b) and seesB(b) then seen[#seen + 1] = b end end
+    W.DrawWater(now)
+    W.DrawRoads()
+    for _, b in pairs(C.blds) do if not b.def.line and not SK.Hidden(b) and seesB(b) then seen[#seen + 1] = b end end
     for pass = 1, 3 do
         render.SetMaterial(pass == 1 and A.earth or (pass == 2 and A.field or A.cobbled))
         for _, b in ipairs(seen) do
             if not b.def.wall and not b.def.gate and not b.def.port and not W.Waiting(b) then
-                local want = b.def.farm and 2 or (b.t == "keep" and 3 or 1)
+                local want = isField(b.def) and 2 or ((b.t == "keep" or b.t == "market") and 3 or 1)
                 if want == pass then A.DrawMeshes(site(b).earth) end
             end
         end
     end
+    -- planks lie flat too, but they are solid: shadows fall on them
+    render.OverrideDepthEnable(false)
+    render.SetMaterial(A.mat)
+    W.DrawWorks()
+    render.OverrideDepthEnable(true, false)
     render.SetMaterial(A.shadow)
     for _, b in ipairs(seen) do if b.site and b.site.shade and b.done then A.DrawMeshes(b.site.shade) end end
     for _, ch in ipairs(near) do A.DrawMeshes(ch.shade) end
@@ -1612,6 +1863,7 @@ local function drawScene()
     -- then everything that stands up
     render.SetMaterial(A.mat)
     for _, ch in ipairs(near) do A.DrawMeshes(ch.meshes) end
+    W.DrawWaterGreen()
     W.DrawSprouts(eye)
     if W.hills then
         W.hills:Draw(eye, EyeAngles():Forward())
@@ -1620,7 +1872,6 @@ local function drawScene()
     -- What is in plain sight leaves a mark, and the fog keeps off it: the sheet is drawn close to the eye, so
     -- without the mark the dark behind a tower would lie over the tower itself.
     local mark = not C.fogOff
-    local late = {}
     if mark then
         render.ClearStencil()
         render.SetStencilWriteMask(255)
@@ -1635,15 +1886,20 @@ local function drawScene()
     for _, b in ipairs(seen) do
         do
             if mark and not SK.CellVisible(g:Idx(floor(b.x + b.w / 2), floor(b.y + b.h / 2))) then late[#late + 1] = b
-            else drawBuilding(b) end
+            else drawBuilding(b, eye) end
         end
     end
-    nearN = 0
+    nearN, shownN = 0, 0
     for _, u in pairs(C.units) do drawUnit(u, now, eye) end
     if mark then render.SetStencilEnable(false) end
-    for _, b in ipairs(late) do drawBuilding(b) end
+    for _, b in ipairs(late) do drawBuilding(b, eye) end
     -- full detail reaches as far as it can with some forty bodies on screen
-    if nearN > 46 then nearD = max(350, nearD * 0.94) elseif nearN < 32 then nearD = min(1700, nearD * 1.03) end
+    -- (fewer when the machine is falling behind: a smooth battle is worth more than every buckle in it)
+    local slow = max(0, W.pace - 17)
+    local most, crowd = max(8, 46 - slow * 1.7), max(50, 260 - slow * 9)
+    if nearN > most then nearD = max(350, nearD * 0.94) elseif nearN < most * 0.7 then nearD = min(1700, nearD * 1.03) end
+    if shownN > crowd then farD = max(700, farD * 0.97) elseif shownN < crowd * 0.7 then farD = min(2600, farD * 1.02) end
+    W.DrawLife(now)
     if SK.FX and SK.FX.Draw then SK.FX.Draw(now, dt) end
     W.DrawLamps(now, eye)
     -- overlays: fog, border, selection, placement

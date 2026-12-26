@@ -1,0 +1,11 @@
+mao_e            8.3s  189/71/25 tri 80px 87%
+mao_d           10.7s  189/70/25 tri 80px 88%
+luva_e          13.3s  220/82/30 tri 96px 82%
+luva_d          12.1s  220/82/30 tri 96px 77%
+manopla_e       18.5s  230/86/32 tri 104px 76%
+manopla_d       30.2s  230/86/32 tri 104px 83%
+ac_ombreira     28.0s  240/90/34 tri 104px 71%
+ac_ombreira_ouro  21.0s  240/90/34 tri 104px 71%
+ac_gola         29.9s  420/158/58 tri 184px 64% | 170/64/22 tri 48px 95%
+ac_capa         10.8s  460/174/64 tri 224px 65% | 150/56/20 tri 80px 66%
+ac_cinto         9.6s  250/108/108 tri 104px 73%

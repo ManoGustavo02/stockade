@@ -20,6 +20,9 @@
   - `checar.py` confere a sintaxe de todos os arquivos, textos que faltam em uma das línguas, sons que não existem e o tamanho de cada arquivo (rodar sempre antes de entregar);
   - `t_caos.py [semente] [minutos] [modo] [reinos]` roda uma partida inteira só de computadores e conta obra parada, golpe no vazio e erro; modos: conquest, keep, king, dom, time, colony;
   - `unidades2.py` e `obras2.py` têm o que entrou na 1.3.0 (médico, mosqueteiro, canhão, bichos, andares das casas, enfermaria, fundição, vila);
+  - `unidades3.py` e `obras3.py` têm o que entrou na 1.4.0 (rei com espada, camponeses variados, cavalo de madeira, carroça, mercado, pesca, galinheiro, ponte, ouro); `agua_tex.py` pinta água, lama e estrada; `passos.py` ajusta os passos ao chão;
+  - `blender/` esculpe cabelo, acessórios, armas, veículos e projéteis no Blender em linha de comando; o resultado fica em `blender/feito/` e `malhas.py` passa para `stockade/data_static/stockade/meshes.txt` e para o atlas;
+  - `t_140.py` confere ponte, estrada, muralha com arqueiros, cavalo de madeira, comércio, rios e tudo mais da 1.4.0; `t_cliente.py` roda o desenho inteiro do cliente em cima de uma batalha; `confere_anim.py` procura pé que escorrega, junta que abre e arma que solta da mão; `cena_140.py` e `previa_fx.py` pintam prévias;
   - `caminhos_locais.py` (não vai para o GitHub) guarda onde estão os prints e o vídeo usados por `gif.py` e `banners.py`: `PRINTS = r"..."` e `VIDEO = r"..."`;
   - `_antigo/` é a versão de antes da reforma visual (cópia de segurança).
 
@@ -28,7 +31,7 @@ Teclas: F1 lobby, F2 comando/andar, F3 criador de mapas, F4 configurações.
 
 Permissões (Praetor, SAM ou ULX, depois CAMI, depois grupos): `Stockade - Host matches` (admin), `Stockade - Edit scenarios` (admin), `Stockade - Server settings` (superadmin).
 
-Convars do cliente: `stockade_language` (auto / en / pt), `stockade_edgescroll`, `stockade_camspeed`, `stockade_invertdrag`, `stockade_unitdetail`, `stockade_missions`, `stockade_night`.
+Convars do cliente: `stockade_language` (auto / en / pt / es / fr / de / pl / ru / uk / tr / zh), `stockade_edgescroll`, `stockade_camspeed`, `stockade_invertdrag`, `stockade_unitdetail`, `stockade_missions`, `stockade_night`, `stockade_blood`.
 
 Dados: `data/stockade/settings.json` (configurações do servidor), `data/stockade/fields/<mapa>.json` (campo lembrado do mapa) e `data/stockade/scenarios/<mapa>/*.json` (mapas feitos no criador).
 

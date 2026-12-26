@@ -11,7 +11,8 @@ W, H = (int(sys.argv[3]), int(sys.argv[4])) if len(sys.argv) > 4 else (1920, 108
 FONTS = {}
 for f in glob.glob(os.path.join(ROOT, "resource", "fonts") + "/*.ttf"):
     FONTS[ImageFont.truetype(f, 20).getname()[0].lower()] = f
-SYS = {"segoe ui": "C:/Windows/Fonts/segoeui.ttf", "consolas": "C:/Windows/Fonts/consola.ttf"}
+SYS = {"segoe ui": "C:/Windows/Fonts/segoeui.ttf", "consolas": "C:/Windows/Fonts/consola.ttf",
+       "palatino linotype": "C:/Windows/Fonts/palab.ttf", "microsoft yahei": "C:/Windows/Fonts/msyh.ttc"}
 
 
 class B:

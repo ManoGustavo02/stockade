@@ -10,11 +10,11 @@ Stockade é um jogo de estratégia com castelo, daqueles antigos, rodando dentro
 
 <img src="workshop/icone_workshop.gif" alt="Uma partida em movimento" width="300" align="right">
 
-Funciona em quase todo mapa aberto. As montanhas, as florestas e as pedreiras nascem de novo a cada partida, cabem até 16 reinos na mesa, e o computador ocupa os lugares vazios sem reclamar.
+Funciona em quase todo mapa aberto. As montanhas, os rios, as florestas e as pedreiras nascem de novo a cada partida, cabem até 16 reinos na mesa, e o computador ocupa os lugares vazios sem reclamar.
 
 São seis jeitos de jogar. Dá para lutar até o último castelo, caçar o rei inimigo, disputar vilas, correr contra o relógio ou abrir uma colônia em paz, onde só os lobos mordem.
 
-Cansou de olhar de cima? Aperte F2 e ande pela sua própria cidade.
+O ouro troca de mãos no mercado, as carroças levam pela estrada e quase sempre tem alguém esperando atrás das árvores. Cansou de olhar de cima? Aperte F2 e ande pela sua própria cidade.
 
 <br clear="right">
 
@@ -45,6 +45,14 @@ Se for jogar partidas longas com exércitos grandes, use a versão de 64 bits do
   <img src="docs/img/village.jpg" alt="Soldados lutando por uma vila livre à noite" width="100%">
   <br><i>Tomando uma vila livre no escuro. Os guardas não gostaram.</i>
 </p>
+
+<p align="center">
+  <img src="docs/img/bridge.jpg" alt="Muralha de pedra atravessando um lago em cima de uma ponte de madeira" width="49%">
+  <img src="docs/img/battle.jpg" alt="Quatro exércitos se encontrando em campo aberto" width="49%">
+  <br><i>A muralha pode atravessar a água em cima da ponte. À direita, quatro reinos com a mesma ideia.</i>
+</p>
+
+O jogo segue a língua do seu Garry's Mod: português, inglês, espanhol, francês, alemão, polonês, russo, ucraniano, turco ou chinês simplificado. Se você fala alguma delas e algo soou estranho, os textos estão nos arquivos `sh_lang` e a correção é muito bem-vinda.
 
 ## Achou algo quebrado?
 

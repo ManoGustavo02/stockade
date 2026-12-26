@@ -433,6 +433,134 @@ function PRIM.mask(g, d, tint)
     end
 end
 
+-- cloth or a limb made of rings {z, x, y, rx, ry, fold}; the folds deepen from ring to ring and stay darker inside
+function PRIM.loft(g, d, tint)
+    local c, R, n = d.c, d.r, d.n
+    if g.q < 1 then n = max(6, floor(n * g.q + 0.5)) end
+    local nf, sd, p = d.f or 0, d.sd or 0, 2 / (d.p or 2)
+    if g.q < 0.35 then nf = 0 end
+    local m, per = #R, 0
+    local G = {}
+    for i = 1, m do
+        local r = R[i]
+        local row, amp = {}, r[6] or 0
+        for k = 0, n - 1 do
+            local t = (k / n + 0.5) * 2 * pi
+            local ct, st = cos(t), sin(t)
+            local w = nf > 0 and sin(t * nf + sin(t * 2 + sd) * 1.3) * 0.7 + sin(t * (nf + 3) + sd) * 0.3 or 0
+            local x = abs(ct) ^ p * (ct < 0 and -1 or 1) * (r[4] + amp * w)
+            local y = abs(st) ^ p * (st < 0 and -1 or 1) * (r[5] + amp * w)
+            row[k] = {c[1] + r[2] + x, c[2] + r[3] + y, c[3] + r[1], 1 + 0.3 * w * min(1, amp * 2)}
+        end
+        G[i] = row
+        per = max(per, r[4], r[5])
+    end
+    local TL = TILE / (d.k or 1)
+    per = 2 * pi * per / TL
+    local s = R[m][1] < R[1][1] and -1 or 1
+    local tot = 0
+    for i = 2, m do
+        local a, b = G[i][0], G[i - 1][0]
+        tot = tot + sqrt((a[1] - b[1]) ^ 2 + (a[2] - b[2]) ^ 2 + (a[3] - b[3]) ^ 2) / TL
+    end
+    -- where on the texture it starts: never across the seam, which would cut every triangle in two
+    local o, V = hsh(c[1], c[2], c[3] + R[1][1]) * max(0, 1 - tot), {}
+    for i = 1, m do
+        if i > 1 then
+            local a, b = G[i][0], G[i - 1][0]
+            o = o + sqrt((a[1] - b[1]) ^ 2 + (a[2] - b[2]) ^ 2 + (a[3] - b[3]) ^ 2) / TL
+        end
+        local row, dn, up = {}, G[max(i - 1, 1)], G[min(i + 1, m)]
+        for k = 0, n do
+            local q = k % n
+            local a, b, e, f, v = G[i][(k + 1) % n], G[i][(k - 1) % n], up[q], dn[q], G[i][q]
+            local nx, ny, nz = norm3(cross3(a[1] - b[1], a[2] - b[2], a[3] - b[3], e[1] - f[1], e[2] - f[2], e[3] - f[3]))
+            row[k] = {v[1], v[2], v[3], k / n * per, o, nx * s, ny * s, nz * s, v[4]}
+        end
+        V[i] = row
+    end
+    for i = 1, m - 1 do
+        local a, b = V[i], V[i + 1]
+        if s > 0 then a, b = b, a end
+        for k = 0, n - 1 do
+            -- h: only the front (1) or the back (-1) half, both a little past the sides
+            local u = d.h and (0.25 - abs((k + 0.5) / n - 0.5)) * d.h or 1
+            if u > -0.045 then g:tiled({a[k], a[k + 1], b[k + 1], b[k]}, d.tile, tint) end
+        end
+    end
+end
+
+-- pieces sculpted in Blender (data_static/stockade/meshes.txt, written by _fontes/malhas.py): three levels of
+-- detail each, the numbers packed as letters of six bits. A piece is unpacked the first time something wears it.
+local packed
+local function sculpted(name, lv)
+    if not packed then
+        packed = {}
+        local raw = file.Read("data_static/stockade/meshes.txt", "GAME") or ""
+        for head, body in string.gmatch(raw, "([^\n]+)\n([^\n]+)\n") do
+            local h = string.Explode(" ", head)
+            local m = packed[h[1]]
+            if not m then m = {} packed[h[1]] = m end
+            local k, l = tonumber(h[2]) + 1, tonumber(h[3])
+            m[k] = m[k] or {}
+            m[k][l] = {tint = h[4] == "1", nv = tonumber(h[5]), nt = tonumber(h[6]), lo = string.Explode(",", h[7]), sz = string.Explode(",", h[8]), body = body}
+        end
+        if not next(packed) then ErrorNoHalt("Stockade: data_static/stockade/meshes.txt is missing\n") end
+    end
+    local m = packed[name]
+    if not m then return nil end
+    for k, piece in ipairs(m) do
+        local p = piece[lv]
+        if p.body then
+            local byte, s = string.byte, p.body
+            local x0, y0, z0 = tonumber(p.lo[1]), tonumber(p.lo[2]), tonumber(p.lo[3])
+            local sx, sy, sz = tonumber(p.sz[1]) / 4095, tonumber(p.sz[2]) / 4095, tonumber(p.sz[3]) / 4095
+            local V, T = {}, {}
+            for i = 0, p.nv - 1 do
+                local a, b, c, d, e, f, g, h, q, r, t, w = byte(s, i * 12 + 1, i * 12 + 12)
+                local nx, ny = (g - 40) / 31.5 - 1, (h - 40) / 31.5 - 1
+                local nz = 1 - abs(nx) - abs(ny)
+                if nz < 0 then
+                    local ox = nx
+                    nx = (1 - abs(ny)) * (nx >= 0 and 1 or -1)
+                    ny = (1 - abs(ox)) * (ny >= 0 and 1 or -1)
+                end
+                nx, ny, nz = norm3(nx, ny, nz)
+                V[i] = {x0 + ((a - 40) * 64 + b - 40) * sx, y0 + ((c - 40) * 64 + d - 40) * sy, z0 + ((e - 40) * 64 + f - 40) * sz,
+                    ((q - 40) * 64 + r - 40) / 4095, ((t - 40) * 64 + w - 40) / 4095, nx, ny, nz}
+            end
+            local at = p.nv * 12
+            for i = 0, p.nt * 3 - 1 do
+                local a, b = byte(s, at + i * 2 + 1, at + i * 2 + 2)
+                T[i + 1] = (a - 40) * 64 + b - 40
+            end
+            p.V, p.T, p.body = V, T, nil
+        end
+    end
+    return m
+end
+
+function PRIM.mesh(g, d)
+    local lv = max(d.l or 0, g.q >= 0.9 and 0 or g.q >= 0.35 and 1 or 2)
+    local m = sculpted(d.m, lv)
+    if not m then return end
+    local sc, a, c = d.s or 1, rad(d.yaw or 0), d.c
+    local ca, sa = cos(a) * sc, sin(a) * sc
+    local cn, sn = cos(a), sin(a)
+    for k, piece in ipairs(m) do
+        local p = piece[lv]
+        local reg = SK.Decals["m_" .. d.m .. "_" .. (k - 1)]
+        if reg then
+            local V, T, tint = p.V, p.T, p.tint
+            for i = 1, #T do
+                local v = V[T[i]]
+                g:put({v[1] * ca - v[2] * sa + c[1], v[1] * sa + v[2] * ca + c[2], v[3] * sc + c[3], (reg[1] + v[4] * reg[3]) / AW, (reg[2] + v[5] * reg[4]) / AH,
+                    v[6] * cn - v[7] * sn, v[6] * sn + v[7] * cn, v[8], 1}, tint)
+            end
+        end
+    end
+end
+
 function PRIM.tuft(g, d, tint)
     local c, r, n, s, seed, lo = d.c, d.r, d.n, d.s, d.seed or 0, d.lo or -0.55
     for i = 0, n - 1 do
@@ -544,7 +672,7 @@ A.propShelf = A.propShelf or A.NewShelf(A.LIMIT.props)
 
 local function colOf(ci)
     local c = SK.COLORS[ci or 1] or SK.COLORS[1]
-    return {c[1], c[2], c[3], ci = SK.COLORS[ci or 1] and (ci or 1) or 1}
+    return {c[1], c[2], c[3], ci = c.em or (SK.COLORS[ci or 1] and (ci or 1) or 1)}
 end
 A.ColOf = colOf
 
@@ -723,11 +851,24 @@ end
 
 -- animation keys arrive as {[part] = {rx, ry, rz, dx, dy, dz}}; unpacked once into flat lists
 A.rigs = {}
-local function rigOf(ut)
+local rigOf
+function rigOf(ut)
     local r = A.rigs[ut]
     if r then return r end
     local src = SK.Rigs[ut]
     if not src then return nil end
+    if src.base then
+        -- a look: the body and the movements of another unit, some parts swapped, shown or put away
+        local b = rigOf(src.base)
+        local parts = {}
+        for i, p in ipairs(b.parts) do parts[i] = src.g and src.g[i] and {n = p.n, par = p.par, piv = p.piv, g = src.g[i]} or p end
+        r = {parts = parts, np = b.np, anims = b.anims, torso = b.torso, geo = {}, col = {}, last = {}, mask = {}}
+        for _, i in ipairs(src.show or {}) do r.mask[i] = 1 end
+        for _, i in ipairs(src.hide or {}) do r.mask[i] = 2 end
+        if not next(r.mask) then r.mask = nil end
+        A.rigs[ut] = r
+        return r
+    end
     local np = #src.parts
     r = {parts = src.parts, np = np, anims = {}, geo = {}, col = {}, last = {}}
     for i, p in ipairs(src.parts) do if p.n == "torso" then r.torso = i end end
@@ -771,7 +912,7 @@ end
 -- world matrix of every part, 12 numbers each (3x3 then the position), from a pose
 local MT = {}
 local function solve(r, buf, hid)
-    local parts = r.parts
+    local parts, mask = r.parts, r.mask
     for i = 1, r.np do
         local p = parts[i]
         local o = (i - 1) * 6
@@ -787,15 +928,17 @@ local function solve(r, buf, hid)
         end
         local x, y, z = p.piv[1] + buf[o + 4], p.piv[2] + buf[o + 5], p.piv[3] + buf[o + 6]
         local q = p.par > 0 and MT[p.par]
+        local off = hid[i]
+        if mask and mask[i] then off = mask[i] == 2 end
         if q then
             m[1], m[2], m[3] = q[1] * a + q[2] * d + q[3] * g, q[1] * b + q[2] * e + q[3] * h, q[1] * c + q[2] * f + q[3] * k
             m[4], m[5], m[6] = q[4] * a + q[5] * d + q[6] * g, q[4] * b + q[5] * e + q[6] * h, q[4] * c + q[5] * f + q[6] * k
             m[7], m[8], m[9] = q[7] * a + q[8] * d + q[9] * g, q[7] * b + q[8] * e + q[9] * h, q[7] * c + q[8] * f + q[9] * k
             m[10], m[11], m[12] = q[10] + q[1] * x + q[2] * y + q[3] * z, q[11] + q[4] * x + q[5] * y + q[6] * z, q[12] + q[7] * x + q[8] * y + q[9] * z
-            m.hid = q.hid or hid[i]
+            m.hid = q.hid or off
         else
             m[1], m[2], m[3], m[4], m[5], m[6], m[7], m[8], m[9], m[10], m[11], m[12] = a, b, c, d, e, f, g, h, k, x, y, z
-            m.hid = hid[i]
+            m.hid = off
         end
     end
     return MT
@@ -862,16 +1005,17 @@ end
 A.frameShelf = A.frameShelf or A.NewShelf(A.LIMIT.frames)
 A.frameBudget = 0
 local buf0 = {}
-function A.RigFrame(ut, anim, frame, ci)
+function A.RigFrame(ut, anim, frame, ci, lv)
     local r = rigOf(ut)
     if not r then return {} end
     local an = r.anims[anim] and anim or "idle"
     local a = r.anims[an]
     -- from afar every second frame will do, and on the small game every third
-    local skip = a.n >= 10 and (A.small and 3 or 2) or 1
+    lv = A.small and 3 or lv or 2
+    local skip = a.n >= 10 and (A.small and 3 or lv) or 1
     frame = floor(frame / skip) * skip
     local shelf = A.frameShelf
-    local key = ut .. an .. frame
+    local key = ut .. an .. frame .. (lv == 3 and "f" or "")
     local plain, tint = shelf:Get(key), shelf:Get(key .. "|" .. ci)
     if not plain or not tint then
         local old = r.last[ci]
@@ -885,7 +1029,7 @@ function A.RigFrame(ut, anim, frame, ci)
         local mt = solve(r, buf0, hid)
         -- gather the posed body into one geometry, then split it in two meshes
         local out = A.NewGeo(1)
-        for i, g in pairs(partGeo(r, A.small and 0.4 or 0.55)) do
+        for i, g in pairs(partGeo(r, lv == 3 and 0.3 or 0.45)) do
             local m = mt[i]
             if not m.hid then
                 for k = 1, g.n do

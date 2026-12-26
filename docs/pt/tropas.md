@@ -13,7 +13,7 @@ Todo soldado tem um contra. Lanceiros vencem cavaleiros, cavaleiros atropelam ar
 <td align="center" width="250"><a id="peasant"></a><img src="../img/u_peasant.webp" alt="Camponês" height="200"></td>
 <td>
 <h3>Camponês</h3>
-<p>Coleta madeira, pedra, ferro e comida, constrói e conserta. Todo o reino depende deles.</p>
+<p>Coleta madeira, pedra, ferro, comida e ouro, pesca, constrói e conserta. Todo o reino depende deles.</p>
 <p><img src="../img/i_food.png" width="20" align="absmiddle" alt="Comida">&nbsp;50 &nbsp;·&nbsp; Vem de: <a href="construcoes.md#keep">Castelo</a> &nbsp; <kbd>Z</kbd></p>
 <p><sub>Vida 40 · Ataque 3 · Armadura 0/0 · Alcance corpo a corpo · Velocidade 1,7</sub></p>
 </td>
@@ -71,9 +71,9 @@ Todo soldado tem um contra. Lanceiros vencem cavaleiros, cavaleiros atropelam ar
 <td align="center" width="250"><a id="king"></a><img src="../img/u_king.webp" alt="Rei" height="200"></td>
 <td>
 <h3>Rei</h3>
-<p>Na partida do rei, o reino vive e morre com ele. Forte, mas nem tanto.</p>
+<p>Na partida do rei, o reino vive e morre com ele. É bom de espada, mas não dá conta de uma companhia inteira.</p>
 <p>Bom contra infantaria.</p>
-<p><sub>Vida 280 · Ataque 13 · Armadura 3/3 · Alcance corpo a corpo · Velocidade 1,6</sub></p>
+<p><sub>Vida 340 · Ataque 22 · Armadura 3/3 · Alcance corpo a corpo · Velocidade 1,6</sub></p>
 </td>
 </tr>
 </table>
@@ -87,7 +87,7 @@ Todo soldado tem um contra. Lanceiros vencem cavaleiros, cavaleiros atropelam ar
 <h3>Aríete</h3>
 <p>Derruba portões, muralhas e prédios. Ignora soldados e quase não sente flechas.</p>
 <p><img src="../img/i_wood.png" width="20" align="absmiddle" alt="Madeira">&nbsp;160 &nbsp; <img src="../img/i_iron.png" width="20" align="absmiddle" alt="Ferro">&nbsp;40 &nbsp;·&nbsp; Vem de: <a href="construcoes.md#workshop">Oficina de Cerco</a> &nbsp; <kbd>Z</kbd></p>
-<p><sub>Vida 200 · Ataque 45 · Armadura 0/8 · Alcance corpo a corpo · Velocidade 0,95</sub></p>
+<p><sub>Vida 320 · Ataque 72 · Armadura 2/9 · Alcance corpo a corpo · Velocidade 1,15</sub></p>
 </td>
 </tr>
 <tr>
@@ -97,6 +97,15 @@ Todo soldado tem um contra. Lanceiros vencem cavaleiros, cavaleiros atropelam ar
 <p>Arremessa pedras por cima das muralhas de longe. Não acerta quem está perto demais.</p>
 <p><img src="../img/i_wood.png" width="20" align="absmiddle" alt="Madeira">&nbsp;180 &nbsp; <img src="../img/i_iron.png" width="20" align="absmiddle" alt="Ferro">&nbsp;60 &nbsp;·&nbsp; Vem de: <a href="construcoes.md#workshop">Oficina de Cerco</a> &nbsp; <kbd>X</kbd></p>
 <p><sub>Vida 100 · Ataque 32 · Armadura 0/4 · Alcance 11 · Velocidade 0,85 · Um tiro a cada 5 s</sub></p>
+</td>
+</tr>
+<tr>
+<td align="center" width="250"><a id="trojan"></a><img src="../img/u_trojan.webp" alt="Cavalo de Madeira" height="150"></td>
+<td>
+<h3>Cavalo de Madeira</h3>
+<p>Esconde até dez soldados a pé. Os guardas abrem os portões para ele e ninguém atira nele por conta própria. Aperte U para todos saírem.</p>
+<p><img src="../img/i_wood.png" width="20" align="absmiddle" alt="Madeira">&nbsp;260 &nbsp; <img src="../img/i_gold.png" width="20" align="absmiddle" alt="Ouro">&nbsp;40 &nbsp;·&nbsp; Vem de: <a href="construcoes.md#workshop">Oficina de Cerco</a> &nbsp; <kbd>C</kbd></p>
+<p><sub>Vida 340 · Ataque 0 · Armadura 1/7 · Alcance corpo a corpo · Velocidade 1,05</sub></p>
 </td>
 </tr>
 </table>
@@ -132,7 +141,7 @@ Todo soldado tem um contra. Lanceiros vencem cavaleiros, cavaleiros atropelam ar
 <td align="center" width="250"><a id="transport"></a><img src="../img/u_transport.webp" alt="Navio de Transporte" height="150"></td>
 <td>
 <h3>Navio de Transporte</h3>
-<p>Leva até sete pessoas pela água. Clique com o botão direito nele com soldados ou camponeses para embarcar, depois no outro litoral para desembarcar.</p>
+<p>Leva até catorze pessoas pela água, e mais com os Porões Fundos. Clique com o botão direito nele com soldados ou camponeses para embarcar, depois no outro litoral para desembarcar.</p>
 <p><img src="../img/i_wood.png" width="20" align="absmiddle" alt="Madeira">&nbsp;120 &nbsp;·&nbsp; Vem de: <a href="construcoes.md#port">Porto</a> &nbsp; <kbd>Z</kbd></p>
 <p><sub>Vida 260 · Ataque 0 · Armadura 0/3 · Alcance corpo a corpo · Velocidade 2,3</sub></p>
 </td>
@@ -141,10 +150,24 @@ Todo soldado tem um contra. Lanceiros vencem cavaleiros, cavaleiros atropelam ar
 <td align="center" width="250"><a id="warship"></a><img src="../img/u_warship.webp" alt="Galé de Guerra" height="150"></td>
 <td>
 <h3>Galé de Guerra</h3>
-<p>Arqueiros numa galé. Domina a água e atira em tudo perto da margem. Forte contra outros navios.</p>
+<p>Arqueiros numa galé. Domina a água e atira em tudo perto da margem. Forte contra outros navios. O porto pode armar ela com canhões.</p>
 <p><img src="../img/i_wood.png" width="20" align="absmiddle" alt="Madeira">&nbsp;180 &nbsp; <img src="../img/i_iron.png" width="20" align="absmiddle" alt="Ferro">&nbsp;40 &nbsp;·&nbsp; Vem de: <a href="construcoes.md#port">Porto</a> &nbsp; <kbd>X</kbd></p>
 <p>Bom contra navios.</p>
-<p><sub>Vida 340 · Ataque 8 · Armadura 1/4 · Alcance 8 · Velocidade 2 · Um tiro a cada 2 s</sub></p>
+<p><sub>Vida 340 · Ataque 10 · Armadura 1/4 · Alcance 8 · Velocidade 2 · Um tiro a cada 1,8 s</sub></p>
+</td>
+</tr>
+</table>
+
+## Comércio
+
+<table>
+<tr>
+<td align="center" width="250"><a id="cart"></a><img src="../img/u_cart.webp" alt="Carroça de Comércio" height="150"></td>
+<td>
+<h3>Carroça de Comércio</h3>
+<p>Viaja entre o seu mercado e outro, ou uma vila, e volta com ouro. Quanto mais longe, mais rende. Clique com o botão direito num mercado para escolher aonde ela vai.</p>
+<p><img src="../img/i_wood.png" width="20" align="absmiddle" alt="Madeira">&nbsp;90 &nbsp; <img src="../img/i_food.png" width="20" align="absmiddle" alt="Comida">&nbsp;40 &nbsp;·&nbsp; Vem de: <a href="construcoes.md#market">Mercado</a> &nbsp; <kbd>Z</kbd></p>
+<p><sub>Vida 110 · Ataque 0 · Armadura 0/2 · Alcance corpo a corpo · Velocidade 1,3</sub></p>
 </td>
 </tr>
 </table>
@@ -197,7 +220,9 @@ A armadura tem dois números: contra golpes e contra flechas. As flechas voam em
 
 **Baús.** Baús antigos ficam espalhados pelo campo e outros aparecem durante a partida. Depois de achados, ficam no minimapa como losangos dourados. Clique com o botão direito num deles com qualquer unidade a pé; quem arrombar primeiro leva os materiais de dentro para o seu reino.
 
-**Água.** Construa um Porto em terra firme na beira da água. O Navio de Transporte leva até sete pessoas: selecione-as e clique com o botão direito no navio para embarcar, depois clique em terra para desembarcar (ou aperte U). As Galés de Guerra protegem a água e atiram ao longo da costa.
+**Água.** Construa um Porto em terra firme na beira da água. O Navio de Transporte leva catorze pessoas, ou vinte e duas com os Porões Fundos: selecione-as e clique com o botão direito no navio para embarcar, depois clique em terra para desembarcar (ou aperte U). As Galés de Guerra protegem a água e atiram ao longo da costa, e os Canhões de Navio fazem elas acertarem muralhas também.
+
+**O cavalo de madeira.** Até dez soldados a pé se escondem dentro. Clique com o botão direito nele com os soldados e mande o cavalo até o inimigo. Ninguém atira nele por conta própria, e os guardas abrem qualquer portão que não esteja trancado. Aperte U atrás das muralhas e eles saem. Se alguém quebrar o cavalo antes, só metade consegue sair.
 
 ---
 

@@ -4,6 +4,8 @@
 #   Cotovelo dobra com ry negativo no antebraço; joelho dobra com ry positivo na canela.
 import math, random
 import numpy as np
+from malhas import M
+import passos
 from obras import box, hexa, cyl, ball, quad, beam, wheel, moved, log, rocks, emblema, ARROW
 
 PI = math.pi
@@ -32,49 +34,102 @@ def mask(tile, r, w, zt, zb, a=78, n=(10, 7), c=(0, 0, 4.6)):
     return {"t": "mask", "c": list(c), "r": list(r), "tile": tile, "w": w, "zt": zt, "zb": zb, "a": a, "n": list(n)}
 
 
+HAIR = {"hair": "castanho", "hair_d": "preto", "hair_b": "loiro"}
+
+
 def head(beard=False, hair="hair", ears=True):
-    """crânio oval; o rosto é pintado sobre a própria curva. Nariz, orelhas, cabelo e barba têm volume."""
+    """crânio oval; o rosto é pintado sobre a própria curva. Nariz e orelhas têm volume; cabelo e barba são
+    esculpidos no Blender. hair: "under" é só o cabelo que aparece embaixo do chapéu"""
     R = (3.95, 3.75, 4.85)
-    P = [ball((0, 0, 4.6), R, "skin", (14, 9)), cyl((0, 0, -1.8), (0, 0, 3.4), 2.0, 1.9, "skin", None, 9)]
+    # pescoço que nasce largo dos ombros e queixo que dá forma ao rosto
+    P = [ball((0, 0, 4.6), R, "skin", (13, 8)), loft([(-1.9, -0.35, 0, 2.5, 3.1), (-0.6, -0.3, 0, 1.95, 2.15), (1.8, -0.3, 0, 1.95, 1.95)], "skin", 10)]
     P.append(mask("face", [v + 0.05 for v in R], 4, 4, -4))
-    # nariz: ponte fina que abre na ponta
-    P.append(hexa([(4.08, 0.2, 5.5), (4.08, -0.2, 5.5), (3.6, -0.3, 5.6), (3.6, 0.3, 5.6)], [(4.62, 0.4, 4.0), (4.62, -0.4, 4.0), (3.7, -0.6, 3.6), (3.7, 0.6, 3.6)], "skin"))
-    P.append(ball((4.2, 0, 3.95), (0.55, 0.62, 0.5), "skin", (7, 5)))
+    # nariz: ponte lisa que abre nas narinas
+    P += [ball((3.72, 0, 4.85), (0.95, 0.5, 1.35), "skin", (8, 5)), ball((4.2, 0, 3.98), (0.56, 0.66, 0.5), "skin", (8, 5))]
     if ears:
         for s in (1, -1):
-            P.append(ball((-0.2, s * 3.75, 4.6), (0.85, 0.42, 1.25), "skin", (6, 5)))
+            P.append(ball((-0.2, s * 3.78, 4.55), (0.9, 0.42, 1.3), "skin", (7, 5)))
     if hair == "under":
         P.append(ball((-1.25, 0, 4.3), (3.5, 3.95, 4.5), "hair", (14, 6), lo=0.36, hi=0.76))
     elif hair:
-        # calota que desce mais atrás do que na testa
-        P.append(ball((-0.55, 0, 5.1), (4.15, 4.1, 4.9), hair, (14, 6), lo=0, hi=0.36))
-        P.append(ball((-1.35, 0, 4.7), (3.5, 4.05, 4.7), hair, (14, 6), lo=0.2, hi=0.74))
+        P.append(M("cabelo_" + HAIR.get(hair, hair)))
     if beard:
-        P.append(mask("beard", [v + f for v, f in zip(R, (0.45, 0.3, 0.5))], 4.1, 4, -5.2, 84, (12, 8)))
+        P.append(M("barba_" + (beard if isinstance(beard, str) else "castanha")))
     return P
 
 
-def arm(sleeve, cuff, glove="skin"):
-    up = [ball((0, 0, 0), (2.6, 2.7, 2.6), sleeve, (12, 7)), cyl((0, 0, 0), (0, 0, -8.5), 2.3, 1.75, sleeve, None, 10)]
-    # cotovelo fechado, antebraço que afina no punho, mão com dedos e polegar
-    lo = [ball((0, 0, 0), 1.85, cuff, (9, 6)), cyl((0, 0, 0), (0, 0, -7.6), 1.85, 1.3, cuff, None, 10)]
-    if glove != "skin":
-        lo.append(cyl((0, 0, -5.2), (0, 0, -2), 1.95, 1.45, glove, None, 10))
-    lo += [ball((0, 0, -8.6), (1.25, 0.95, 1.55), glove, (8, 6)), ball((0.15, 0, -10), (1.0, 0.85, 1.0), glove, (7, 5)), ball((1.05, 0, -8.3), (0.6, 0.5, 0.95), glove, (6, 4))]
+def loft(r, tile, n=14, tint=False, c=(0, 0, 0), f=0, sd=0, p=2, k=0):
+    """anéis [z, x, y, rx, ry, prega]: tronco, membros e saias"""
+    d = {"t": "loft", "c": list(c), "r": [list(q) for q in r], "tile": tile, "n": n}
+    if tint:
+        d["tint"] = True
+    if f:
+        d["f"], d["sd"] = f, sd
+    if p != 2:
+        d["p"] = p
+    if k:
+        d["k"] = k                # quantas vezes a textura é mais fina que o normal
+    return d
+
+
+HANDS = {"skin": "mao", "leather": "luva", "iron": "manopla", "steel": "manopla"}
+
+
+def arm(sleeve, cuff, glove="skin", side=1):
+    """braço com ombro, músculo e cotovelo; a manga do antebraço termina numa barra solta"""
+    armor = sleeve in ("mail", "steel")
+    f = 0 if armor else 5
+    up = [loft([(2.35, 0, -side * 0.5, 0.01, 0.01), (2.0, 0, -side * 0.3, 1.5, 1.5), (0.9, 0, 0, 2.35, 2.35), (-0.9, 0.05, side * 0.05, 2.5, 2.45), (-3.6, 0.1, 0, 2.25, 2.1, 0.05), (-6.4, 0, 0, 1.95, 1.8, 0.12), (-8.7, -0.05, 0, 1.85, 1.75, 0.1)], sleeve, 12, f=f, k=3)]
+    # cotovelo fechado; antebraço cheio perto do cotovelo e fino no punho
+    lo = [ball((0, 0, 0), (1.86, 1.78, 1.8), cuff, (8, 4))]
+    if glove == "skin" and cuff != "skin":
+        lo.append(loft([(0, 0, 0, 1.84, 1.76), (-1.9, 0.1, 0, 2.05, 1.95, 0.08), (-4.2, 0.05, 0, 1.85, 1.75, 0.14), (-6.0, 0, 0, 1.75, 1.65, 0.16)], cuff, 12, f=5, sd=2, k=3))
+        lo.append(loft([(-5.75, 0, 0, 1.82, 1.72), (-6.75, 0, 0, 1.74, 1.64)], cuff, 12, k=3))
+    else:
+        lo.append(loft([(0, 0, 0, 1.84, 1.76), (-1.9, 0.1, 0, 2.0, 1.88), (-4.2, 0.05, 0, 1.68, 1.55), (-6.4, 0, 0, 1.3, 1.28)], cuff, 12, k=3))
+    lo.append(M(HANDS[glove] + ("_e" if side > 0 else "_d")))
     return up, lo
 
 
+BOOTS = {"boot": "bo_bota", "shoe": "bo_sapato", "iron": "bo_greva", "steel": "bo_greva"}
+
+
 def leg(th, sh, boot="boot"):
-    up = [cyl((0, 0, 1), (0, 0, -13.6), 2.95, 2.1, th, None, 10)]
-    lo = [ball((0, 0, 0), 2.15, th, (9, 6)), cyl((0, 0, 0), (0, 0, -2.4), 2.2, 2.3, th, None, 10), cyl((0, 0, -2), (0, 0, -3), 2.05, 2.1, sh, None, 10),
-          # cano da bota com a dobra em cima, peito do pé e bico redondo
-          cyl((0, 0, -4.6), (0, 0, -1), 2.45, 2.4, boot, None, 10), cyl((0, 0, -5.4), (0, 0, -5.6), 2.2, 1.75, boot, None, 10),
-          hexa([(1.5, 1.35, -9.3), (1.5, -1.35, -9.3), (-1.9, -1.5, -9.3), (-1.9, 1.5, -9.3)], [(3.6, 1.75, -12.4), (3.6, -1.75, -12.4), (-2.1, -1.65, -12.4), (-2.1, 1.65, -12.4)], boot),
-          ball((3.3, 0, -11.55), (1.9, 1.72, 0.95), boot, (9, 5))]
+    """coxa cheia que afina no joelho; panturrilha atrás; o calçado é esculpido"""
+    f = 0 if th in ("mail", "steel") else 5
+    up = [loft([(1.6, 0, 0, 2.6, 2.5), (-1, 0.1, 0, 3.05, 2.85, 0.05), (-5, 0.15, 0, 2.8, 2.6, 0.08), (-9.5, 0.1, 0, 2.3, 2.2, 0.1), (-13.4, 0, 0, 2.15, 2.05, 0.06)], th, 12, f=f, k=3)]
+    lo = ([] if BOOTS[boot] == "bo_greva" else [ball((0, 0, 0), (2.2, 2.08, 2.1), th, (8, 4))]) + [loft([(0, 0, 0, 2.18, 2.06), (-2.6, -0.2, 0, 2.28, 2.1, 0.06), (-5.2, -0.3, 0, 2.05, 1.9)], sh if boot == "shoe" else th, 12, f=f, k=3), M(BOOTS[boot])]
     return up, lo
 
 
 E = (1.28, 0.84)
+
+# o contorno do tronco: altura, avanço, fundura e largura. Cintura, peito cheio, queda dos ombros até o pescoço
+TRONCO_ = [(0, 0, 3.85, 5.75), (3, 0.05, 3.72, 5.5), (7, 0.15, 3.95, 5.9), (11, 0.35, 4.5, 6.6), (13.8, 0.25, 4.5, 6.9), (15.8, 0, 3.9, 6.35), (17.1, -0.2, 2.9, 4.5), (18.4, -0.3, 2.1, 2.7)]
+
+
+def contorno(z):
+    for a, b in zip(TRONCO_, TRONCO_[1:]):
+        if z <= b[0]:
+            t = max(0, (z - a[0]) / (b[0] - a[0]))
+            return [a[k] + (b[k] - a[k]) * t for k in range(1, 4)]
+    return list(TRONCO_[-1][1:])
+
+
+def TRONCO(tile, tint=False, o=0.0, z0=0.0, z1=18.4, n=18, f=0, a=0.17):
+    """roupa que segue o tronco com folga o"""
+    zs = [z0] + [q[0] for q in TRONCO_ if z0 + 0.4 < q[0] < z1 - 0.4] + [z1]
+    r = []
+    for z in zs:
+        x, rx, ry = contorno(z)
+        r.append((z, x, 0, rx + o, ry + o) + ((a * (1.4 - z / 16),) if f else ()))
+    return loft(r, tile, n, tint, f=f, p=2.25)
+
+
+def frente(y, z, o=0.0):
+    """x da frente da roupa num ponto do peito"""
+    x, rx, ry = contorno(z)
+    return x + (rx + o) * max(0, 1 - (abs(y) / (ry + o)) ** 2.25) ** (1 / 2.25)
 
 
 def body(R, o, seated=False):
@@ -84,18 +139,23 @@ def body(R, o, seated=False):
         R.part("root", None, (0, 0, 0))
     hip = o.get("hip", (0, 0, 25))
     sk = o.get("skirt", o["torso"])
-    tt = o.get("torsoTint", False)
-    # quadril, cintura, peito e a queda dos ombros até o pescoço
-    g = [ecyl((0, 0, 0), (0, 0, 7), 4.55, 4.5, E, o["torso"], None, 16, tt), ecyl((0, 0, 7), (0, 0, 8), 4.5, 5.35, E, o["torso"], None, 16, tt),
-         ecyl((0, 0, 15), (0, 0, 1.8), 5.35, 4.6, E, o["torso"], None, 16, tt), ecyl((0, 0, 16.8), (0, 0, 1.6), 4.6, 2.2, E, o["torso"], None, 16, tt),
-         ecyl((0, 0, -0.4), (0, 0, 1.9), 4.78, 4.74, E, o.get("belt", "leather"), None, 16),
-         box(3.75, -1.1, -0.2, 4.3, 1.1, 1.5, "rust"), box(3.9, -0.65, 0.2, 4.42, 0.65, 1.1, "leather")]
-    g.append(ecyl((0, 0, 0.6), (0, 0, -o.get("skirtL", 8)), 4.6, 6.2, E, sk, None, 12, o.get("skirtTint", False)))
+    L = o.get("skirtL", 8)
+    armor = o["torso"] in ("mail", "steel")
+    # por baixo de uma túnica fechada o tronco não aparece: não vale os triângulos
+    g = ([] if o.get("cover") else [TRONCO(o["torso"], o.get("torsoTint", False), f=0 if armor else 6)]) + [M("ac_cinto")]
+    # roda da barra: quanto mais comprida, mais funda, para a perna do passo não furar o pano
+    hx, hy = o.get("hem", min(9.4, 3.5 + 0.36 * L)), min(9.6, 5.9 + 0.19 * L)
+    # saia da túnica: cai do cinto em pregas que se abrem na barra. Não é do tronco: cai em pé quando o corpo se
+    # curva, e a frente e as costas abrem cada uma com a perna que vai para o seu lado
+    sa = loft([(1.0, 0, 0, 3.95, 5.85), (-L * 0.3, 0.05, 0, 3.95 + (hx - 3.95) * 0.36, 5.85 + (hy - 5.85) * 0.4, 0.12), (-L * 0.7, 0.1, 0, 3.95 + (hx - 3.95) * 0.76, 5.85 + (hy - 5.85) * 0.78, 0.32), (-L, 0.1, 0, hx, hy, 0.48)], sk, 20, o.get("skirtTint", False), f=7, sd=o.get("sd", 0))
+    cos = ball((0, 0, 0.2), (3.9, 5.75, 2.3), sk, (12, 5), tint=o.get("skirtTint", False), hi=0.55)   # tapa o vão entre o cinto e a saia
+    if seated:
+        g += [sa, cos]
     g += o.get("chest", [])
     R.part("torso", o.get("parent", root), hip, g)
     R.part("head", "torso", (0, 0, 18), o["head"])
     for s, n in ((1, "L"), (-1, "R")):
-        up, lo = arm(o["sleeve"], o.get("cuff", o["sleeve"]), o.get("glove", "skin"))
+        up, lo = arm(o["sleeve"], o.get("cuff", o["sleeve"]), o.get("glove", "skin"), s)
         R.part("arm" + n, "torso", (0, s * 7.4, 14.8), up + o.get("shoulder", []))
         R.part("fore" + n, "arm" + n, (0, 0, -8.5), lo)
     if not seated:
@@ -103,286 +163,124 @@ def body(R, o, seated=False):
             up, lo = leg(o["legs"], o.get("shins", o["legs"]), o.get("boot", "boot"))
             R.part("leg" + n, "root", (0, s * 2.9, 25), up)
             R.part("shin" + n, "leg" + n, (0, 0, -12.6), lo)
+        R.part("skirt", root, hip, [dict(sa, h=1)] + o.get("waist", []))
+        R.part("aba", root, hip, [dict(sa, h=-1), cos])
 
 
 HAND = (0, 0, -9)
 
 
 def straw_hat():
-    """chapéu de palha assentado: aba que cai um pouco, copa redonda e fita"""
-    return [cyl((0, 0, 6.75), (0, 0, 1.25), 8.7, 4.55, "straw", "straw", 18), cyl((0, 0, 6.6), (0, 0, 0.2), 8.75, 8.75, "straw", "straw", 18),
-            cyl((0, 0, 7.9), (0, 0, 2.5), 4.5, 4.05, "straw", None, 16), ball((0, 0, 10.4), (4.05, 4.05, 1.5), "straw", (16, 5), lo=0, hi=0.5),
-            cyl((0, 0, 7.8), (0, 0, 1.3), 4.62, 4.42, "leather", None, 16)]
+    return [M("ch_palha")]
+
+
+def GOLA(tile, tint, rings, n=18, f=6, sd=0):
+    """pano que assenta nos ombros: [(altura, folga, prega)], sempre por fora da roupa de baixo"""
+    r = []
+    for z, o, a in rings:
+        x, rx, ry = contorno(z)
+        r.append((z, x, 0, rx + o, ry + o, a))
+    return loft(r, tile, n, tint, f=f, sd=sd, p=2.2)
+
+
+def SCARF():
+    """lenço no pescoço na cor do reino, em dobras, com a ponta no peito"""
+    return [GOLA("cloth", True, [(14.9, 0.45, 0.05), (15.9, 0.75, 0.18), (17.1, 0.95, 0.26), (18.2, 0.8, 0.22), (19.0, 0.25, 0.05)]),
+            *ponta([(15.4, 0, 2.9), (13.4, 0, 1.9), (10.9, 0, 0.35)], 0.3)]
+
+
+def ponta(L, o):
+    """tira de pano caída no peito, acompanhando a curva da roupa. L: (altura, centro, meia largura)"""
+    P = []
+    for (za, ya, wa), (zb, yb, wb) in zip(L, L[1:]):
+        for s in (-1, 1):
+            a = [(frente(y, z, o), y, z) for y, z in ((ya + min(0, s) * wa, za), (ya + max(0, s) * wa, za), (yb + max(0, s) * wb, zb), (yb + min(0, s) * wb, zb))]
+            P.append(quad(*a, "cloth", True, (1, s * 0.25, 0.2)))
+    return P
+
+
+POUCH = [M("ac_bolsa")]
 
 
 def peasant():
     R = Rig("peasant")
-    body(R, {"torso": "wool", "sleeve": "wool_l", "cuff": "wool_l", "legs": "trouser", "shins": "canvas", "skirtL": 8,
-             "head": head(False, "under") + straw_hat(),
-             # lenço amarrado no pescoço com a cor do reino, bolsa no cinto
-             "chest": [ecyl((0, 0, 16.5), (0, 0, 2.2), 5.0, 2.75, (1.27, 0.95), "cloth", None, 14, True),
-                       quad((4.35, -3, 17.1), (4.35, 3, 17.1), (5.05, 0.3, 12.2), (5.05, -0.3, 12.2), "cloth", True, (1, 0, 0.35)),
-                       ball((1.4, 5.9, -1.6), (1.7, 1.1, 1.9), "leather", (8, 5)), ball((1.4, 6.1, -0.9), (1.8, 1.2, 1), "leather", (8, 4), lo=0, hi=0.6)]})
+    body(R, {"torso": "wool", "sleeve": "wool_l", "cuff": "wool_l", "legs": "trouser", "shins": "trouser", "boot": "shoe", "skirtL": 8,
+             "head": head(False, "hair") + straw_hat(), "chest": SCARF() + POUCH})
     h = HAND
-    R.part("axe", "foreR", h, AXE())
-    R.part("pick", "foreR", h, [cyl((-4, 0, 0), (21, 0, 0), 0.8, None, "pole", None, 6), cyl((16, 0, 0), (-3.4, 0, -9.5), 1.2, 0.2, "iron", None, 6),
-                                cyl((16, 0, 0), (-3.4, 0, 8.5), 1.2, 0.4, "iron", None, 6), box(14.8, -1.2, -1.4, 17.2, 1.2, 1.4, "iron")])
-    R.part("hammer", "foreR", h, [cyl((-3.4, 0, 0), (15.6, 0, 0), 0.85, 0.7, "pole", None, 8), cyl((10.6, 0, -3.5), (0, 0, 2.2), 1.75, None, "iron", "steel", 10), cyl((10.6, 0, -1.4), (0, 0, 2.8), 1.35, None, "iron", None, 8),
-                                  cyl((10.6, 0, 1.3), (0, 0, 2.2), 1.75, None, "iron", "steel", 10), cyl((-3.6, 0, 0), (3.4, 0, 0), 0.98, None, "leather", None, 8)])
-    R.part("sickle", "foreR", h, [cyl((-3, 0, 0), (9, 0, 0.1), 0.95, 0.8, "pole", None, 8), ball((-3, 0, 0), 1.1, "pole", (8, 5))] + SICKLE())
+    R.part("axe", "foreR", h, [M("ar_machado")])
+    R.part("pick", "foreR", h, [M("ar_picareta")])
+    R.part("hammer", "foreR", h, [M("ar_martelo")])
+    R.part("sickle", "foreR", h, [M("ar_foice")])
     # cesto no chão, na frente de quem colhe frutas
-    R.part("basket", "root", (10.5, 0, 0), [cyl((0, 0, 0), (0, 0, 7), 4.6, 5.8, "wicker", "leafbed", 16), cyl((0, 0, 6.3), (0, 0, 1.2), 6.15, 6.2, "rope", "leafbed", 16)] +
-           [ball((math.cos(k * 1.05) * 3.1 * (k > 0), math.sin(k * 1.05) * 3.1 * (k > 0), 7.4), 1.7, "fruit", (9, 6)) for k in range(7)])
-    # lenha no ombro direito, no sentido de quem anda: quatro toras amarradas com corda, a mão por cima
-    R.part("bwood", "torso", (1.5, -7.6, 18.2), LENHA())
-    # feixe de trigo no ombro: hastes amarradas no meio, espigas para trás
-    R.part("bwheat", "torso", (2.5, -5.5, 19.5), FEIXE())
-    R.part("bstone", "torso", (8.2, 0, 6), [ball((0, 0, 0), (5, 6, 4.6), "rock", (8, 5), 3, 0.16, True)])
-    R.part("biron", "torso", (8, 0, 5), [cyl((0, 0, -4), (0, 0, 6), 5, 5.8, "wicker", "ore", 14), cyl((0, 0, 1.2), (0, 0, 1.1), 6.15, 6.2, "rope", "ore", 14), ball((1, 1, 3), 2.8, "rust", (6, 4), 5, 0.2, True), ball((-1.5, -2, 2.8), 2.6, "rust", (6, 4), 8, 0.2, True)])
-    R.part("bfood", "torso", (8, 0, 5), [cyl((0, 0, -4), (0, 0, 6), 5, 5.8, "wicker", "leafbed", 14), cyl((0, 0, 1.2), (0, 0, 1.1), 6.15, 6.2, "rope", "leafbed", 14)] +
-           [ball((math.cos(k * 1.25) * 3 * (k > 0), math.sin(k * 1.25) * 3 * (k > 0), 2.8), 1.9, "fruit", (10, 6)) for k in range(6)])
+    R.part("basket", "root", (10.5, 0, 0), [M("ca_cesto_fruta")])
+    # lenha no ombro direito, no sentido de quem anda, a mão por cima; feixe de trigo no ombro, espigas para trás
+    R.part("bwood", "torso", (1.5, -10.6, 16.4), [M("ca_lenha")])
+    R.part("bwheat", "torso", (2.5, -10.2, 21.6), [M("ca_trigo")])
+    R.part("bstone", "torso", (8.2, 0, 6), [M("ca_pedra")])
+    R.part("biron", "torso", (8, 0, 5), [M("ca_ferro")])
+    R.part("bfood", "torso", (8, 0, 5), [M("ca_comida")])
     return R
 
 
-def LENHA():
-    P = []
-    for k, (y, z, r, x0, x1) in enumerate(((-1.9, 1.7, 2.1, -15, 14), (2.0, 1.9, 2.0, -13.5, 15), (0.1, 5.1, 2.2, -14, 13.5), (-3.4, 4.9, 1.6, -11, 12))):
-        P.append(cyl((x0, y, z), (x1 - x0, 0.6 * (1 if k % 2 else -1), 0.5 * (1 if k < 2 else -1)), r, r * 0.92, "bark", "logend", 9))
-        # um toco de galho em cada tora, para não parecer cano
-        P.append(cyl((x0 + 7 + k * 4, y, z), (1.6, 1.2 * (1 if y > 0 else -1), 2.4), 0.6, 0.35, "bark", "logend", 5))
-    for x in (-8, 8):
-        for (a, b) in (((-4.4, 0.2), (3.9, 0.0)), ((3.9, 0.0), (4.1, 3.4)), ((4.1, 3.4), (0.3, 7.5)), ((0.3, 7.5), (-4.9, 6.2)), ((-4.9, 6.2), (-4.4, 0.2))):
-            P.append(beam((x, a[0], a[1]), (x, b[0], b[1]), 0.7, 0.7, "rope"))
-    return P
-
-
-def FEIXE():
-    """trigo colhido: um maço apertado pela corda que abre nas duas pontas"""
-    r = random.Random(17)
-    P = [cyl((-3, 0, 0), (6, 0, 0), 2.5, 2.5, "straw", "straw", 9), cyl((-1, 0, 0), (2, 0, 0), 2.8, 2.8, "rope", "rope", 9),
-         cyl((3, 0, 0), (8, 0, 0), 2.5, 4.2, "straw", "hay", 9), cyl((-3, 0, 0), (-9, 0, 0), 2.5, 4.6, "straw", "hay", 9)]
-    for k in range(13):
-        a, q = k * 2.4, 1.2 + 3.2 * math.sqrt(r.random())
-        y, z = math.cos(a) * q, math.sin(a) * q
-        P.append(cyl((-11, y * 0.9, z * 0.9), (-4.6 - r.random() * 2, y * 0.35, z * 0.35 - 0.6), 0.85, 0.35, "straw", None, 5))
-    return P
-
-
-def AXE():
-    """machado de lenhador: olho de ferro no cabo e lâmina que abre em meia-lua com fio de aço"""
-    P = [cyl((-4, 0, 0), (12, 0, 0.5), 0.95, 0.8, "pole", None, 8), cyl((8, 0, 0.5), (11.4, 0, -0.4), 0.8, 0.75, "pole", None, 8), ball((-4, 0, 0), 1.15, "pole", (8, 5)),
-         hexa([(17.8, 0.95, 2.3), (17.8, -0.95, 2.3), (14.8, -0.95, 2.3), (14.8, 0.95, 2.3)], [(17.8, 0.85, -1.6), (17.8, -0.85, -1.6), (14.8, -0.85, -1.6), (14.8, 0.85, -1.6)], "iron")]
-    n = 5
-
-    def at(k, q):                 # q: 0 no olho, 1 no fio
-        t = k / n
-        a = (14.9 + 2.8 * t, -1.5)
-        b = (11.9 + 8.8 * t, -5.4 - math.sin(t * PI) * 2.3)
-        w = q ** 1.3
-        return a[0] + (b[0] - a[0]) * w, a[1] + (b[1] - a[1]) * q
-    for (q0, q1, y0, y1, tile) in ((0, 0.45, 0.8, 0.5, "iron"), (0.45, 0.8, 0.5, 0.34, "iron"), (0.8, 1, 0.34, 0.05, "steel")):
-        for k in range(n):
-            (ax, az), (bx, bz), (cx, cz), (dx, dz) = at(k, q0), at(k + 1, q0), at(k, q1), at(k + 1, q1)
-            P.append(hexa([(bx, y0, bz), (bx, -y0, bz), (ax, -y0, az), (ax, y0, az)], [(dx, y1, dz), (dx, -y1, dz), (cx, -y1, cz), (cx, y1, cz)], tile))
-    return P
-
-
-def SICKLE():
-    """foice: lâmina em meia-lua que afina até a ponta, fio por dentro"""
-    P, n = [cyl((5.6, 0, 0.2), (1.6, 0, 0), 0.95, None, "iron", None, 8)], 9
-
-    def at(k):
-        t = k / n
-        a = -PI / 2 + t * 3.5 - 0.1
-        r0, r1 = 6.6, 6.6 - 1.75 * (1 - t) ** 0.7 - 0.04
-        c = (7.4, 6.2)
-        return (c[0] + math.cos(a) * r0, c[1] + math.sin(a) * r0), (c[0] + math.cos(a) * r1, c[1] + math.sin(a) * r1)
-    for k in range(n):
-        (a, b), (c, d) = at(k), at(k + 1)
-        P.append(hexa([(d[0], 0.06, d[1]), (d[0], -0.06, d[1]), (b[0], -0.06, b[1]), (b[0], 0.06, b[1])], [(c[0], 0.36, c[1]), (c[0], -0.36, c[1]), (a[0], -0.36, a[1]), (a[0], 0.36, a[1])], "steel"))
-    return P
-
-
 def SURCOAT():
-    """túnica sem mangas na cor do reino, aberta dos lados e fechada nos ombros"""
-    e = (1.31, 0.93)
-    return [ecyl((0, 0, 1.2), (0, 0, 13.6), 4.75, 5.55, e, "cloth", None, 16, True), ecyl((0, 0, 14.8), (0, 0, 2.1), 5.55, 4.75, e, "cloth", None, 16, True),
-            ecyl((0, 0, 16.9), (0, 0, 1.5), 4.75, 2.6, e, "cloth", None, 16, True)]
+    """túnica sem mangas na cor do reino, por cima da malha"""
+    return [TRONCO("cloth", True, 0.38, 1.3, 17.3, 20, 6, 0.18)]
 
 
-def PEITO(z=9.2, s=5.2):
-    """a insígnia do reino bordada no peito"""
-    m = s / 2
-    x = lambda v: 4.62 + v * 0.0504 + 0.3
-    return [quad((x(z + m), -m, z + m), (x(z + m), m, z + m), (x(z - m), m, z - m), (x(z - m), -m, z - m), "em1", True)]
+def PEITO(z=9.2, s=5.2, o=0.62):
+    """a insígnia do reino bordada no peito, acompanhando a curva"""
+    P, m, n = [], s / 2, 4
+    for k in range(n):
+        a, b = -m + s * k / n, -m + s * (k + 1) / n
+        P.append(quad((frente(a, z + m, o), a, z + m), (frente(b, z + m, o), b, z + m), (frente(b, z - m, o), b, z - m), (frente(a, z - m, o), a, z - m), "em1", True, (1, (a + b) / 14, 0.1), None, (k / n, 0, (k + 1) / n, 1)))
+    return P
 
 
 def spearman():
     R = Rig("spearman")
-    # chapéu de ferro: copa, aba inclinada acima dos olhos, nervuras e jugular
-    helm = [ball((0, 0, 6.3), (4.6, 4.5, 4.7), "steel", (16, 5), lo=0, hi=0.5), cyl((0, 0, 5.95), (0, 0, 1.15), 7.3, 4.65, "iron", None, 18),
-            beam((4.55, 0, 6.9), (0, 0, 11.05), 0.8, 0.5, "iron"), beam((-4.55, 0, 6.9), (0, 0, 11.05), 0.8, 0.5, "iron"), ball((0, 0, 11), 0.6, "iron", (7, 4))]
-    for q in (1, -1):
-        helm.append(beam((0.6, q * 4.05, 6.6), (1.5, q * 2.9, 0.4), 0.7, 0.25, "leather"))
     body(R, {"torso": "canvas", "sleeve": "canvas", "cuff": "leather", "glove": "leather", "legs": "trouser", "shins": "trouser", "skirt": "cloth", "skirtTint": True,
-             "head": head(True, "under") + helm,
-             "chest": SURCOAT() + [cyl((0, 0, 17.4), (0, 0, 1.9), 2.75, 2.5, "canvas", None, 14),
-                       quad((5.3, -3.2, 14), (5.3, 3.2, 14), (4.74, 3, 3), (4.74, -3, 3), "tabard", True)] + PEITO()})
-    R.part("spear", "foreR", HAND, [cyl((-19, 0, 0), (58, 0, 0), 0.85, 0.75, "pole", None, 6), cyl((37, 0, 0), (3, 0, 0), 1.2, 1, "iron", None, 6),
-                                    hexa([(51, 0, 0.1), (51, 0, 0.1), (43, -2.1, 0.5), (43, 2.1, 0.5)], [(51, 0, -0.1), (51, 0, -0.1), (43, -2.1, -0.5), (43, 2.1, -0.5)], "steel"),
-                                    hexa([(43, 2.1, 0.5), (43, -2.1, 0.5), (39.5, -0.6, 0.6), (39.5, 0.6, 0.6)], [(43, 2.1, -0.5), (43, -2.1, -0.5), (39.5, -0.6, -0.6), (39.5, 0.6, -0.6)], "steel"),
-                                    cyl((-22, 0, 0), (3.4, 0, 0), 0.4, 1, "iron", None, 6)])
-    # escudo redondo de tábuas com umbo de ferro
+             "head": head(True, "under") + [M("el_chapeu")],
+             "cover": True, "chest": SURCOAT() + [GOLA("canvas", False, [(16.2, 0.55, 0.05), (17.4, 0.7, 0.14), (19.2, 0.4, 0.05)], 14)] + PEITO()})
+    R.part("spear", "foreR", HAND, [M("ar_lanca")])
     R.part("shield", "foreL", (0, 2.6, -5), ROUND())
     return R
 
 
 def ROUND(emblem=True):
-    """escudo redondo de tábuas: gomos pintados com a cor do reino e osso, aro de ferro cravejado e, no
-    meio, a insígnia numa roda lisa. A face é bojuda: cada volta fica mais para a frente"""
-    r, n = 9.8, 24
-    P = [cyl((0, -0.4, 0), (0, 1.3, 0), r - 0.2, None, "planks_d", "planks_d", n)]
-
-    def at(k, q, y):
-        t = k / n * 2 * PI
-        return (math.cos(t) * q, y, math.sin(t) * q)
-    for k in range(n):
-        a, b = k, k + 1
-        claro = (k // 3) % 2 == 1
-        P.append(quad(at(a, r - 0.9, 1.0), at(b, r - 0.9, 1.0), at(b, 5.9, 2.1), at(a, 5.9, 2.1), "canvas" if claro else "cloth", not claro))
-        # aro: face, quina e lado
-        P.append(hexa([at(a, r - 1.2, 1.5), at(a, r, 1.2), at(b, r, 1.2), at(b, r - 1.2, 1.5)], [at(a, r - 1.2, -0.6), at(a, r, -0.6), at(b, r, -0.6), at(b, r - 1.2, -0.6)], "iron"))
-        # friso que fecha a roda do meio
-        P.append(hexa([at(a, 5.6, 2.45), at(a, 6.2, 2.25), at(b, 6.2, 2.25), at(b, 5.6, 2.45)], [at(a, 5.6, 1.8), at(a, 6.2, 1.8), at(b, 6.2, 1.8), at(b, 5.6, 1.8)], "gold"))
-    P.append(cyl((0, 1.9, 0), (0, 0.35, 0), 5.7, 5.6, "cloth", "cloth", n, True))
-    for k in range(8):
-        t = k / 8 * 2 * PI + PI / 8
-        P.append(ball((math.cos(t) * (r - 0.6), 1.45, math.sin(t) * (r - 0.6)), (0.5, 0.42, 0.5), "steel", (6, 4)))
+    """escudo redondo esculpido, com a insígnia na roda do meio"""
+    P, m = [M("es_redondo")], 4.1
     if emblem:
-        m = 4.1
-        P.append(quad((m, 2.45, m), (-m, 2.45, m), (-m, 2.45, -m), (m, 2.45, -m), "em1", True, (0.2, 0.9, 0.4)))
-    P.append(beam((-3, -0.9, 0), (3, -0.9, 0), 1.4, 1, "leather"))
+        P.append(quad((m, 2.62, m), (-m, 2.62, m), (-m, 2.62, -m), (m, 2.62, -m), "em1", True, (0.2, 0.9, 0.4)))
     return P
 
 
 def HEATER(w=14, h=18.6):
-    """escudo de cavaleiro: face de couro pintado que abraça o corpo, aro de aço grosso com cravos de latão
-    e a insígnia do reino em relevo. O bojo é de verdade: seis gomos em arco"""
-    P, n = [], 6
-    top, bot = h * 0.42, -h * 0.58
-    bow = 2.5                                    # quanto o meio fica à frente das bordas
-
-    def front(x):
-        return 1.5 + bow * (1 - (x / (w / 2)) ** 2)
-
-    for k in range(n):
-        xa, xb = w / 2 - k * w / n, w / 2 - (k + 1) * w / n
-        ya, yb = front(xa), front(xb)
-        nn = ((xa + xb) / w * 0.75, 1, 0.35)
-        P.append(quad((xa, ya, top), (xb, yb, top), (xb, yb, bot), (xa, ya, bot), "shield", True, nn, None, (k / n, 0, (k + 1) / n, 1)))
-        P.append(quad((xb, yb - 0.9, top), (xa, ya - 0.9, top), (xa, ya - 0.9, bot), (xb, yb - 0.9, bot), "shield_back", False, None, None, (1 - (k + 1) / n, 0, 1 - k / n, 1)))
-    # a insígnia acompanha o bojo
+    """escudo de cavaleiro esculpido; a insígnia acompanha o bojo"""
+    P = [M("es_infante" if h < 19 else "es_cavaleiro")]
+    front = lambda x: 1.5 + 2.5 * (1 - (x / (w / 2)) ** 2)
     e, ez, m = w * 0.64, h * 0.07, 4
     for k in range(m):
         xa, xb = e / 2 - k * e / m, e / 2 - (k + 1) * e / m
-        P.append(quad((xa, front(xa) + 0.32, ez + e / 2), (xb, front(xb) + 0.32, ez + e / 2), (xb, front(xb) + 0.32, ez - e / 2), (xa, front(xa) + 0.32, ez - e / 2), "em1", True, ((xa + xb) / w * 0.6, 1, 0.4), None, (k / m, 0, (k + 1) / m, 1)))
-    # aro de aço que segue o recorte, com a face virada para fora
-    L = [(w / 2 * max(0, math.cos(t / 7 * PI / 2)) ** 0.78, top - h * 0.4 - h * 0.6 * math.sin(t / 7 * PI / 2)) for t in range(8)]
-    C = [(w / 2, top)] + L
-    C = C + [(-x, z) for x, z in reversed(C[:-1])]
-    cz = -h * 0.04
-    for k in range(len(C)):
-        (xa, za), (xb, zb) = C[k], C[(k + 1) % len(C)]
-        seg = [(xa, za, xb, zb)]
-        if abs(za - zb) < 0.01 and abs(xa - xb) > w * 0.6:
-            # a borda de cima também é curva
-            seg = [(xa + (xb - xa) * q / 5, za, xa + (xb - xa) * (q + 1) / 5, zb) for q in range(5)]
-        for (x0, z0, x1, z1) in seg:
-            def I(x, z, f):
-                return (x * f, (z - cz) * f + cz)
-            o0, o1, i0, i1 = I(x0, z0, 1.035), I(x1, z1, 1.035), I(x0, z0, 0.9), I(x1, z1, 0.9)
-            y0, y1 = front(x0), front(x1)
-            P.append(hexa([(o0[0], y0 + 0.3, o0[1]), (o1[0], y1 + 0.3, o1[1]), (i1[0], y1 + 0.75, i1[1]), (i0[0], y0 + 0.75, i0[1])],
-                          [(o0[0], y0 - 1.1, o0[1]), (o1[0], y1 - 1.1, o1[1]), (i1[0], y1 - 0.9, i1[1]), (i0[0], y0 - 0.9, i0[1])], "steel"))
-    for x, z in ((w * 0.44, top - 0.6), (-w * 0.44, top - 0.6), (0, top - 0.5), (w * 0.455, top - h * 0.36), (-w * 0.455, top - h * 0.36), (w * 0.33, top - h * 0.74), (-w * 0.33, top - h * 0.74), (0, bot + 1.3)):
-        P.append(ball((x, front(x) + 0.75, z), (0.55, 0.45, 0.55), "gold", (6, 4)))
-    P.append(beam((-3, 0.1, 0), (3, 0.1, 0), 1.4, 1, "leather"))
-    return P
-
-
-def SWORD(L=24):
-    """espada de uma mão: lâmina afilada com sulco, guarda, punho de couro e pomo. Os fios olham para
-    cima e para baixo (z), na linha dos nós dos dedos: é assim que ela corta no golpe"""
-    w = 1.3
-    P = [cyl((-4, 0, 0), (5.4, 0, 0), 0.8, None, "leather", None, 8), ball((-5, 0, 0), (1.15, 1.35, 1.35), "steel", (10, 6)), ball((1.8, 0, 4), 0.75, "iron", (7, 5)), ball((1.8, 0, -4), 0.75, "iron", (7, 5)),
-         beam((1.8, 0, -4), (1.8, 0, 4), 1.2, 1.2, "iron")]
-
-    def blade(x0, w0, t0, x1, w1, t1, tile):
-        # losango: fio fino em cima e embaixo, nervura no meio
-        for s in (1, -1):
-            for e in (1, -1):
-                P.append(quad((x1, 0, e * w1), (x0, 0, e * w0), (x0, s * t0, 0), (x1, s * t1, 0), tile, False, (0, s, e * 0.35)))
-    blade(2, w, 0.5, L - 2, w * 0.74, 0.34, "steel")
-    blade(L - 2, w * 0.74, 0.34, L + 1.8, 0.04, 0.04, "steel")
-    P.append(box(2, -0.56, -0.26, L * 0.66, 0.56, 0.26, "iron"))
+        P.append(quad((xa, front(xa) + 0.2, ez + e / 2), (xb, front(xb) + 0.2, ez + e / 2), (xb, front(xb) + 0.2, ez - e / 2), (xa, front(xa) + 0.2, ez - e / 2), "em1", True, ((xa + xb) / w * 0.6, 1, 0.4), None, (k / m, 0, (k + 1) / m, 1)))
     return P
 
 
 def swordsman():
     R = Rig("swordsman")
-    # elmo com protetor de nariz sobre uma touca de malha que cobre nuca, orelhas e garganta
-    helm = [ball((0, 0, 5.95), (4.65, 4.55, 5.2), "steel", (16, 6), lo=0, hi=0.5), cyl((0, 0, 5.9), (0, 0, 1.0), 4.75, 4.7, "iron", None, 16),
-            hexa([(4.95, 0.5, 6.9), (4.95, -0.5, 6.9), (4.45, -0.5, 6.9), (4.45, 0.5, 6.9)], [(5.0, 0.62, 3.5), (5.0, -0.62, 3.5), (4.55, -0.62, 3.5), (4.55, 0.62, 3.5)], "iron"),
-            ball((-1.15, 0, 4.2), (4.2, 4.45, 5.3), "mail", (16, 8), lo=0.28, hi=0.9), cyl((-0.3, 0, -2.1), (0.1, 0, 3.4), 4.35, 3.5, "mail", None, 16)]
-    body(R, {"torso": "mail", "sleeve": "mail", "cuff": "mail", "glove": "leather", "legs": "mail", "shins": "mail", "skirt": "cloth", "skirtTint": True, "skirtL": 10,
-             "head": head(False, None, False) + helm, "shoulder": [ball((0, 0, 0.7), (3.1, 3.0, 2.7), "steel", (12, 5), lo=0, hi=0.55), cyl((0, 0, 0.1), (0, 0, 0.7), 3.12, 3.1, "iron", None, 12)],
-             "chest": SURCOAT() + [quad((5.28, -3.3, 14.2), (5.28, 3.3, 14.2), (4.72, 3, 2.6), (4.72, -3, 2.6), "tabard", True)] + PEITO()})
-    R.part("sword", "foreR", HAND, SWORD(25))
+    body(R, {"torso": "mail", "sleeve": "mail", "cuff": "mail", "glove": "leather", "legs": "mail", "shins": "mail", "boot": "steel", "skirt": "cloth", "skirtTint": True, "skirtL": 10,
+             "head": head(False, None, False) + [M("el_nasal")], "shoulder": [M("ac_ombreira")], "cover": True, "chest": SURCOAT() + PEITO()})
+    R.part("sword", "foreR", HAND, [M("ar_espada")])
     R.part("shield", "foreL", (0, 2.4, -4), HEATER())
     return R
-
-
-def CAPE(L=33):
-    """capa que abraça os ombros e cai em pregas: curva no alto, aberta e ondulada embaixo"""
-    P = []
-    nu, nv = 8, 6
-
-    def pt(a, b):
-        t, v = a / nu * 2 - 1, b / nv
-        w = 6.9 + 3.0 * v
-        fold = math.cos(a * PI) * 0.7 * v
-        return (3.6 * t * t * (1 - v * 0.55) - 1.0 - 2.6 * v ** 1.2 + fold, t * w, -v * L - (1 - t * t) * 0.8 * v)
-    for b in range(nv):
-        for a in range(nu):
-            P.append(quad(pt(a, b), pt(a + 1, b), pt(a + 1, b + 1), pt(a, b + 1), "cloth", True, (-1, 0.35 * (1 if a % 2 else -1), 0.45)))
-    for a in range(nu):
-        P.append(quad(pt(a, nv - 0.35), pt(a + 1, nv - 0.35), pt(a + 1, nv), pt(a, nv), "gold", False, (-1, 0, 0.3)))
-    for q in P[-nu:]:
-        for n in range(0, 12, 3):
-            q["q"][n] -= 0.12
-    return P
 
 
 def king():
     """o comandante a pé: coroa, barba, gola de pele, túnica com a cor do reino e capa"""
     R = Rig("king")
-    crown = [cyl((0, 0, 6.5), (0, 0, 2.2), 4.5, 4.85, "gold", None, 16, open_=True), cyl((0, 0, 6.35), (0, 0, 0.55), 4.75, 4.8, "gold", None, 16), cyl((0, 0, 8.35), (0, 0, 0.45), 4.98, 5.02, "gold", None, 16)]
-    for k in range(8):
-        m = k * PI / 4
-        p = []
-        for ang, z, r in ((-0.2, 8.7, 4.9), (0.2, 8.7, 4.9), (0.05, 11.4, 5.45), (-0.05, 11.4, 5.45)):
-            p.append((r * math.cos(m + ang * 1.7), r * math.sin(m + ang * 1.7), z))
-        crown.append(quad(p[3], p[2], p[1], p[0], "gold", False, (math.cos(m), math.sin(m), 0.3)))
-        crown.append(ball((5.45 * math.cos(m), 5.45 * math.sin(m), 11.6), 0.42, "gold", (6, 4)))
-        crown.append(ball((4.85 * math.cos(m), 4.85 * math.sin(m), 7.5), 0.5 if k % 2 else 0.72, "cloth_b" if False else "fruit", (6, 4)))
     body(R, {"torso": "mail", "sleeve": "mail", "cuff": "leather", "glove": "leather", "legs": "trouser", "shins": "leather", "skirt": "cloth", "skirtTint": True, "skirtL": 13,
-             "head": head(True) + crown, "shoulder": [ball((0, 0, 0.7), (3.2, 3.1, 2.8), "steel", (12, 5), lo=0, hi=0.55), cyl((0, 0, 0.1), (0, 0, 0.7), 3.24, 3.2, "gold", None, 12)],
-             "chest": SURCOAT() + [quad((5.28, -3.3, 14.2), (5.28, 3.3, 14.2), (4.72, 3, 2.6), (4.72, -3, 2.6), "tabard", True), *PEITO(8.2),
-                                   # gola de pele em dois rolos, corrente com medalha
-                                   ecyl((0, 0, 13.9), (0, 0, 2.4), 6.3, 6.6, (1.2, 1.02), "fur", None, 18), ecyl((0, 0, 16.3), (0, 0, 2.6), 6.6, 3.2, (1.2, 1.02), "fur", None, 18),
-                                   ball((6.35, 0, 12.6), (0.35, 1.1, 1.1), "gold", (10, 6))]})
-    R.part("cape", "torso", (-4.6, 0, 15), CAPE(32))
-    R.part("sword", "foreR", HAND, SWORD(25))
+             "head": head("rei") + [M("el_coroa", 0, 0, 0.6)], "shoulder": [M("ac_ombreira_ouro")], "cover": True, "chest": SURCOAT() + PEITO(7.0) + [M("ac_gola")]})
+    R.part("cape", "torso", (-4.6, 0, 15), [M("ac_capa")])
+    R.part("sword", "foreR", HAND, [M("ar_espada_rei")])
     return R
 
 
@@ -396,36 +294,23 @@ def BOW_AT(z, full=False):
     return (x, 0, z + BOW_Z) if full else (x, z)
 
 
+def CAPELET(tile="cloth", tint=True):
+    """gola do capuz: cobre os ombros em pregas"""
+    return [loft([(11.8, 0.1, 0, 5.9, 9.6, 0.4), (13.8, 0.1, 0, 5.4, 9.0, 0.28), (15.8, 0, 0, 4.8, 7.2, 0.16), (17.4, -0.2, 0, 3.6, 4.6, 0.08), (18.6, -0.3, 0, 2.6, 3.0)], tile, 20, tint, f=7)]
+
+
 def archer():
     R = Rig("archer")
-    # capuz: abraça o crânio, deixa o rosto todo livre, tem borda dobrada e a ponta caída atrás
-    hood = [ball((-1.5, 0, 4.75), (4.6, 4.7, 5.65), "cloth", (16, 9), lo=0, hi=0.82, tint=True), cyl((-4.6, 0, 8.6), (-4.4, 0, -4.6), 2.5, 0.35, "cloth", None, 9, True),
-            cyl((-0.9, 0, -2.2), (-0.3, 0, 3.2), 4.6, 3.6, "cloth", None, 16, True)]
-    for q in range(10):
-        a, b = (q / 10 * 1.5 - 0.25) * PI, ((q + 1) / 10 * 1.5 - 0.25) * PI
-        hood.append(beam((1.35 + 0.5 * max(0, math.sin(a)), 4.15 * math.cos(a), 4.8 + 5.0 * math.sin(a)), (1.35 + 0.5 * max(0, math.sin(b)), 4.15 * math.cos(b), 4.8 + 5.0 * math.sin(b)), 1.0, 0.8, "cloth", tint=True))
     body(R, {"torso": "leather", "sleeve": "wool_g", "cuff": "leather", "glove": "leather", "legs": "trouser", "shins": "leather", "skirt": "wool_g", "skirtL": 8,
-             "head": head(False, None, False) + hood,
-             "chest": [ecyl((0, 0, 12.2), (0, 0, 4), 7.1, 6.2, (1.5, 0.95), "cloth", None, 18, True), ecyl((0, 0, 16.2), (0, 0, 1.6), 6.2, 4, (1.5, 0.95), "cloth", None, 18, True), ecyl((0, 0, 17.8), (0, 0, 1), 4, 2.6, (1.4, 0.95), "cloth", None, 18, True), beam((4.6, 4, 15.4), (4.4, -4, 3), 1.6, 0.8, "leather"),
-                       # aljava nas costas com penas aparecendo
-                       cyl((-6, 2, 2), (-1.4, -4, 14), 2, 2.5, "leather", "dark", 9)] +
-                      [cyl((-7.3 + (k % 2) * 1.1, -2.2 + k * 0.5, 14), (-0.4, -1.4, 6), 0.35, None, "pole", None, 4) for k in range(5)] +
-                      [quad((-8.6 + (k % 2) * 1.1, -3.8 + k * 0.5, 21), (-6.6 + (k % 2) * 1.1, -3.8 + k * 0.5, 21), (-6.5 + (k % 2) * 1.1, -3 + k * 0.5, 17.5), (-8.5 + (k % 2) * 1.1, -3 + k * 0.5, 17.5), "cloth", k % 2 == 0) for k in range(5)]})
+             "head": head(False, "under", False) + [M("ch_capuz")], "chest": CAPELET() + [M("ac_aljava")]})
     # arco longo no plano XZ, barriga para a frente (+x). O punho fica parado; as lâminas vergam para trás
     # e cada metade da corda vai da ponta da lâmina até a mão, sempre do mesmo comprimento
-    n, g = 7, []
-    L = [BOW_AT(BOW_H * (0.18 + 0.82 * k / n)) for k in range(n + 1)]
-    for k in range(2):
-        g.append(beam(BOW_AT(BOW_P * (k - 1), True), BOW_AT(BOW_P * k, True), 1.4, 2.1, "timber"))
-    g.append(cyl((0, 0, -2.4), (0, 0, 4.2), 1.32, None, "leather", None, 8))
-    R.part("bow", "foreL", HAND, g)
-    for s, nm in ((1, "U"), (-1, "D")):
-        x0, z0 = L[0]
-        limb = [beam((L[k][0] - x0, 0, s * (L[k][1] - z0)), (L[k + 1][0] - x0, 0, s * (L[k + 1][1] - z0)), 1.35 - k * 0.07, 1.95 - k * 0.14, "timber") for k in range(n)]
-        tx, tz = L[n][0] - x0, L[n][1] - z0
-        limb.append(ball((tx, 0, s * tz), 0.6, "leather", (6, 4)))
-        R.part("limb" + nm, "bow", (x0, 0, BOW_Z + s * z0), limb)
-        R.part("str" + nm, "limb" + nm, (tx, 0, s * tz), [beam((0, 0, 0), (0, 0, -s * BOW_H), 0.3, 0.3, "rope")])
+    R.part("bow", "foreL", HAND, [M("ar_arco")])
+    x0, z0 = BOW_AT(BOW_H * 0.18)
+    x1, z1 = BOW_AT(BOW_H)
+    for s, nm, m in ((1, "U", "ar_lamina_c"), (-1, "D", "ar_lamina_b")):
+        R.part("limb" + nm, "bow", (x0, 0, BOW_Z + s * z0), [M(m)])
+        R.part("str" + nm, "limb" + nm, (x1 - x0, 0, s * (z1 - z0)), [beam((0, 0, 0), (0, 0, -s * BOW_H), 0.3, 0.3, "rope")])
     R.part("arrow", "foreR", HAND, moved(ARROW(), 11, 0, 0))
     return R
 
@@ -435,8 +320,8 @@ def knight():
     R.part("root", None, (0, 0, 0))
     # cavalo
     b = [ball((0, 0, 0), (19, 7.6, 8.6), "hide", (12, 8)), ball((12, 0, 2), (8.4, 6.0, 8.6), "hide", (10, 6)), ball((-12, 0, 1.6), (8, 6, 7.2), "hide", (10, 6)),
-         # caparazão na cor do reino, caindo dos dois lados
-         ecyl((0, 0, 4.4), (0, 0, -13), 10.6, 12.2, (0.86, 1.98), "cloth_trim", None, 18, True),
+         # caparazão na cor do reino: cai do lombo em pregas dos dois lados
+         loft([(4.6, 0, 0, 20.9, 9.0), (0, 0, 0, 21.9, 9.7, 0.15), (-6, 0, 0, 22.8, 10.3, 0.5), (-13, 0, 0, 23.6, 10.9, 0.95)], "cloth_trim", 30, True, f=11),
          ball((0, 0, 4.4), (21, 9.12, 8.4), "cloth", (18, 5), lo=0, hi=0.5, tint=True),
          # sela
          hexa([(5, 4.4, 13.7), (5, -4.4, 13.7), (-8, -4.4, 13.7), (-8, 4.4, 13.7)], [(6, 7.6, 8), (6, -7.6, 8), (-9, -7.6, 8), (-9, 7.6, 8)], "leather"),
@@ -448,85 +333,59 @@ def knight():
     R.part("hhead", "hneck", (9, 0, 17), [ball((1, 0, 0), (4.6, 3.6, 4.8), "hide", (9, 6)), cyl((1, 0, 0.4), (13.6, 0, -6), 3.7, 2.4, "hide", None, 9), ball((14.4, 0, -5.6), (2.8, 2.5, 2.7), "boot", (8, 5)),
                                           cyl((-1, 2, 3.6), (-0.6, 0.8, 4.6), 1.3, 0.2, "hide", None, 6), cyl((-1, -2, 3.6), (-0.6, -0.8, 4.6), 1.3, 0.2, "hide", None, 6),
                                           ball((4.4, 3, 1), 0.9, "boot", (6, 4)), ball((4.4, -3, 1), 0.9, "boot", (6, 4)),
-                                          hexa([(9, 2, 1.4), (9, -2, 1.4), (-1, -2.6, 5.4), (-1, 2.6, 5.4)], [(9, 2.4, 0), (9, -2.4, 0), (-1, -3, 3.4), (-1, 3, 3.4)], "steel"),
+                                          M("ve_testeira"),
                                           cyl((10, 0, -4.4), (0.6, 0, 0.3), 3.6, None, "leather", None, 9)])
     R.part("htail", "hbody", (-19, 0, 5), [cyl((0, 0, 0), (-5, 0, -7), 1.6, 2.6, "hair", None, 7), cyl((-5, 0, -7), (-2, 0, -13), 2.6, 0.5, "hair", None, 7)])
     for n, x, y in (("FL", 12, 4), ("FR", 12, -4), ("BL", -13, 3.8), ("BR", -13, -3.8)):
         back = n[0] == "B"
         R.part("h" + n, "root", (x, y, 30), [cyl((0, 0, 2), (0, 0, -17), 3.5 if back else 3.3, 2.1, "hide", None, 8)])
         R.part("k" + n, "h" + n, (0, 0, -14.6), [cyl((0, 0, 1), (0, 0, -12.4), 2, 1.6, "hide", None, 8), cyl((0, 0, -11), (0.6, 0, -4.4), 1.9, 2.8, "boot", None, 8)])
-    helm = [cyl((0, 0, -0.6), (0, 0, 9.4), 4.7, 4.9, "steel", None, 12), cyl((0, 0, 8.8), (0, 0, 1.6), 4.9, 3.6, "steel", None, 12),
-            quad((5.15, -3.5, 9), (5.15, 3.5, 9), (5, 3.5, 0.4), (5, -3.5, 0.4), "visor"),
-            cyl((0, 0, 10.2), (0, 0, 3), 0.9, None, "rust", None, 6), ball((-2, 0, 14.6), (5, 1.5, 3), "cloth", (9, 5), tint=True), ball((-6.4, 0, 12.6), (3, 1.3, 2.6), "cloth", (8, 5), tint=True)]
     body(R, {"torso": "steel", "sleeve": "mail", "cuff": "steel", "glove": "iron", "legs": "steel", "skirt": "cloth", "skirtTint": True, "skirtL": 7,
-             "hip": (-1, 0, 13.6), "parent": "hbody", "head": helm, "shoulder": [ball((0, 0, 0.8), (3.6, 3.6, 3.2), "steel", (8, 5))],
-             "chest": SURCOAT() + [quad((5.28, -3.3, 14.2), (5.28, 3.3, 14.2), (4.72, 3, 2.6), (4.72, -3, 2.6), "tabard", True)] + PEITO()}, True)
+             "hip": (-1, 0, 13.6), "parent": "hbody", "head": head(False, None, False) + [M("el_grande")], "shoulder": [M("ac_ombreira")],
+             "cover": True, "chest": SURCOAT() + PEITO()}, True)
     for s, n in ((1, "L"), (-1, "R")):
         up, lo = leg("steel", "steel", "iron")
         R.part("leg" + n, "hbody", (1, s * 7.2, 12), up)
         R.part("shin" + n, "leg" + n, (0, 0, -12.6), lo)
-    R.part("sword", "foreR", HAND, SWORD(30))
+    R.part("sword", "foreR", HAND, [M("ar_montante")])
     R.part("shield", "foreL", (0, 2.2, -4), HEATER(14.4, 20))
     return R
-
 
 # ------------------------------------------------------------------ máquinas
 
 def crew(R, name, x, y):
     """homem da guarnição: corpo inteiro numa peça, pernas e braços soltos para andar"""
-    g = [ecyl((0, 0, 0), (0, 0, 7), 4.5, 4.5, E, "canvas", None, 12), ecyl((0, 0, 7), (0, 0, 8), 4.5, 5.3, E, "canvas", None, 12), ecyl((0, 0, 15), (0, 0, 1.8), 5.3, 4.6, E, "canvas", None, 12), ecyl((0, 0, 16.8), (0, 0, 1.6), 4.6, 2.2, E, "canvas", None, 12),
-         ecyl((0, 0, 0.6), (0, 0, -8), 4.6, 6, E, "canvas", None, 12), ecyl((0, 0, -0.4), (0, 0, 1.9), 4.75, 4.7, E, "leather", None, 12),
-         ecyl((0, 0, 16.5), (0, 0, 2.2), 5.0, 2.75, (1.27, 0.95), "cloth", None, 12, True), quad((4.35, -3, 17.1), (4.35, 3, 17.1), (5.05, 0.3, 12.2), (5.05, -0.3, 12.2), "cloth", True, (1, 0, 0.35))]
-    cap = [ball((0, 0, 6.0), (4.55, 4.45, 4.6), "iron", (14, 5), lo=0, hi=0.5), cyl((0, 0, 5.9), (0, 0, 0.8), 4.65, 4.6, "steel", None, 14)]
-    g += [dict(d) for d in moved(head(True, "under") + cap, 0, 0, 18)]
-    R.part(name, "root", (x, y, 25), g)
+    g = [TRONCO("canvas", f=6, n=16), M("ac_cinto"), loft([(1.0, 0, 0, 3.95, 5.85), (-3.5, 0.05, 0, 4.6, 6.8, 0.2), (-8, 0.1, 0, 5.1, 7.6, 0.4)], "canvas", 16, f=7), ecyl((0, 0, -7), (0, 0, 0.1), 5.4, 5.4, E, "dark", None, 10)] + SCARF()
+    g += [dict(d) for d in moved(head(True, "under") + [M("el_calota")], 0, 0, 18)]
+    # são figurantes do veículo: bastam as peças do segundo nível
+    leve = lambda P: [dict(d, l=1) if d["t"] == "mesh" else d for d in P]
+    R.part(name, "root", (x, y, 25), leve(g))
     for s, n in ((1, "a"), (-1, "b")):
-        up, lo = arm("canvas", "leather", "leather")
-        R.part(name + "r" + n, name, (1, s * 7, 14.6), up)
-        R.part(name + "f" + n, name + "r" + n, (0, 0, -8.2), lo)
+        up, lo = arm("canvas", "leather", "leather", s)
+        R.part(name + "r" + n, name, (1, s * 7, 14.6), leve(up))
+        R.part(name + "f" + n, name + "r" + n, (0, 0, -8.2), leve(lo))
         u2, l2 = leg("trouser", "trouser")
-        R.part(name + "l" + n, name, (0, s * 2.9, 0), u2 + moved(l2, 0, 0, -12.6))
+        R.part(name + "l" + n, name, (0, s * 2.9, 0), leve(u2 + moved(l2, 0, 0, -12.6)))
 
 
 GRIP = (-13, 10)         # travessas do tronco do aríete, uma para cada homem
 
 
+def RODA(r=13):
+    return [M("ve_roda", s=round(r / 13, 4))]
+
+
 def ram():
     R = Rig("ram")
     R.part("root", None, (0, 0, 0))
-    P = []
-    W, L = 19, 42
-    for y in (-W, W):
-        P.append(beam((-L, y, 13), (L, y, 13), 5, 6))
-    for x in (-34, 0, 34):
-        P.append(beam((x, -W, 13), (x, W, 13), 5, 5))
-    for x in (-36, -12, 12, 36):
-        for s in (-1, 1):
-            P.append(beam((x, s * W, 14), (x, 0, 73), 4.4, 4.4))
-        P.append(beam((x, -5, 62), (x, 5, 62), 3.4, 3.4))
-    P.append(beam((-L - 4, 0, 74), (L + 4, 0, 74), 5, 5))
-    # cobertura de couro cru na cor do reino, com ripas por cima
-    for s in (-1, 1):
-        def V(q, x, o=0.0):
-            return (x, s * (q * (W + 10)), 76 - q * 58 + o)
-        a, b = (L + 5, -L - 5) if s > 0 else (-L - 5, L + 5)
-        P.append(hexa([V(0, a, 2), V(0, b, 2), V(0.78, b, 2), V(0.78, a, 2)], [V(0, a), V(0, b), V(0.78, b), V(0.78, a)], "pelt", "pelt", "planks_d", True))
-        for x in (-38, -13, 13, 38):
-            P.append(beam(V(0.02, x, 3.2), V(0.8, x, 3.2), 3, 1.6, "timber"))
-        P.append(beam(V(0.8, -L - 6, 1.6), V(0.8, L + 6, 1.6), 2.6, 3, "timber"))
-    R.part("frame", "root", (0, 0, 0), P)
-    # tronco suspenso em cordas, com cabeça de carneiro em ferro
-    R.part("log", "root", (0, 0, 31), [cyl((-46, 0, 0), (92, 0, 0), 6, 6.4, "bark", "logend", 11)] +
-           [cyl((x, 0, 0), (3, 0, 0), 6.9, None, "iron", None, 11) for x in (-25, 22)] +
-           [cyl((44, 0, 0), (10, 0, 0), 7.4, 6.4, "iron", None, 10), ball((55, 0, 0), (6.6, 5.4, 6), "iron", (9, 6)),
-            cyl((50, 5, 4), (-6, 6, 2), 2.4, 1.4, "rust", None, 7), cyl((44, 11, 6), (2, 3, -7), 1.6, 0.4, "rust", None, 7),
-            cyl((50, -5, 4), (-6, -6, 2), 2.4, 1.4, "rust", None, 7), cyl((44, -11, 6), (2, -3, -7), 1.6, 0.4, "rust", None, 7)])
-    for x in GRIP:
-        R.parts[-1]["g"].append(cyl((x, -13, 1), (0, 26, 0), 1.1, None, "pole", None, 7))
+    W = 19
+    # carreta de vigas amarradas, couros crus na cor do reino por cima, tronco com cabeça de carneiro
+    R.part("frame", "root", (0, 0, 0), [M("ve_ariete"), M("ve_ariete_couro")])
+    R.part("log", "root", (0, 0, 31), [M("ve_tronco")])
     for n, x in (("ropeF", 23.5), ("ropeB", -23.5)):
         R.part(n, "root", (x, 0, 71), [cyl((0, s, 0), (0, s * 5, -38), 0.8, None, "rope", None, 5) for s in (-1, 1)])
     for n, x, s in (("wFL", 28, 1), ("wFR", 28, -1), ("wBL", -28, 1), ("wBR", -28, -1)):
-        R.part(n, "root", (x, s * (W + 5.5), 13), wheel((0, 0, 0), 13, 5))
+        R.part(n, "root", (x, s * (W + 5.5), 13), RODA())
     crew(R, "m1", -27, 10.5)
     crew(R, "m2", -4, -10.5)
     return R
@@ -540,35 +399,10 @@ LOW, HOOK = 13, (-44, -2.6)                     # braço abaixado (graus) e onde
 def catapult():
     R = Rig("catapult")
     R.part("root", None, (0, 0, 0))
-    P = []
     W = 14
-    for s in (-1, 1):
-        P.append(beam((-52, s * W, 15), (40, s * W, 15), 6, 8))
-        P.append(beam((8, s * W, 18), (8, s * W, 56), 6, 6))
-        P.append(beam((-16, s * W, 18), (8, s * W, 46), 5, 5))
-        P.append(beam((32, s * W, 18), (9, s * W, 50), 5, 5))
-        # mancal do sarilho
-        P.append(beam((DRUM[0], s * W, 18), (DRUM[0], s * W, 29), 5, 5))
-        # suporte do cesto de pedras
-        P.append(beam((-50, s * 6.5, 11), (-71, s * 6.5, 11), 2.6, 2.6))
-    for x in (-38, -14, 8, 36):
-        P.append(beam((x, -W, 15), (x, W, 15), 5, 6))
-    # travessa acolchoada onde o braço bate
-    P.append(beam((8, -W - 4, 55), (8, W + 4, 55), 7, 7))
-    P.append(cyl((4.4, -8, 54), (0, 16, 0), 4.4, None, "canvas", "hay", 9))
-    # feixe de corda torcida e catracas
-    P.append(cyl((2, -W - 5, 20), (0, W * 2 + 10, 0), 4.6, None, "rope", "iron", 9))
-    for s in (-1, 1):
-        P.append(cyl((2, s * (W + 3), 20), (0, s * 3, 0), 7, None, "iron", None, 10))
-    P += [cyl((30, 0, 19), (0, 0, 34), 1.2, None, "pole", None, 6), quad((30 - 16, 0, 52), (30, 0, 52), (30, 0, 42), (30 - 16, 0, 42), "flag", True, (0, 0.5, 0.7))] + emblema((23.4, 0, 47), 8.4)
-    # munição: um cesto de pedras atrás, entre os dois homens
-    P += [cyl((-62, 0, 11), (0, 0, 8), 7.4, 9, "wicker", "dark", 14), cyl((-62, 0, 18.2), (0, 0, 1.4), 9.4, 9.4, "rope", "dark", 14)]
-    for k, (x, y, z) in enumerate(((-65.5, 2.6, 17.5), (-58.8, -3.4, 17.5), (-59.5, 4, 17), (-65, -4, 17))):
-        P.append(ball((x, y, z), 4.3, "rock", (7, 4), 60 + k, 0.14, True))
-    R.part("frame", "root", (0, 0, 0), P)
-    R.part("arm", "frame", (2, 0, 20), [beam((0, 0, 0), (-50, 0, 0), 5, 5), cyl((-10, 0, -0.1), (3, 0, 0), 4, None, "iron", None, 8), cyl((-34, 0, 0), (3, 0, 0), 3.8, None, "iron", None, 8),
-                                        cyl((HOOK[0], 0, -3.6), (0, 0, 2.4), 1.3, None, "iron", None, 7), cyl((-53, 0, 1), (0, 0, 4), 4.4, 7, "planks_d", "leather", 10)])
-    R.part("stone", "arm", (-53, 0, 8), [ball((0, 0, 0), 5.8, "rock", (8, 5), 5, 0.14, True)])
+    R.part("frame", "root", (0, 0, 0), [M("ve_catapulta"), cyl((30, 0, 19), (0, 0, 34), 1.2, None, "pole", None, 6), quad((30 - 16, 0, 52), (30, 0, 52), (30, 0, 42), (30 - 16, 0, 42), "flag", True, (0, 0.5, 0.7))] + emblema((23.4, 0, 47), 8.4))
+    R.part("arm", "frame", (2, 0, 20), [M("ve_catapulta_braco")])
+    R.part("stone", "arm", (-53, 0, 8), [M("pr_pedra", s=0.95)])
     # sarilho: tambor e uma manivela de cada lado giram juntos
     G = [cyl((0, -W - 5, 0), (0, W * 2 + 10, 0), 2.7, None, "timber", "iron", 9), cyl((0, -5, 0), (0, 10, 0), 3.4, None, "rope", "rope", 9)]
     for s in (-1, 1):
@@ -579,105 +413,50 @@ def catapult():
     for k in range(NROPE):
         R.part("rope%d" % k, "rope", (k * ROPE, 0, 0), [cyl((0, 0, 0), (ROPE + 0.1, 0, 0), 0.75, None, "rope", None, 6)])
     for n, x, s in (("wFL", 27, 1), ("wFR", 27, -1), ("wBL", -27, 1), ("wBR", -27, -1)):
-        R.part(n, "frame", (x, s * (W + 8), 13), wheel((0, 0, 0), 13, 5))
+        R.part(n, "frame", (x, s * (W + 8), 13), RODA())
     crew(R, "m1", MAN[0], MAN[1])
     crew(R, "m2", MAN[0], -MAN[1])
     # a pedra que sai do cesto nas mãos do segundo homem
-    R.part("ammo", "root", (0, 0, 0), [ball((0, 0, 0), 5.8, "rock", (8, 5), 5, 0.14, True)])
+    R.part("ammo", "root", (0, 0, 0), [M("pr_pedra", s=0.95)])
     return R
 
 
 # ------------------------------------------------------------------ navios
 
-def hull(L, W, H, sheer, tile="planks_h"):
-    """casco costurado por seções: largura, altura da borda e fundo mudam ao longo do comprimento"""
-    S = []
-    n = 12
-    for k in range(n + 1):
-        t = k / n * 2 - 1
-        x = t * L
-        w = W * (1 - max(0, t) ** 3.2) * (1 - max(0, -t) ** 5 * 0.5)
-        top = H + sheer * abs(t) ** 2.4 * (1.25 if t > 0 else 1)
-        bot = -6 + max(0, t) ** 4 * 12 + max(0, -t) ** 5 * 7
-        S.append((x, max(0.8, w), top, bot))
-    P = []
-    for k in range(n):
-        (x0, w0, t0, b0), (x1, w1, t1, b1) = S[k], S[k + 1]
-        for s in (-1, 1):
-            m0, m1 = (t0 + b0) / 2 - 1, (t1 + b1) / 2 - 1
-            for (ya0, za0, yb0, zb0, ya1, za1, yb1, zb1) in ((w0, t0, w0 * 0.94, m0, w1, t1, w1 * 0.94, m1), (w0 * 0.94, m0, w0 * 0.4, b0, w1 * 0.94, m1, w1 * 0.4, b1)):
-                A, B, C, D = (x0, s * ya0, za0), (x1, s * ya1, za1), (x1, s * yb1, zb1), (x0, s * yb0, zb0)
-                P.append(quad(*((B, A, D, C) if s > 0 else (A, B, C, D)), tile))
-                q = 0.9
-                A, B, C, D = [(p[0], p[1] * q, p[2]) for p in (A, B, C, D)]
-                P.append(quad(*((A, B, C, D) if s > 0 else (B, A, D, C)), "planks_d"))
-            P.append(beam((x0, s * w0, t0), (x1, s * w1, t1), 3, 3.4, "timber"))
-            P.append(beam((x0, s * w0 * 1.0, m0 + (t0 - m0) * 0.4), (x1, s * w1, m1 + (t1 - m1) * 0.4), 2, 2.4, "timber"))
-        d0, d1 = min(t0 - 8, H - 7), min(t1 - 8, H - 7)
-        P.append(quad((x1, w1 * 0.94, d1), (x1, -w1 * 0.94, d1), (x0, -w0 * 0.94, d0), (x0, w0 * 0.94, d0), "planks"))
-    return P, S
-
-
-def sail(w, h, z, depth=7, tile="cloth"):
-    """vela quadrada enfunada: três gomos curvos e o brasão no meio"""
-    P = []
-    n = 4
-    for k in range(n):
-        a, b = k / n, (k + 1) / n
-        xa, xb = math.sin(a * PI) * depth, math.sin(b * PI) * depth
-        P.append(quad((xa, -w / 2, z + h * (1 - a)), (xa, w / 2, z + h * (1 - a)), (xb, w / 2, z + h * (1 - b)), (xb, -w / 2, z + h * (1 - b)), tile, True, (0.6, 0.2, 0.4)))
-    m = h * 0.42
-    P.append(quad((depth + 0.6, -m * 0.6, z + h * 0.5 + m * 0.6), (depth + 0.6, m * 0.6, z + h * 0.5 + m * 0.6), (depth + 0.6, m * 0.6, z + h * 0.5 - m * 0.6), (depth + 0.6, -m * 0.6, z + h * 0.5 - m * 0.6), "em1", True, (0.6, 0.2, 0.4)))
-    return P
-
-
-def castle_box(x0, x1, w, z0, z1):
-    """castelo de proa/popa com ameias de madeira"""
-    P = [box(x0, -w, z0, x1, w, z1, "planks", "planks_h")]
-    for x in (x0, x1):
-        for s in (-1, 1):
-            P.append(box(x - 1.6, s * w - 1.6, z0 - 4, x + 1.6, s * w + 1.6, z1 + 9, "timber"))
-    for s in (-1, 1):
-        P.append(beam((x0, s * w, z1 + 8), (x1, s * w, z1 + 8), 2.4, 2.4))
-        n = int((x1 - x0) // 8)
-        for k in range(n):
-            xx = x0 + (k + 0.5) * (x1 - x0) / n
-            P.append(box(xx - 2.6, s * w - 0.8, z1, xx + 2.6, s * w + 0.8, z1 + 7, "planks_d"))
-    for x in (x0, x1):
-        P.append(beam((x, -w, z1 + 8), (x, w, z1 + 8), 2.4, 2.4))
-    return P
-
-
 def ship(war):
+    """casco, castelos e carga são esculpidos; mastro, cabos e remos continuam simples"""
     R = Rig("warship" if war else "transport")
     R.part("root", None, (0, 0, 0))
     L, W, H = (84, 19, 17) if war else (70, 22, 20)
-    P, S = hull(L, W, H, 15 if war else 11)
-    P.append(beam((L - 2, 0, 4), (L + (14 if war else 6), 0, H + (30 if war else 20)), 4, 5))
-    P.append(beam((-L + 1, 0, 2), (-L - 3, 0, H + 20), 4, 5))
     mz = 104 if war else 92
-    P += [cyl((2, 0, 0), (0, 0, mz), 3, 1.8, "pole", None, 8), cyl((2, 0, mz - 16), (0, 0, 8), 6, 7, "planks_d", "planks_h", 9)]
+    P = [M("na_casco_g" if war else "na_casco_t"), cyl((2, 0, 6), (0, 0, mz - 6), 3, 1.8, "pole", None, 10), cyl((2, 0, mz - 16), (0, 0, 7), 5.4, 7, "planks_d", "planks_h", 12), cyl((2, 0, mz - 9.4), (0, 0, 1.2), 7.3, 7.3, "timber", None, 12)]
     for s in (-1, 1):
-        for x in (-18, 16):
-            P.append(cyl((x, s * W * 0.92, H), (2 - x, -s * W * 0.92, mz - 20 - H), 0.5, None, "rope", None, 4))
-    P.append(cyl((L + 4, 0, H + 16), (-L - 4, 0, mz - 34), 0.5, None, "rope", None, 4))
-    P += castle_box(-L + 5, -L + (30 if war else 26), W * 0.72, H - 2, H + 16)
-    # leme
-    P.append(beam((-L - 2, 0, H + 8), (-L - 4, 0, -8), 2, 7, "planks_d"))
+        for x in (-34, -25, -16, -7):
+            P.append(cyl((x, s * W * 0.94, H + 1), (2 - x, -s * W * 0.94, mz - 20 - H), 0.42, None, "rope", None, 4))
+    P.append(cyl((L + 4, 0, H + 16), (-L - 2, 0, mz - 34), 0.5, None, "rope", None, 4))
+    P.append(cyl((-L + 4, 0, H + 15), (L - 2, 0, mz - 33), 0.5, None, "rope", None, 4))
     if war:
-        P += castle_box(L * 0.52, L * 0.78, W * 0.56, H - 2, H + 14)
-        P += [cyl((L + 2, 0, 1), (18, 0, 1), 3.4, 1.2, "iron", None, 8)]
         for s in (-1, 1):
             for k in range(7):
-                x = -40 + k * 13
-                P += moved(ROUND(), x, s * (W + 0.6), H + 1) if s > 0 else moved(ROUND(), x, s * (W + 0.6), H + 1, 180)
-    else:
-        from obras import crate, barrel, sack
-        P += crate(20, 6, H - 7, 15, 13, 8) + crate(36, -4, H - 7, 13, 12, 22) + barrel(34, 11, H - 7, 5.5, 15) + barrel(-18, -10, H - 7, 5.5, 15) + sack(-22, 8, H - 7, 6, 4) + crate(21, 6, H + 6, 11, 10, 30)
+                # escudos na borda: longe do olho, bastam os mais leves
+                P += [dict(d, l=1) if d["t"] == "mesh" else d for d in moved(ROUND(), -40 + k * 13, s * (W + 1.4), H + 1, 0 if s > 0 else 180)]
     R.part("hull", "root", (0, 0, 0), P)
     sw, sh = (58, 56) if war else (52, 50)
     z = mz - 26 - sh
-    R.part("sail", "hull", (5, 0, 0), sail(sw, sh, z, 9) + [cyl((-1, -sw / 2 - 4, z + sh + 1), (0, sw + 8, 0), 1.8, None, "pole", None, 7), cyl((-0.5, -sw / 2, z - 0.5), (0, sw, 0), 1, None, "pole", None, 6)])
+    k = sh / 56
+    m = sh * 0.42 * 0.6
+    # o brasão acompanha a barriga da vela
+    bow = lambda v: (math.sin((1 - v) * PI * 0.86 + 0.18) * 9.5 + 0.9) * k + 0.25
+    V = [M("na_vela", 0, 0, z, k)]
+    zc = z + sh * 0.5
+    for q in range(4):
+        a, b = m - 2 * m * q / 4, m - 2 * m * (q + 1) / 4
+        xa, xb = bow(0.5 + a / sh), bow(0.5 + b / sh)
+        V.append(quad((xa, -m, zc + a), (xa, m, zc + a), (xb, m, zc + b), (xb, -m, zc + b), "em1", True, (0.6, 0.2, 0.4), None, (0, q / 4, 1, (q + 1) / 4)))
+    V += [cyl((-1, -sw / 2 - 4, z + sh + 0.6), (0, sw + 8, 0), 1.8, None, "pole", None, 8)] + [cyl((-1, -sw / 2 + sw * (j + 0.5) / 7, z + sh - 0.8), (0, 0, 2.6), 2.1, None, "rope", None, 7) for j in range(7)]
+    # escotas: da barra da vela até a borda do navio
+    V += [cyl((1.6 * k, s * (sw / 2 - 1), z + 1), (-24, -s * (sw / 2 - W * 0.8), H - z + 2), 0.36, None, "rope", None, 4) for s in (1, -1)]
+    R.part("sail", "hull", (5, 0, 0), V)
     R.part("pennant", "hull", (2, 0, mz), [cyl((0, 0, -2), (0, 0, 14), 0.9, None, "pole", None, 5), quad((-26, 0, 11), (0, 0, 12), (0, 0, 3), (-26, 0, 4), "flag", True, (0, 0.5, 0.7))] + emblema((-9, 0, 7.5), 6.6))
     if war:
         for s, n in ((1, "L"), (-1, "R")):
@@ -792,11 +571,25 @@ def work(name, tool, keys, n, dur, hit, hide, samples=20, loop=True, HIP=HIP):
         Rr = rot(*r[:3])
         T, at = Rr @ rot(*o[:3]), Rr @ (np.array(HIP, float) + o[3:]) + np.array(r[3:])
         G = mix("G")
+        sl = float(mix("sl"))
+        d = slerp(a["d"], b["d"], f) if tool else None
+        # nenhuma das mãos solta a arma: se a de trás ou a da frente não alcança, é a arma que chega mais perto
+        for _ in range(5):
+            _, _, _, hand, m1 = reach(T, at, -1, G, mix("pR", (-0.35, -0.8, -0.5)), near.get("armR"))
+            pull = np.zeros(3)
+            if m1 > 0.02:
+                pull += unit(T @ np.array([0, -7.4, SHOULDER]) + at - G) * m1
+            if tool and isinstance(a.get("l"), (int, float)) and isinstance(b.get("l"), (int, float)):
+                H = G + d * (a["l"] * (1 - f) + b["l"] * f - sl)
+                m2 = reach(T, at, 1, H, mix("pL", (-0.35, 0.8, -0.5)), near.get("armL"))[4]
+                if m2 > 0.02:
+                    pull += unit(T @ np.array([0, 7.4, SHOULDER]) + at - H) * m2
+            if not pull.any():
+                break
+            G = G + pull
         near["armR"], fr, F, hand, m1 = reach(T, at, -1, G, mix("pR", (-0.35, -0.8, -0.5)), near.get("armR"))
         pose["armR"], pose["foreR"] = near["armR"], (0, fr, 0)
         m2 = 0
-        sl = float(mix("sl"))
-        d = slerp(a["d"], b["d"], f) if tool else None
         if tool:
             z = -slerp(a["b"], b["b"], f)
             z = unit(z - d * (z @ d))
@@ -955,39 +748,25 @@ TOOLS = ["axe", "pick", "hammer", "sickle", "basket", "bwood", "bstone", "biron"
 
 def carry_pose(res):
     """como o camponês segura cada carga"""
-    if res == "wood":
-        # cotovelo alto na frente, a mão passa por cima da tora e puxa para o ombro; o corpo compensa o peso
-        return {"armR": (-10, -118, 0), "foreR": (0, -84, 0), "armL": (12, 6, 0), "foreL": (0, -26, 0), "torso": (4, 7, 4), "head": (6, -4, 6)}
-    if res == "wheat":
-        return {"armR": (0, -138, 14), "foreR": (0, -44, 0), "armL": (0, -26, 0), "foreL": (0, -30, 0), "torso": (0, 5, 0)}
-    z = 0 if res == "stone" else 6
-    return {"armL": (0, -38 + z, -10), "foreL": (0, -56 - z, 22), "armR": (0, -38 + z, 10), "foreR": (0, -56 - z, -22), "torso": (0, 4, 0)}
+    if res in ("wood", "wheat"):
+        # a carga vai no ombro direito, a mão segura por cima e o corpo compensa o peso
+        e, bend, _, _, _ = reach(np.eye(3), np.zeros(3), -1, (8.4, -10.8, 25.4) if res == "wood" else (8.0, -10.6, 26.6), (0.7, -0.75, -0.2), None)
+        return {"armR": e, "foreR": (0, bend, 0), "armL": (12, 6, 0), "foreL": (0, -26, 0), "torso": (5, 7 if res == "wood" else 5, 4), "head": (5, -4, 6)}
+    # cesto e pedra: as duas mãos encostam mesmo na carga (contas de braço no espaço do tronco)
+    P = {"torso": (0, 4, 0)}
+    at = (8.2, 5.7, 5.4) if res == "stone" else (8.0, 6.6, 9.4)
+    for side, n in ((1, "L"), (-1, "R")):
+        e, bend, _, _, _ = reach(np.eye(3), np.zeros(3), side, (at[0], side * at[1], at[2]), (-0.5, side * 0.6, -0.7), None)
+        P["arm" + n], P["fore" + n] = e, (0, bend, 0)
+    return P
 
 
-def steps(base, amp=30, arms=True, lean=3, bob=1.1):
-    """passo completo em 8 poses: contato, apoio, passagem e impulso de cada perna"""
-    ks = []
-    for k in range(9):
-        t = k / 8
-        a = math.sin(t * 2 * PI)
-        c = math.cos(t * 2 * PI)
-        p = dict(base)
-        p["legL"] = (0, -a * amp, 0)
-        p["legR"] = (0, a * amp, 0)
-        # a canela dobra só na perna que vem de trás para a frente
-        p["shinL"] = (0, max(0, c) * amp * 1.55 + 6, 0)
-        p["shinR"] = (0, max(0, -c) * amp * 1.55 + 6, 0)
-        if arms:
-            p["armL"] = (4, a * amp * 0.85, 0)
-            p["armR"] = (-4, -a * amp * 0.85, 0)
-            p["foreL"] = (0, -18 - max(0, -a) * 22, 0)
-            p["foreR"] = (0, -18 - max(0, a) * 22, 0)
-        tb = base.get("torso", (0, 0, 0))
-        p["torso"] = (tb[0], tb[1] + lean, tb[2] + a * 5)
-        p["head"] = (0, -lean * 0.6, -a * 4)
-        p["root"] = (0, 0, 0, 0, 0, abs(c) * bob - bob * 0.8)
-        ks.append(K(t, p, 0))
-    return ks
+PASSADA = {"walk": 1.02, "carry": 0.82, "curta": 0.8}      # casas que a pessoa avança num ciclo (a casa tem 48 unidades)
+
+
+def steps(base, amp=30, arms=True, lean=3, bob=1.1, passada="walk"):
+    """caminhada pela trajetória dos pés (passos.py): o pé de apoio recua exatamente o que o corpo avança"""
+    return [K(t, p, 0) for t, p in passos.andar(base, PASSADA[passada] * 48, arms, lean, bob, amp=amp, apoio=0.6 if passada == "carry" else 0.55, ergue=3.4 if passada == "walk" else 2.8)]
 
 
 def spear_up(s=-50, e=-64):
@@ -1141,7 +920,7 @@ def anims_humanoid(kind):
         for k in A["forage"]["keys"]:
             k["pose"]["basket"] = (0, 0, 0, 0, 0, 8)
         for res in ("wood", "stone", "iron", "food", "wheat"):
-            A["carry_" + res] = anim(steps(mg(B, carry_pose(res)), 24, False, 4), 12, 1.0, True, None, hide("b" + res))
+            A["carry_" + res] = anim(steps(mg(B, carry_pose(res)), 24, False, 4, 0.8, "carry"), 12, 1.0, True, None, hide("b" + res))
 
     # gestos de quem está parado
     l = mg(B, {"head": (0, -3, 42), "torso": (0, 0, 10)})
@@ -1171,7 +950,7 @@ def anims_humanoid(kind):
         A["guard"] = guard(kind, B, hide())
     # queda: dobra os joelhos, tomba de costas e fica
     f1 = mg(B, {"legL": (0, -40, 0), "shinL": (0, 84, 0), "legR": (0, -22, 0), "shinR": (0, 80, 0), "root": (0, 0, 0, 0, 0, -10), "torso": (0, 20, 0), "head": (0, 24, 0), "armL": (20, -30, 0), "armR": (-20, -10, 0)})
-    f2 = mg(B, {"root": (0, -88, 8, 4, 0, 4.6), "legL": (6, -10, 0), "shinL": (0, 14, 0), "legR": (-8, -24, 0), "shinR": (0, 40, 0), "armL": (62, -6, 0), "foreL": (0, -20, 0), "armR": (-70, -20, 0), "foreR": (0, -30, 0), "head": (0, 6, 34), "torso": (0, -2, 0)})
+    f2 = mg(B, {"root": (0, -88, 8, 4, 0, 4.6), "legL": (6, -10, 0), "shinL": (0, 14, 0), "legR": (-8, -24, 0), "shinR": (0, 40, 0), "armL": (62, 10, 0), "foreL": (0, -7, 0), "armR": (-70, 9, 0), "foreR": (0, -8, 0), "head": (0, 6, 34), "torso": (0, -2, 0)})
     A["dead"] = anim([K(0, B), K(0.4, f1), K(0.8, f2, 2), K(0.88, mg(f2, {"root": (0, -86, 8, 4, 0, 5.4)})), K(1, f2)], 14, 0.9, False, None, hide())
     return A
 
@@ -1230,7 +1009,7 @@ def anims_knight():
 WH = ("wFL", "wFR", "wBL", "wBR")
 
 
-def stand(p, name, at, r=(0, 0, 0), off=(0, 0, 0), left=None, right=None, near=None, step=0.0, crouch=0.0):
+def stand(p, name, at, r=(0, 0, 0), off=(0, 0, 0), left=None, right=None, near=None, step=0.0, crouch=0.0, solto=False):
     """põe um homem da guarnição na pose: r = giro do corpo, off = passo para o lado, left/right = onde
     ficam as mãos no mundo (sem isso os braços caem soltos). As pernas continuam de pé sob o corpo"""
     T = rot(*r)
@@ -1243,6 +1022,13 @@ def stand(p, name, at, r=(0, 0, 0), off=(0, 0, 0), left=None, right=None, near=N
             if near is not None:
                 near.pop(name + n, None)
         else:
+            if near is not None and solto:
+                # mão livre passando rente ao ombro: faz a volta pela frente do corpo
+                S = T @ np.array([1, s * 7, 14.6]) + o
+                d = np.array(H, float) - S
+                fr, r2 = float(d @ T[:, 0]), float(d @ d)
+                if r2 < 81:
+                    H = np.array(H, float) + T[:, 0] * (math.sqrt(max(0, 81 - r2 + fr * fr)) - fr)
             e, b, _, _, m = reach(T, o, s, H, T @ np.array([-0.5, s * 0.8, -0.5]), None if near is None else near.get(name + n), (1, 7, 14.6), 8.2, 9.0)
             p[name + "r" + n], p[name + "f" + n] = e, (0, b, 0)
             miss = max(miss, m)
@@ -1256,10 +1042,38 @@ def stand(p, name, at, r=(0, 0, 0), off=(0, 0, 0), left=None, right=None, near=N
     return miss
 
 
+def empurra(p, name, s, a, c, lean):
+    """pernas de quem empurra: a = vaivém da passada, c = qual pé está no ar (sai do chão por baixo da roupa)"""
+    g = PUXO * a * s
+    p[name + "la"] = (0, -lean - g, 0, 0, 0, 2.3 * max(0, s * c))
+    p[name + "lb"] = (0, -lean + g, 0, 0, 0, 2.3 * max(0, -s * c))
+
+
+PUXO = 24.5
+agacha = lambda a: 25 * (1 - math.cos(math.radians(PUXO * a))) + 0.1
+
+
+def amacia(ks, tol=26):
+    """cotovelo que vira de repente: a virada se espalha pelos quadros vizinhos"""
+    for n in ("m1ra", "m1rb", "m2ra", "m2rb", "m1fa", "m1fb", "m2fa", "m2fb"):
+        V = [np.array(tuple(k["pose"].get(n, ()))[:3] + (0,) * (3 - len(tuple(k["pose"].get(n, ()))[:3])), float) for k in ks]
+        for _ in range(4):
+            for i in range(1, len(V)):
+                d = V[i] - V[i - 1]
+                if abs(d).max() > tol:
+                    if i > 1:
+                        V[i - 1] = V[i - 1] + d * 0.25
+                    if i < len(V) - 1:
+                        V[i] = V[i] - d * 0.25
+        for k, v in zip(ks, V):
+            k["pose"][n] = tuple(v)
+    return ks
+
+
 def wheel_turn(p, t):
-    # seis raios: 1/6 de volta já fecha o ciclo
+    # oito raios e doze cravos: meia volta fecha o ciclo
     for w in WH:
-        p[w] = (0, t * 120, 0)
+        p[w] = (0, t * 180, 0)
 
 
 def swing(a):
@@ -1294,10 +1108,11 @@ def anims_ram():
     for k in range(9):
         t = k / 8
         a = math.sin(t * 2 * PI)
-        p = crewed(a * 4, 33, 0, None, 3)
+        c = math.cos(t * 2 * PI)
+        p = crewed(a * 4, 33, 0, None, agacha(a))
         p["frame"] = (0, 0, 0, 0, 0, abs(a) * 0.5)
         for s, n in ((1, "m1"), (-1, "m2")):
-            p[n + "la"], p[n + "lb"] = (0, -33 - s * a * 27, 0), (0, -33 + s * a * 27, 0)
+            empurra(p, n, s, a, c, 33)
         wheel_turn(p, t)
         ks.append(K(t, p, 0))
     A["walk"] = anim(ks, 12, 1.1)
@@ -1352,12 +1167,12 @@ def anims_catapult():
     # parada: carregada, corda presa, os homens apoiados nas manivelas
     worst = [0]
 
-    def calm(lean, yaw):
+    def calm(lean, yaw, down=6):
         p = {"arm": (0, LOW, 0)}
         h = rope(p, LOW)
         for n, s in (("m1", 1), ("m2", -1)):
             l, r = grip(-90, s)
-            worst[0] = max(worst[0], stand(p, n, (MAN[0], s * MAN[1]), (0, lean, 0), (2, 0, 0), l, r, None, 6))
+            worst[0] = max(worst[0], stand(p, n, (MAN[0], s * MAN[1]), (0, lean, 0), (2, 0, 0), l, r, None, 6 if down == 6 else 0, down))
         return p, h + ["ammo"]
     p0, h0 = calm(18, 0)
     p1, h1 = calm(22, 0)
@@ -1365,11 +1180,11 @@ def anims_catapult():
     ks = []
     for k in range(9):
         t = k / 8
-        p, h = calm(30, 0)
+        p, h = calm(30, 0, agacha(math.sin(t * 2 * PI)))
         p["frame"] = (0, 0, 0, 0, 0, abs(math.sin(t * 2 * PI)) * 0.4)
         a = math.sin(t * 2 * PI)
         for n, s in (("m1", 1), ("m2", -1)):
-            p[n + "la"], p[n + "lb"] = (0, -30 - s * a * 26, 0), (0, -30 + s * a * 26, 0)
+            empurra(p, n, s, a, math.cos(t * 2 * PI), 30)
         wheel_turn(p, t)
         ks.append(K(t, p, 0, h))
     A["walk"] = anim(ks, 12, 1.15, True, None, h0)
@@ -1433,7 +1248,7 @@ def anims_catapult():
             # um passo para dentro, perto do cesto
             k = ramp(t, W1, W1 + 0.24) * (1 - ramp(t, W1 + 0.95, W1 + 1.3))
             off = (-2 * k, 6 * k, 0)
-        worst[0] = max(worst[0], stand(p, "m1" if s > 0 else "m2", (at[0], at[1]), (0, lean, yaw), off, l, r, near, 4, crouch))
+        worst[0] = max(worst[0], stand(p, "m1" if s > 0 else "m2", (at[0], at[1]), (0, lean, yaw), off, l, r, near, 4, crouch, not W0 <= t <= W1))
         return (np.array(l) + np.array(r)) / 2
 
     ts = sorted(set([round(k / 60 * D, 4) for k in range(61)] + [0.4, 0.46, 0.5, 0.54, HIT, HIT + 0.02, HIT + 0.05, HIT + 0.09, HIT + 0.14, HIT + 0.2, W0, W1, W1 + 0.34, W1 + 0.98]))
@@ -1464,7 +1279,7 @@ def anims_catapult():
         ks.append(K(t / D, p, 0, hide))
     if worst[0] > 1:
         print("catapulta: falta %.1f de braço" % worst[0])
-    A["attack"] = anim(ks, 48, D, False, HIT / D, h0)
+    A["attack"] = anim(amacia(ks), 48, D, False, HIT / D, h0)
     low = mg(p0)
     A["dead"] = anim([K(0, low), K(0.6, mg(low, {"root": (0, 8, 0, 0, 0, -6), "arm": (14, 30, 0), "wBL": (80, 0, 0, 0, 12, -11), "m1": (0, -86, 0, -10, 8, -20), "m2": (0, 86, 0, 0, -10, -20)}), 2), K(1, mg(low, {"root": (0, 8, 0, 0, 0, -7), "arm": (14, 22, 0), "wBL": (84, 0, 0, 0, 14, -11), "m1": (0, -88, 0, -12, 8, -20), "m2": (0, 88, 0, 0, -10, -20)}))], 10, 1.0, False, None, h0)
     return A
@@ -1494,7 +1309,7 @@ def anims_king():
     Andando, a espada vai baixa e o braço esquerdo balança. Ao dar uma ordem, ergue a espada e aponta."""
     B = base_of("king")
     LOW = {"G": KING_G, "d": KING_D, "b": KING_B, "pR": (-0.25, -0.9, -0.2)}
-    HIP_L = {"l": (1.2, 6.8, 22), "pL": (-0.35, 1, 0.25)}
+    HIP_L = {"l": (1.8, 7.0, 22.8), "pL": (-0.35, 1, 0.25)}
     up = mg(B, {"torso": (0, 1.2, 0, 0, 0, 0.35), "head": (0, -1, 3)})
     side = mg(B, {"torso": (1.6, 0.4, -2, 0, 0.4, -0.2), "head": (-1.5, 0, -3), "legL": (5, -4, 0), "shinL": (0, 10, 0)})
     A = {}
@@ -1537,6 +1352,19 @@ def make_units():
     R2, A2 = unidades2.make()
     R.update(R2)
     A.update(A2)
+    import unidades3
+    unidades3.make(R, A)
+    for k, D in A.items():
+        if "skirt" in R[k].idx:
+            # a queda começa da pose em que a pessoa estava parada
+            D["dead"]["keys"][0]["pose"] = dict(D["idle"]["keys"][0]["pose"])
+        for n, a in D.items():
+            # quem anda sobre duas pernas fica com os pés plantados; depois saem os quadros que não fazem falta
+            if k in ("peasant", "spearman", "swordsman", "archer", "king", "doctor", "musketeer") and n not in ("dead", "walk") and not n.startswith("carry_"):
+                passos.firmar(a)
+            if "skirt" in R[k].idx:
+                passos.vestir(a, R[k] if n == "dead" else None)
+            a["keys"] = passos.enxugar(a["keys"])
     return R, A
 
 
@@ -1571,5 +1399,5 @@ def compile_rig(R, A):
             anims[an]["hit"] = d["hit"]
         # passada: quantas casas a unidade anda num ciclo (o pé não escorrega no chão)
         if an == "walk" or an.startswith("carry_"):
-            anims[an]["stride"] = dict({"knight": 2.3, "ram": 0.57, "catapult": 0.57, "transport": 2.2, "warship": 2.4}, **__import__("unidades2").STRIDE).get(R.name, 0.82 if an != "walk" else 1.02)
+            anims[an]["stride"] = dict({"knight": 2.57, "ram": 0.85, "catapult": 0.85, "transport": 2.2, "warship": 2.4}, **__import__("unidades2").STRIDE, **__import__("unidades3").STRIDE).get(R.name, PASSADA["carry" if an != "walk" else "curta" if R.name == "doctor" else "walk"])
     return {"parts": R.parts, "anims": anims}

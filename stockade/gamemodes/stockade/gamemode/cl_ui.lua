@@ -177,6 +177,19 @@ function UI.Wrap(text, font, width)
             else
                 line = try
             end
+            -- a stretch wider than the plate on its own (Chinese has no spaces): cut between two letters
+            while surface.GetTextSize(line) > width do
+                local cut
+                for a in string.gmatch(line, "()[%z\1-\127\194-\244][\128-\191]*") do
+                    if a > 1 then
+                        if surface.GetTextSize(string.sub(line, 1, a - 1)) > width then break end
+                        cut = a
+                    end
+                end
+                if not cut then break end
+                out[#out + 1] = string.sub(line, 1, cut - 1)
+                line = string.sub(line, cut)
+            end
         end
         out[#out + 1] = line
     end

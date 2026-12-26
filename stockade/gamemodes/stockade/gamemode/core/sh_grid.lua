@@ -14,12 +14,14 @@ SK.GridMeta = Grid
 -- terrain: 0 open ground, 1 blocked (walls, cliffs, props), 2 walkable but no base (low ceiling), 3 water
 SK.TER_WATER = 3
 SK.TER_STEEP = 4 -- steep slope or ledge: climbed slowly on foot, never by horses or engines, never built on
-SK.MAX_FIELD = 320 -- largest field side the server will build, in cells
+SK.MAX_FIELD = 360 -- largest field side the server will build, in cells
 function SK.Solid(t) return t == 1 or t == 3 end
 
 function SK.NewGrid(W, H, ox, oy, oz, hz, ter)
     local G = setmetatable({W = W, H = H, N = W * H, ox = ox or 0, oy = oy or 0, oz = oz or 0}, Grid)
     G.hz, G.ter, G.occ, G.blk = {}, {}, {}, {}
+    -- lay: bridge or road pieces by cell (under whatever stands there); under: what a finished bridge covers
+    G.lay, G.under, G.road = {}, {}, {}
     for i = 1, G.N do
         G.hz[i] = hz and hz[i] or G.oz
         G.ter[i] = ter and ter[i] or 0
@@ -57,10 +59,17 @@ function Grid:Height(x, y)
     end
     -- a wall, a roof or a pit next door must not lift or sink whoever stands here
     local own = h(floor(x), floor(y))
-    local raw = h
+    local raw, under = h, self.under
+    local mine = self:Idx(floor(x), floor(y))
+    local deck, wet = mine and under[mine] ~= nil, mine and self.ter[mine] == 3
     h = function(cx, cy)
         local v = raw(cx, cy)
         if v - own > 70 or own - v > 70 then return own end
+        -- planks end where they end: they neither sag towards the water nor pull it up
+        if deck or wet then
+            local j = self:Idx(cx, cy)
+            if j and ((deck and self.ter[j] == 3) or (wet and under[j])) then return own end
+        end
         return v
     end
     local a, b = h(x0, y0), h(x0 + 1, y0)
@@ -77,13 +86,13 @@ function Grid:Top(x, y)
 end
 
 -- can a footprint go here? (terrain only + occupancy; ignore = function(id) -> true to ignore an occupant)
-function Grid:AreaFree(x, y, w, h, ignore, flatTol, tall, steep)
+function Grid:AreaFree(x, y, w, h, ignore, flatTol, tall, steep, deck)
     local lo, hi = math.huge, -math.huge
     for yy = y, y + h - 1 do
         for xx = x, x + w - 1 do
             local i = self:Idx(xx, yy)
             if not i then return false, "edge" end
-            if self.ter[i] ~= 0 and not (steep and self.ter[i] == 4) then return false, "terrain" end
+            if self.ter[i] ~= 0 and not (steep and self.ter[i] == 4) and not (deck and self.under[i]) then return false, "terrain" end
             -- indoors: under a ceiling the building has to fit
             if tall and self.head and self.head[i] and self.head[i] < tall then return false, "ceiling" end
             local o = self.occ[i]
@@ -199,6 +208,32 @@ local DIRS = {{1, 0, 1}, {-1, 0, 1}, {0, 1, 1}, {0, -1, 1}, {1, 1, 1.4142}, {1, 
 -- cost(i) -> nil (blocked) or a step cost multiplier (1 = normal).
 -- goalFn(x, y) -> true when reached. hx, hy: heuristic target.
 -- Returns a list of cell indices from start (exclusive) to goal, plus "partial" flag.
+-- a cell of road laid (whose it is) or taken up (nil). Kept in blocks of eight as well, to know at a glance where roads are
+function Grid:SetRoad(i, f)
+    if (self.road[i] ~= nil) ~= (f ~= nil) then
+        local x, y = self:XY(i)
+        local k = floor(y / 8) * 1000 + floor(x / 8)
+        self.roadB = self.roadB or {}
+        local n = (self.roadB[k] or 0) + (f and 1 or -1)
+        self.roadB[k] = n > 0 and n or nil
+    end
+    self.road[i] = f
+end
+
+-- is there a road worth looking for anywhere along the way?
+function Grid:RoadNear(x0, y0, x1, y1)
+    local B = self.roadB
+    if not B or not next(B) then return false end
+    local n = max(1, floor(max(abs(x1 - x0), abs(y1 - y0)) / 8))
+    for s = 0, n do
+        local bx, by = floor((x0 + (x1 - x0) * s / n) / 8), floor((y0 + (y1 - y0) * s / n) / 8)
+        for dy = -1, 1 do
+            for dx = -1, 1 do if B[(by + dy) * 1000 + bx + dx] then return true end end
+        end
+    end
+    return false
+end
+
 function Grid:FindPath(sx, sy, cost, goalFn, hx, hy, limit)
     local W, H = self.W, self.H
     local start = self:Idx(sx, sy)
@@ -210,6 +245,8 @@ function Grid:FindPath(sx, sy, cost, goalFn, hx, hy, limit)
     gs[start], par[start], stamp[start], closed[start] = 0, 0, gen, 0
     -- On a long march it leans toward the goal: a hair off the very shortest way, for a fraction of the search.
     local lean = 1 + 0.35 * min(1, max(0, max(abs(sx - hx), abs(sy - hy)) - 12) / 30)
+    -- with a road about, a step may cost less than a step: look wider, or the road beside the way is never found
+    if max(abs(sx - hx), abs(sy - hy)) > 10 and self:RoadNear(sx, sy, hx, hy) then lean = SK.ROAD_COST + 0.05 end
     local function hcost(x, y)
         local dx, dy = abs(x - hx), abs(y - hy)
         return ((dx + dy) + (1.4142 - 2) * min(dx, dy)) * lean
@@ -272,15 +309,16 @@ function Grid:FindPath(sx, sy, cost, goalFn, hx, hy, limit)
     return out, partial
 end
 
--- true if every cell crossed by the segment is passable with cost exactly 1. rad: half the width of whoever
--- walks it, so the whole body stays clear of walls, not only its middle
-function Grid:LineClear(x0, y0, x1, y1, cost, rad)
+-- true if every cell crossed by the segment is open, even ground (cost 1, or less on a road). rad: half the width
+-- of whoever walks it, so the whole body stays clear of walls, not only its middle. paved: how many cells of road
+-- the straight line must still tread, so nobody is led off a road for the sake of a shorter line.
+function Grid:LineClear(x0, y0, x1, y1, cost, rad, paved)
     local dx, dy = x1 - x0, y1 - y0
     local len = sqrt(dx * dx + dy * dy)
     if len < 0.001 then return true end
     local steps = math.ceil(len * 3)
     local W = self.W
-    local last = -1
+    local last, on, was = -1, 0, -1
     for s = 0, steps do
         local t = s / steps
         local px, py = x0 + dx * t, y0 + dy * t
@@ -292,11 +330,12 @@ function Grid:LineClear(x0, y0, x1, y1, cost, rad)
             local i = qy * W + qx + 1
             if i ~= last then
                 local c = cost(i)
-                if c ~= 1 then return false end
+                if c == nil or c > 1 then return false end
+                if k == 1 and paved and c < 1 and i ~= was then on, was = on + 1, i end
             end
         end
     end
-    return true
+    return not paved or on >= paved
 end
 
 -- Turn a cell path into waypoints (cell centres), skipping corners we can see past.
@@ -306,6 +345,14 @@ function Grid:Smooth(sx, sy, cells, cost, rad)
         local x, y = self:XY(cells[k])
         pts[k] = {x + 0.5, y + 0.5, cells[k]}
     end
+    -- how many cells of road there are up to each step (nil: no roads on this way)
+    local sum
+    if next(self.road) then
+        local n = 0
+        sum = {[0] = 0}
+        for j = 1, #cells do if self.road[cells[j]] then n = n + 1 end sum[j] = n end
+        if n < 3 then sum = nil end
+    end
     local out = {}
     local cx, cy = sx, sy
     local k = 1
@@ -313,7 +360,8 @@ function Grid:Smooth(sx, sy, cells, cost, rad)
         local far = k
         local lim = min(#pts, k + 14)
         for j = lim, k + 1, -1 do
-            if cost(pts[j][3]) == 1 and self:LineClear(cx, cy, pts[j][1], pts[j][2], cost, rad) then far = j break end
+            local paved = sum and sum[j] - sum[k - 1] - 1
+            if (cost(pts[j][3]) or 9) <= 1 and self:LineClear(cx, cy, pts[j][1], pts[j][2], cost, rad, paved and paved > 1 and paved * 0.8 or nil) then far = j break end
         end
         out[#out + 1] = pts[far]
         cx, cy = pts[far][1], pts[far][2]
@@ -331,7 +379,7 @@ function Grid:NearestOpen(x, y, cost, maxR, taken)
             for dx = -r, r do
                 if max(abs(dx), abs(dy)) == r then
                     local i = self:Idx(x + dx, y + dy)
-                    if i and cost(i) == 1 and not (taken and taken[i]) then
+                    if i and (cost(i) or 9) <= 1 and not (taken and taken[i]) then
                         local d = dx * dx + dy * dy
                         if not bestD or d < bestD then bestI, bestD = i, d end
                     end

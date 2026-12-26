@@ -12,7 +12,8 @@ if hasattr(sys.stdout, "buffer"):
     sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", line_buffering=True)
 HERE = os.path.dirname(os.path.abspath(__file__))
 GM = os.path.join(HERE, "..", "stockade", "gamemodes", "stockade", "gamemode")
-CORE = ["core/sh_defs.lua", "core/sh_grid.lua", "core/sh_match.lua", "core/sh_terrain.lua", "core/sh_sim.lua", "core/sh_wild.lua", "core/sh_ai.lua",
+CORE = ["core/sh_defs.lua", "core/sh_grid.lua", "core/sh_works.lua", "core/sh_match.lua", "core/sh_terrain.lua", "core/sh_sim.lua", "core/sh_men.lua",
+        "core/sh_wild.lua", "core/sh_trade.lua", "core/sh_ai.lua", "core/sh_water.lua",
         "core/sh_scenario.lua"]
 
 

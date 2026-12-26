@@ -38,7 +38,7 @@ function Match:LOS(u, e, eye)
         ty = max(e.y, min(e.y + e.h - 0.01, u.y))
     end
     local arc = u.def.proj and SK.ShotArc(u.def.proj, dist(u.x, u.y, tx, ty)) or 0
-    local ok = self.G:Sight(u.x, u.y, tx, ty, eye or 56, e.kind == "b" and 60 or 40, arc)
+    local ok = self.G:Sight(u.x, u.y, tx, ty, eye or (u.wall and 130) or 56, e.kind == "b" and 60 or (e.wall and 100) or 40, arc)
     u.los = {id = e.id, t = self.t + 0.5, ok = ok}
     return ok
 end
@@ -135,7 +135,7 @@ function Match:NearestEnemy(f, x, y, r, kinds, filter)
                             local u = l[k]
                             local d = (u.x - x) ^ 2 + (u.y - y) ^ 2
                             -- deer are game, not foes: they are hunted when somebody says so
-                            if d <= r2 and (not bd or d < bd) and not u.def.tame and units[u.id] and self:Enemy(f, u.f) and (not filter or filter(u)) then
+                            if d <= r2 and (not bd or d < bd) and not u.def.tame and not u.quiet and units[u.id] and self:Enemy(f, u.f) and (not filter or filter(u)) then
                                 best, bd = u, d
                             end
                         end
@@ -150,7 +150,7 @@ function Match:NearestEnemy(f, x, y, r, kinds, filter)
         local e = foe[b.f]
         -- nobody sets about the roofs of a free village by himself
         if e == nil then e = b.f ~= 0 and self:Enemy(f, b.f) foe[b.f] = e end
-        if e and not b.def.hall then
+        if e and not b.def.hall and not b.def.line then
             local d = RectDist(x, y, b.x, b.y, b.w, b.h)
             -- the filter may look for a clear line to it, so it is asked last
             if d <= r and (not bd or d * d < bd) and (not filter or filter(b)) then best, bd = b, d * d end
@@ -294,6 +294,10 @@ function Match:MoveTo(u, goal, dt, breach)
         local due = max(0, (goal.ref or 0) - goal.spd * (self.t - (goal.t0 or self.t)))
         if far <= due + 2.5 then speed = goal.spd end
     end
+    if u.def.class == "cavalry" then speed = speed * (1 + self:Mod(F, "cavspeed")) end
+    -- good stones underfoot
+    if here and G.road[here] then speed = speed * SK.ROAD_SPEED end
+    if u.laden then speed = speed * u.laden end
     local step = speed * dt
     local dx, dy = wp[1] - u.x, wp[2] - u.y
     local d = sqrt(dx * dx + dy * dy)
@@ -347,7 +351,7 @@ function Match:ComputePath(u, goal, cost)
         local gx, gy = floor(goal.x), floor(goal.y)
         local gi = G:Idx(gx, gy)
         if not gi then return false end
-        if cost(gi) ~= 1 then
+        if (cost(gi) or 9) > 1 then
             local j = G:NearestOpen(goal.x, goal.y, cost, 12)
             if not j then return false end
             gx, gy = G:XY(j)
@@ -433,7 +437,7 @@ end
 
 function Match:AttackPower(u, e)
     local F = self.factions[u.f]
-    local d = u.def
+    local d = self:Arms(u)
     local p = d.atk
     if d.dmg == "m" then p = p + self:Mod(F, "matk") elseif d.dmg == "p" then p = p + self:Mod(F, "ratk") end
     if e.kind == "u" then
@@ -441,6 +445,7 @@ function Match:AttackPower(u, e)
         p = p + ((d.bonus and d.bonus[e.def.class]) or 0)
     else
         p = p * (d.bld or 0.3)
+        if d.class == "siege" then p = p * (1 + self:Mod(F, "siege")) end
         if d.vsTower and e.t == "tower" then p = p * d.vsTower end
         if (e.def.wall or e.def.gate) and d.dmg ~= "s" then p = p * 0.6 end
     end
@@ -492,6 +497,8 @@ function Match:Hurt(e, amount, dtype, f, src)
     local dmg = amount
     if e.kind == "u" then dmg = max(1, amount - self:Armor(e, dtype)) end
     if e.linked then dmg = dmg * SK.LINK_GUARD end
+    if e.wall then dmg = dmg * SK.WALL_COVER end        -- the merlons take their share
+    if e.def.horse then e.quiet = nil end
     if dmg <= 0 then return end
     e.hp = e.hp - dmg
     e.hitAt = self.t
@@ -500,7 +507,7 @@ function Match:Hurt(e, amount, dtype, f, src)
         F.hurtAt, F.hurtX, F.hurtY, F.hurtBy = self.t, e.x + (e.w or 0) / 2, e.y + (e.h or 0) / 2, f
         if self.t - F.lastAlert > 14 then
             F.lastAlert = self.t
-            self:Emit({"alert", e.f, F.hurtX, F.hurtY, e.kind})
+            self:Emit({"alert", e.f, F.hurtX, F.hurtY, e.def.trade and "c" or e.kind})
         end
         if e.f ~= 0 and src and self:Enemy(e.f, src.f) then self:CallGuard(e.f, src, F.hurtX, F.hurtY) end
     end
@@ -518,7 +525,7 @@ end
 
 function Match:Strike(u, e)
     local F = self.factions[u.f]
-    local d = u.def
+    local d = self:Arms(u)
     local power = self:AttackPower(u, e)
     if power <= 0 then return end
     if d.proj then
@@ -584,7 +591,9 @@ function H.move(M, u, o, dt)
         u.scan = (u.scan or 0) - dt
         if u.scan <= 0 then
             u.scan = 0.5
+            local short = u.def.range < 1.5
             local e = M:NearestEnemy(u.f, u.x, u.y, u.def.sight, u.def.onlyBuildings and "b" or nil, function(x)
+                if x.wall and short then return false end       -- out of a sword's reach up there
                 return not (x.kind == "b" and (x.def.wall) and not u.def.onlyBuildings)
             end)
             if e then
@@ -610,20 +619,34 @@ function H.attack(M, u, o, dt)
     local e = M.ents[o.id]
     if not e or e.kind == "n" or not M:Enemy(u.f, e.f) or M:Peace() then return true end
     if u.def.onlyBuildings and e.kind ~= "b" then return true end
-    if e.kind == "u" and u.def.atk <= 0 then return true end
+    if u.def.atk <= 0 then return true end
     local F = M.factions[u.f]
-    local range = u.def.range
-    if u.def.dmg == "p" then range = range + M:Mod(F, "rrange") end
+    local arms = M:Arms(u)
+    local range = arms.range
+    if arms.dmg == "p" then range = range + M:Mod(F, "rrange") end
+    if u.wall then range = range + SK.TALL_WALL end
+    if e.wall and range < 1.5 then
+        -- a man up on the wall: whoever has only a blade goes for the stones under him, if he was sent to
+        if o.auto then return true end
+        o.id, u.path = e.wall, nil
+        return false
+    end
     local gap = M:Gap(u, e)
     if o.leash and o.ox and dist(u.x, u.y, o.ox, o.oy) > o.leash then return true end
     -- arrows need a clear line; catapults lob over anything their side has spotted
     local blind = false
     if range >= 1.5 then
-        if u.def.dmg == "p" then
+        if arms.dmg == "p" then
             blind = not M:LOS(u, e)
         else
             blind = not M:Visible(u.f, e.x + (e.w or 0) / 2, e.y + (e.h or 0) / 2)
         end
+    end
+    if u.wall and (blind or gap > range + 0.05) then
+        -- he holds his place; only a plain order brings him down
+        if o.auto then return true end
+        M:OffWall(u)
+        return false
     end
     if blind and gap <= range + 0.05 then
         local r, w = M:MoveTo(u, goalFor(e, 0.6), dt, u.def.class ~= "worker")
@@ -654,7 +677,7 @@ function H.attack(M, u, o, dt)
         end
         u.aimT = M.t
         if u.cd <= 0 then
-            u.cd = u.def.cd
+            u.cd = arms.cd
             M:Strike(u, e)
         end
         return false
@@ -720,7 +743,7 @@ local function gatherSpot(M, u, n)
     local mine = n.spots[u.id]
     if mine then
         local i = G:Idx(mine[1], mine[2])
-        if i and cost(i) == 1 then return mine end
+        if i and (cost(i) or 9) <= 1 then return mine end
         n.spots[u.id] = nil
     end
     local taken = {}
@@ -734,7 +757,7 @@ local function gatherSpot(M, u, n)
             if dx ~= 0 or dy ~= 0 then
                 local x, y = n.x + dx, n.y + dy
                 local i = G:Idx(x, y)
-                if i and cost(i) == 1 and not taken[x * 8192 + y] then
+                if i and (cost(i) or 9) <= 1 and not taken[x * 8192 + y] then
                     local d = (x + 0.5 - u.x) ^ 2 + (y + 0.5 - u.y) ^ 2 + ((dx ~= 0 and dy ~= 0) and 0.8 or 0)
                     if not bd or d < bd then best, bd = {x, y}, d end
                 end
@@ -762,7 +785,7 @@ function nextNode(M, u, o)
                         for dy = -1, 1 do
                             for dx = -1, 1 do
                                 local i = G:Idx(n.x + dx, n.y + dy)
-                                if i and cost(i) == 1 then best, bd = n, d return end
+                                if i and (cost(i) or 9) <= 1 then best, bd = n, d return end
                             end
                         end
                     end
@@ -894,7 +917,7 @@ end
 function H.board(M, u, o, dt)
     local ship = M.units[o.id]
     if not ship or ship.f ~= u.f or not ship.def.cargo or u.def.naval then return true end
-    if (ship.cargoPop or 0) + u.def.pop > ship.def.cargo then return true end
+    if (ship.cargoPop or 0) + u.def.pop > M:CargoRoom(ship) then return true end
     local d = dist(u.x, u.y, ship.x, ship.y)
     if d <= 2.2 or (#ship.ord == 0 and d <= SK.SHORE_GAP + (o.here and 1.8 or 1)) then
         M:Board(u, ship)
@@ -1029,7 +1052,7 @@ local function buildSpot(M, u, b, from, wx, wy)
     for k = 1, n do
         local c = ring[k]
         local i = G:Idx(c[1], c[2])
-        if i and not taken[k] and cost(i) == 1 and not (u.noSpot and u.noSpot[b.id * 64 + k]) then
+        if i and not taken[k] and (cost(i) or 9) <= 1 and not (u.noSpot and u.noSpot[b.id * 64 + k]) then
             local d
             if from and mine then
                 local away = min((k - mine) % n, (mine - k) % n)
@@ -1215,6 +1238,18 @@ function H.build(M, u, o, dt)
             b.prog = 1
             b.done = true
             M.linkDirty = true
+            if b.def.line then
+                -- a stretch of road is ground from now on; a stretch of bridge stands and can be broken again
+                if b.def.deck then M:DeckLaid(b)
+                else
+                    local i, f = b.cell, b.f
+                    M:RemoveBuilding(b, true)
+                    M.G:SetRoad(i, f)
+                    M:Emit({"road", i, 1})
+                end
+                nextSite(M, u, b)
+                return true
+            end
             if b.def.wall or b.def.gate then
                 -- the work was open to walk through; now it is a wall: whoever stands in it steps out
                 for _, v in pairs(M.units) do
@@ -1255,6 +1290,7 @@ function H.farm(M, u, o, dt)
         u.path = nil
         return false
     end
+    if b.def.fish then return M:FishAt(u, o, b, dt) end
     -- walk to a spot that wanders over the field while working; each pair of hands keeps to its own row
     local ph = (M.t * 0.05 + u.id * 0.37) % 1
     local sx = b.x + 0.8 + (b.w - 1.6) * ph
@@ -1279,6 +1315,47 @@ function H.farm(M, u, o, dt)
     return false
 end
 
+-- the banks beside a fishing hut where one can stand with a line in the water
+function Match:FishSpots(b)
+    if b.banks and (b.banksAt or 0) > self.t then return b.banks end
+    b.banksAt = self.t + 20
+    local G, cost, l = self.G, self:Cost(b.f, false), {}
+    local cx, cy = b.x + b.w / 2, b.y + b.h / 2
+    for y = b.y - 2, b.y + b.h + 1 do
+        for x = b.x - 2, b.x + b.w + 1 do
+            local i = G:Idx(x, y)
+            if i and (cost(i) or 9) <= 1 and not G.under[i] then
+                local wx, wy
+                for _, d in ipairs({{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) do
+                    local j = G:Idx(x + d[1], y + d[2])
+                    if j and G.ter[j] == 3 then wx, wy = d[1], d[2] break end
+                end
+                if wx then l[#l + 1] = {x + 0.5 + wx * 0.2, y + 0.5 + wy * 0.2, atan2(wy, wx), (x + 0.5 - cx) ^ 2 + (y + 0.5 - cy) ^ 2} end
+            end
+        end
+    end
+    table.sort(l, function(p, q) if p[4] ~= q[4] then return p[4] < q[4] end if p[1] ~= q[1] then return p[1] < q[1] end return p[2] < q[2] end)
+    b.banks = l
+    return l
+end
+
+function Match:FishAt(u, o, b, dt)
+    local l = self:FishSpots(b)
+    if #l == 0 then u.anim = A.idle return true end
+    -- a little apart from one another, when the bank is long enough
+    local k = (u.farmRow or 0) * (#l >= self:FarmRoom(b) * 2 and 2 or 1) % #l + 1
+    local sp = l[k]
+    local r = self:MoveTo(u, {x = sp[1], y = sp[2], r = 0.3, key = "fish" .. b.id .. ":" .. k}, dt, false)
+    if r == "fail" then b.banksAt = 0 return true end
+    if r ~= "arrived" then return false end
+    u.path = nil
+    u.yaw, u.anim = sp[3], A.farm
+    local F = self.factions[u.f]
+    if not u.carry or u.carry.r ~= "food" then u.carry = {r = "food", n = 0} end
+    u.carry.n = u.carry.n + SK.FISH_RATE * (1 + self:Mod(F, "g_fish")) * (F.gmul or 1) * dt
+    return false
+end
+
 function Match:ReleaseFarm(u)
     if u.farm then
         local b = self.blds[u.farm]
@@ -1299,6 +1376,7 @@ end
 
 -- how many a farm takes: one, and one more for each tech of the mill
 function Match:FarmRoom(b)
+    if b.def.hands then return b.def.hands end
     local F = self.factions[b.f]
     return 1 + (F and self:Mod(F, "farmhands") or 0)
 end
@@ -1348,6 +1426,7 @@ function Match:UnitIdle(u, dt)
     u.path = nil
     if u.def.beast then return self:BeastIdle(u, dt) end
     if u.def.heal then return self:DoctorIdle(u, dt) end
+    if u.def.trade then return self:CartIdle(u, dt) end
     if u.def.class == "worker" then
         -- a plot of ours lies started and nobody is at it: no need to be told
         u.scan = (u.scan or 0) - dt
@@ -1368,12 +1447,17 @@ function Match:UnitIdle(u, dt)
     u.scan = (u.scan or 0) - dt
     if u.scan > 0 then return end
     u.scan = 0.5 + self.rng() * 0.2
-    local e = self:NearestEnemy(u.f, u.x, u.y, u.def.sight, u.def.onlyBuildings and "b" or nil, function(x)
+    local look, short = u.def.sight, u.def.range < 1.5
+    if u.wall then
+        look = self:Arms(u).range + SK.TALL_WALL + (u.def.dmg == "p" and self:Mod(self.factions[u.f], "rrange") or 0)
+    end
+    local e = self:NearestEnemy(u.f, u.x, u.y, look, u.def.onlyBuildings and "b" or nil, function(x)
+        if x.wall and short then return false end
         if x.kind == "b" and x.def.wall and not u.def.onlyBuildings then return false end
         return self:Visible(u.f, x.x + (x.w or 0) / 2, x.y + (x.h or 0) / 2) and self:LOS(u, x)
     end)
     if e then
-        self:Give(u, {t = "attack", id = e.id, auto = true, leash = u.def.sight * 1.6, ox = u.x, oy = u.y, home = true})
+        self:Give(u, {t = "attack", id = e.id, auto = true, leash = u.def.sight * 1.6, ox = u.x, oy = u.y, home = not u.wall or nil})
     end
 end
 
@@ -1449,6 +1533,7 @@ function Match:UnitThink(u, dt)
             self:UnitIdle(u, dt)
             return
         end
+        if u.wall and o.t ~= "attack" then self:OffWall(u) end
         local h = H[o.t]
         local px, py = u.x, u.y
         local done = (not h) or h(self, u, o, dt)
@@ -1483,7 +1568,7 @@ function Match:Separate()
     for _, l in pairs(self.bk) do
         for a = 1, #l do
             local u = l[a]
-            if tick - u.stir <= 2 then
+            if tick - u.stir <= 2 and not u.wall then
             local ra, ux0, uy0, um, uid = u.def.radius, u.x, u.y, u.moved, u.id
             local reach = ra + 0.5
             for by = floor((uy0 - reach) / BUCKET), floor((uy0 + reach) / BUCKET) do
@@ -1492,7 +1577,7 @@ function Match:Separate()
             for m = 1, near and #near or 0 do
                 local v = near[m]
                 -- two that are both walking pass through each other's elbows, as people do
-                if not (um and v.moved) and v ~= u and (v.id > uid or tick - v.stir > 2) then
+                if not (um and v.moved) and v ~= u and not v.wall and (v.id > uid or tick - v.stir > 2) then
                     local dx, dy = v.x - u.x, v.y - u.y
                     local rr = ra + v.def.radius
                     local d2 = dx * dx + dy * dy
@@ -1510,7 +1595,7 @@ function Match:Separate()
                         local function try(w, sx, sy, k)
                             local nx, ny = w.x + sx * k, w.y + sy * k
                             local i = G:Idx(floor(nx), floor(ny))
-                            if i and self:UCost(w, false)(i) == 1 then w.x, w.y = nx, ny self:Unclip(w) end
+                            if i and (self:UCost(w, false)(i) or 9) <= 1 then w.x, w.y = nx, ny self:Unclip(w) end
                         end
                         try(u, -ux, -uy, wu / tot * 2)
                         try(v, ux, uy, wv / tot * 2)
@@ -1581,7 +1666,8 @@ function Match:BuildingThink(b, dt)
                 b.housed = true
             else
                 b.housed = false
-                it.left = it.left - dt
+                -- a levy fills the ranks sooner
+                it.left = it.left - dt * (1 + self:Mod(F, "train"))
                 if it.left <= 0 then
                     if self:SpawnFrom(b, it.id) then table.remove(b.q, 1) end
                 end
@@ -1637,7 +1723,7 @@ function Match:BuildingThink(b, dt)
             local open = b.mode == "open"
             if b.mode == "auto" then
                 self:UnitsNear(b.x + b.w / 2, b.y + b.h / 2, 2.4, function(u)
-                    if self:Allied(u.f, b.f) then open = true return true end
+                    if self:Allied(u.f, b.f) or (u.def.horse and #u.ord > 0) then open = true return true end
                 end)
             end
             b.open = open
@@ -1693,7 +1779,7 @@ function Match:UpdateVision(slot)
             local k = floor(u.x / 2) + floor(u.y / 2) * 4096 + floor(u.def.sight) * 16777216
             local o = l[k]
             if not o or u.id < o.id then l[k] = u end
-        elseif vg and turn[vg] then mark(vg, u.x, u.y, u.def.sight * dim, u.def.class == "cavalry" and 80 or 56) end
+        elseif vg and turn[vg] then mark(vg, u.x, u.y, u.def.sight * dim, u.wall and 130 or (u.def.class == "cavalry" and 80 or 56)) end
     end
     for vg, l in pairs(by) do
         for _, u in pairs(l) do mark(vg, u.x, u.y, u.def.sight * dim, u.def.class == "cavalry" and 80 or 56) end
@@ -1799,7 +1885,7 @@ function Match:Score(F)
             for _, v in pairs(u.def.cost) do mil = mil + v end
         end
     end
-    return floor((g.wood + g.stone + g.iron + g.food) * 0.5 + mil * 0.5 + F.stats.kills * 10 + F.stats.razed * 40 +
+    return floor((g.wood + g.stone + g.iron + g.food + (g.gold or 0) * 2) * 0.5 + mil * 0.5 + F.stats.kills * 10 + F.stats.razed * 40 +
         F.stats.techs * 60)
 end
 

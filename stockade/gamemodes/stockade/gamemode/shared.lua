@@ -6,15 +6,17 @@ GM.Website = ""
 GM.TeamBased = false
 
 SK = SK or {}
-SK.Version = "1.3.1"
+SK.Version = "1.4.0"
 
 SK.Files = {
-    shared = {"core/sh_defs.lua", "core/sh_grid.lua", "core/sh_match.lua", "core/sh_terrain.lua", "sh_lang.lua", "sh_perm.lua", "sh_net.lua",
-        "sh_rigs.lua", "sh_rigs2.lua", "sh_props.lua", "sh_props2.lua", "sh_walk.lua"},
-    server = {"core/sh_sim.lua", "core/sh_wild.lua", "core/sh_ai.lua", "core/sh_scenario.lua", "sv_store.lua", "sv_field.lua",
+    shared = {"core/sh_defs.lua", "core/sh_grid.lua", "core/sh_works.lua", "core/sh_match.lua", "core/sh_terrain.lua", "sh_lang.lua",
+        "sh_lang_es.lua", "sh_lang_fr.lua", "sh_lang_de.lua", "sh_lang_pl.lua", "sh_lang_tr.lua", "sh_lang_uk.lua", "sh_lang_ru.lua", "sh_lang_zh.lua",
+        "sh_perm.lua", "sh_net.lua",
+        "sh_rigs.lua", "sh_rigs2.lua", "sh_rigs3.lua", "sh_props.lua", "sh_props2.lua", "sh_walk.lua"},
+    server = {"core/sh_sim.lua", "core/sh_men.lua", "core/sh_wild.lua", "core/sh_trade.lua", "core/sh_ai.lua", "core/sh_water.lua", "core/sh_scenario.lua", "sv_store.lua", "sv_field.lua",
         "sv_lobby.lua", "sv_match.lua", "sv_orders.lua", "sv_editor.lua", "sv_player.lua"},
     client = {"cl_fonts.lua", "cl_uidata.lua", "cl_icons.lua", "cl_ui.lua", "cl_sound.lua", "cl_state.lua", "cl_assets.lua",
-        "cl_mountain.lua", "cl_world.lua", "cl_fx.lua", "cl_cam.lua", "cl_input.lua", "cl_hud.lua", "cl_walk.lua", "cl_tags.lua", "cl_admin.lua", "cl_lobby.lua", "cl_results.lua",
+        "cl_mountain.lua", "cl_world.lua", "cl_water.lua", "cl_works.lua", "cl_life.lua", "cl_smoke.lua", "cl_fx.lua", "cl_cam.lua", "cl_input.lua", "cl_hud.lua", "cl_walk.lua", "cl_tags.lua", "cl_admin.lua", "cl_arms.lua", "cl_lobby.lua", "cl_results.lua",
         "cl_manual.lua", "cl_editor.lua", "cl_settings.lua", "cl_voice.lua"},
 }
 

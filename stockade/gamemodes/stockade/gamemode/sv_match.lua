@@ -40,16 +40,16 @@ function SK.StartMatch(byPly)
         withRect(sc.field)
     else
         local cached = SK.CachedField()
-        local want = math.Clamp(64 + players * 10, 72, SK.Config.maxField)
+        local want = SK.WantField(players)
         if SK.Config.fieldMode == "whole" then want = SK.Config.maxField end
-        if cached and cached.W and cached.v == 2 and cached.mode == SK.Config.fieldMode and cached.W >= math.min(want, cached.maxW or want) then
+        if cached and cached.W and cached.v == 3 and cached.mode == SK.Config.fieldMode and cached.W >= math.min(want, cached.maxW or want) then
             withRect(cached)
         else
             SK.DetectField(players, function(rect)
                 if rect then
                     rect.maxW = math.max(rect.W, rect.H)
                     rect.mode = SK.Config.fieldMode
-                    rect.v = 2
+                    rect.v = 3
                     SK.CacheField(rect)
                 end
                 withRect(rect)
@@ -74,7 +74,7 @@ function SK.BuildMatch(rect, hz, ter, sc, tall, info)
                 local p = SK.PlayerBySid(s.sid)
                 name = IsValid(p) and SK.Nick(p) or s.name
             end
-            slots[#slots + 1] = {name = name, col = s.col, team = s.team, kind = s.kind, ai = s.ai, sid = s.sid}
+            slots[#slots + 1] = {name = name, col = s.col, team = s.team, kind = s.kind, ai = s.ai, sid = s.sid, own = s.realm, em = s.em, rgb = s.rgb}
             map[#slots] = k
         end
     end
@@ -84,9 +84,11 @@ function SK.BuildMatch(rect, hz, ter, sc, tall, info)
     local ri, li = 0, math.random(0, #SK.AI_LORDS - 1)
     for _, sl in ipairs(slots) do
         if sl.kind == "ai" then
-            sl.realm = sl.name
+            sl.realm = sl.own or sl.name
             li = li + 1
             sl.king = SK.AI_LORDS[li % #SK.AI_LORDS + 1]
+        elseif sl.own then
+            sl.realm, sl.king = sl.own, sl.name
         else
             repeat ri = ri + 1 until not usedRealm[SK.REALMS[(ri - 1) % #SK.REALMS + 1]] or ri > #SK.REALMS * 2
             sl.realm = SK.REALMS[(ri - 1) % #SK.REALMS + 1]
@@ -149,7 +151,7 @@ function SK.EndMatch(reason)
         local res = {reason = reason or "over", t = floor(M.t), winners = M.winners or {}, factions = {}, seed = M.seed,
             map = game.GetMap()}
         for _, F in ipairs(M.factions) do
-            res.factions[#res.factions + 1] = {name = F.name, col = F.col, team = F.team, kind = F.kind, ai = F.ai,
+            res.factions[#res.factions + 1] = {name = F.name, realm = F.realm, em = F.em, rgb = F.rgb, col = F.col, team = F.team, kind = F.kind, ai = F.ai,
                 alive = F.alive, sid = F.sid or "", stats = F.stats, score = M:Score(F), diedAt = F.diedAt and floor(F.diedAt) or -1}
         end
         SK.Results = res
@@ -195,8 +197,18 @@ function SK.SendInit(ply)
     local G = M.G
     local hz = {}
     for i = 1, G.N do hz[i] = floor(G.hz[i] - G.oz + 0.5) end
+    -- the land as it lies: what was built over the water comes in a list of its own. 6 and 7: water and fords we made
     local ter = {}
-    for i = 1, G.N do ter[i] = G.ter[i] end
+    for i = 1, G.N do
+        local u = G.under[i]
+        local v = u and u[1] or G.ter[i]
+        if u then hz[i] = floor(u[2] - G.oz + 0.5) end
+        local w = G.gw and G.gw[i]
+        ter[i] = w == 1 and v == 3 and 6 or (w == 2 and v == 2 and 7 or v)
+    end
+    local decks, roads = {}, {}
+    for i in pairs(G.under) do decks[#decks + 1] = i decks[#decks + 1] = floor(G.hz[i] - G.oz + 0.5) end
+    for i in pairs(G.road) do roads[#roads + 1] = i end
     local nodes = {}
     for id, n in pairs(M.nodes) do
         -- what came up during the match is told apart, as it is seen
@@ -219,11 +231,11 @@ function SK.SendInit(ply)
     local facs = {}
     for _, F in ipairs(M.factions) do
         facs[#facs + 1] = {name = F.name, col = F.col, team = F.team, kind = F.kind, ai = F.ai, sid = F.sid or "",
-            realm = F.realm or F.name, king = F.king or F.name,
+            realm = F.realm or F.name, king = F.king or F.name, em = F.em, rgb = F.rgb,
             sx = F.start[1], sy = F.start[2], alive = F.alive}
     end
     SK.SendBig("init", {W = G.W, H = G.H, CS = SK.CELL, ox = G.ox, oy = G.oy, oz = G.oz, hz = table.concat(hz, ","),
-        ter = table.concat(ter), tall = tall, head = head, mt = SK.PackMountains(G.mt, G.N), nodes = nodes, chests = chests, factions = facs, set = M.set, t = M.t, seen = ply and seenBy(ply) or nil}, ply)
+        ter = table.concat(ter), decks = decks, roads = roads, tall = tall, head = head, mt = SK.PackMountains(G.mt, G.N), nodes = nodes, chests = chests, factions = facs, set = M.set, t = M.t, seen = ply and seenBy(ply) or nil}, ply)
     SK.SentN = SK.SentN or {}
     if ply then SK.SentB[ply:SteamID64()], SK.SentN[ply:SteamID64()] = {}, {} else SK.SentB, SK.SentN = {}, {} end
     if SK.ForgetState then SK.ForgetState(ply and ply:SteamID64()) end
@@ -300,6 +312,7 @@ local function writeBuilding(b, own)
     net.WriteBit(b.linked or (b.links or 0) >= SK.LINK_MIN)
     net.WriteUInt(b.lvl or 0, 2)
     net.WriteBit(b.village ~= nil)
+    if b.def.deck then net.WriteInt(Clamp(floor(b.z or 0), -32768, 32767), 16) end      -- where its planks lie
     net.WriteBit(own)
     if own then
         local n = min(#b.q, 8)
@@ -349,7 +362,7 @@ function SK.SendSnapshot(ply)
     if F then
         for _, r in ipairs(SK.RES) do net.WriteUInt(Clamp(floor(F.res[r]), 0, 1048575), 20) end
         net.WriteUInt(Clamp(F.pop, 0, 1023), 10)
-        net.WriteUInt(Clamp(min(F.cap, M.set.popCap or 150), 0, 1023), 10)
+        net.WriteUInt(Clamp(min(F.cap, M.set.popCap or 200), 0, 1023), 10)
         local tb, rb = 0, 0
         for i, t in ipairs(SK.TechList) do
             if F.techs[t] then tb = tb + 2 ^ (i - 1) end
@@ -373,10 +386,16 @@ function SK.SendSnapshot(ply)
         net.WriteUInt(Clamp(floor(u.hp / u.maxhp * 100 + 0.99), 0, 100), 7)
         local c = 0
         if u.carry and u.carry.n > 0.5 then c = SK.RESIDX[u.carry.r] or 0 end
-        if u.def.cargo then c = Clamp(u.cargoPop or 0, 0, 7) end -- a transport: how full it is
+        -- a ship: is anybody on board, and how many. Of a wooden horse only its own side is told.
+        local much = c > 0 and u.carry.n or 0
+        if u.def.cargo then
+            much = u.cargoPop or 0
+            if u.def.horse and not (myF and M:Allied(myF, u.f)) then much = 0 end
+            c = much > 0 and 1 or 0
+        end
         net.WriteUInt(c, 3)
-        -- how much a peasant has in his hands, so the panel can say it
-        if c > 0 and not u.def.cargo then net.WriteUInt(Clamp(floor(u.carry.n + 0.5), 0, 31), 5) end
+        if c > 0 then net.WriteUInt(Clamp(floor(much + 0.5), 0, 31), 5) end
+        net.WriteBit(u.wall ~= nil)
         net.WriteBit(#u.ord == 0)
     end
     -- changed buildings (at most 160 per snapshot, the rest next time)
@@ -469,8 +488,13 @@ function SK.SendState(ply)
     if F and F.alive and F.missions then
         for w = 1, 3 do
             local m = F.missions[w]
-            if m then st.m[#st.m + 1] = {w, SK.MISSION_IDX[m.kind], m.n, m.have, m.pay.wood or 0, m.pay.stone or 0, m.pay.iron or 0, m.pay.food or 0} end
+            if m then st.m[#st.m + 1] = {w, SK.MISSION_IDX[m.kind], m.n, m.have, m.pay.wood or 0, m.pay.stone or 0, m.pay.iron or 0, m.pay.food or 0, m.pay.gold or 0} end
         end
+    end
+    -- what the merchants ask today: only a realm with a market hears of it
+    if F and F.alive and M:HasMarket(f) then
+        st.pr = {}
+        for _, r in ipairs(SK.RES) do if SK.PRICES[r] then st.pr[r] = floor((M.prices and M.prices[r] or 1) * 100 + 0.5) end end
     end
     if M.set.victory == "dom" or M.set.victory == "time" then
         for i, X in ipairs(M.factions) do st.p[i] = floor(X.points or 0) end
@@ -522,7 +546,7 @@ function SK.SendRealms()
     for i, F in ipairs(M.factions) do
         for _, r in ipairs(SK.RES) do net.WriteUInt(Clamp(floor(F.res[r]), 0, 1048575), 20) end
         net.WriteUInt(Clamp(F.pop, 0, 1023), 10)
-        net.WriteUInt(Clamp(min(F.cap, M.set.popCap or 150), 0, 1023), 10)
+        net.WriteUInt(Clamp(min(F.cap, M.set.popCap or 200), 0, 1023), 10)
         net.WriteUInt(Clamp(army[i] or 0, 0, 1023), 10)
     end
     net.Send(to)
@@ -531,7 +555,7 @@ end
 ---------------------------------------------------------------- events
 
 local EV = {proj = 1, die = 2, collapse = 3, gone = 4, hit = 5, alert = 6, done = 7, defeat = 8, land = 9, over = 10, gain = 11,
-    village = 12, mission = 13, shut = 14}
+    village = 12, mission = 13, shut = 14, tribute = 15, truce = 16}
 SK.EVCODE = EV
 
 local function evVisible(M, vg, vf, ev)
@@ -549,7 +573,7 @@ local function evVisible(M, vg, vf, ev)
 end
 
 local PROJ = {arrow = 0, stone = 1, shot = 2, ball = 3}
-local ALERT = {u = 0, b = 1, w = 2, v = 3}
+local ALERT = {u = 0, b = 1, w = 2, v = 3, c = 4}
 local function writeEvent(ev)
     local k = ev[1]
     net.WriteUInt(EV[k], 5)
@@ -574,7 +598,7 @@ local function writeEvent(ev)
         net.WriteUInt(ev[4] == "b" and 3 or (ev[4] == "s" and 2 or (ev[4] == "p" and 1 or 0)), 2)
     elseif k == "alert" then
         writePos(ev[3], ev[4])
-        net.WriteUInt(ALERT[ev[5]] or 0, 2)
+        net.WriteUInt(ALERT[ev[5]] or 0, 3)
     elseif k == "done" then
         net.WriteUInt(ev[3] == "u" and 0 or (ev[3] == "b" and 1 or 2), 2)
         net.WriteUInt(ev[4], SK.ID_BITS)
@@ -598,6 +622,14 @@ local function writeEvent(ev)
         for _, r in ipairs(SK.RES) do net.WriteUInt(Clamp(ev[6][r] or 0, 0, 1023), 10) end
     elseif k == "shut" then
         writePos(ev[3], ev[4])
+    elseif k == "tribute" then
+        net.WriteUInt(ev[2], 5)
+        net.WriteUInt(ev[3], 5)
+        net.WriteUInt(SK.RESIDX[ev[4]], 3)
+        net.WriteUInt(Clamp(floor(ev[5]), 0, 1048575), 20)
+    elseif k == "truce" then
+        net.WriteUInt(ev[3], 5)
+        net.WriteUInt(Clamp(floor(ev[4]), 0, 1023), 10)
     end
 end
 
@@ -621,9 +653,28 @@ local function sendChests(list)
                 net.WriteUInt(ev[3], SK.ID_BITS)
             else
                 net.WriteUInt(ev[3] - 1, 4)
-                for r = 4, 7 do net.WriteUInt(Clamp(ev[r] or 0, 0, 1023), 10) end
-                net.WriteUInt(ev[8] or 0, SK.ID_BITS)
+                for r = 4, 8 do net.WriteUInt(Clamp(ev[r] or 0, 0, 1023), 10) end
+                net.WriteUInt(ev[9] or 0, SK.ID_BITS)
             end
+        end
+        net.Broadcast()
+    end
+end
+
+-- roads and planks: part of the land, so everybody is told, at once and for sure
+local LANDEV = {road = true, deck = true}
+local function sendLand(list)
+    for s = 1, #list, 500 do
+        local e = min(#list, s + 499)
+        net.Start("sk_land")
+        net.WriteUInt(e - s + 1, 9)
+        for k = s, e do
+            local ev = list[k]
+            net.WriteUInt(ev[2], 17)
+            local deck = ev[1] == "deck"
+            net.WriteBool(deck)
+            net.WriteBool(deck and ev[3] ~= nil or ev[3] == 1)
+            if deck and ev[3] then net.WriteInt(Clamp(floor(ev[3]), -32768, 32767), 16) end
         end
         net.Broadcast()
     end
@@ -634,14 +685,19 @@ function SK.FlushEvents()
     local evs = M.ev
     M.ev = {}
     if #evs == 0 then return end
-    local ch
+    local ch, land
     for _, ev in ipairs(evs) do
+        if LANDEV[ev[1]] then
+            land = land or {}
+            land[#land + 1] = ev
+        end
         if CHESTEV[ev[1]] then
             ch = ch or {}
             ch[#ch + 1] = ev
         end
     end
     if ch then sendChests(ch) end
+    if land then sendLand(land) end
     for _, ply in ipairs(player.GetHumans()) do
         local vg, vf = viewerGroup(ply)
         local myF = SK.FactionOf(ply)
@@ -652,7 +708,9 @@ function SK.FlushEvents()
             if EV[k] then
                 if k == "gain" then
                     if myF and ev[2] == myF then fast[#fast + 1] = ev end
-                elseif k == "alert" or k == "done" or k == "mission" or k == "shut" then
+                elseif k == "tribute" then
+                    if myF and (ev[2] == myF or ev[3] == myF) then safe[#safe + 1] = ev end
+                elseif k == "alert" or k == "truce" or k == "done" or k == "mission" or k == "shut" then
                     if myF and ev[2] == myF then safe[#safe + 1] = ev end
                 elseif evVisible(M, vg, vf, ev) then
                     local l = (k == "proj" or k == "hit" or k == "land") and fast or safe

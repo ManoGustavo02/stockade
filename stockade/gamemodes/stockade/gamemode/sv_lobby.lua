@@ -27,6 +27,30 @@ local function freshSlots()
     return s
 end
 
+-- a place whose arms went away with whoever held it
+local function bare(s) s.realm, s.em, s.rgb = nil, nil, nil end
+
+-- a colour mixed by hand: not so dark or so pale that nothing shows on it, and not one another realm already flies
+local function goodColour(rgb, slot)
+    if type(rgb) ~= "table" then return nil end
+    local c = {}
+    for k = 1, 3 do
+        local v = tonumber(rgb[k])
+        if not v or v ~= v then return nil end
+        c[k] = math.Clamp(math.floor(v), 0, 255)
+    end
+    local lum = c[1] * 0.3 + c[2] * 0.59 + c[3] * 0.11
+    if lum < 26 then for k = 1, 3 do c[k] = math.floor(c[k] + 26 - lum) end end
+    if lum > 222 then for k = 1, 3 do c[k] = math.floor(c[k] * 222 / lum) end end
+    for _, o in ipairs(L.slots) do
+        if o ~= slot and (o.kind == "human" or o.kind == "ai") then
+            local d = o.rgb or SK.COLORS[o.col]
+            if d and math.abs(d[1] - c[1]) + math.abs(d[2] - c[2]) + math.abs(d[3] - c[3]) < 48 then return nil, "taken" end
+        end
+    end
+    return c
+end
+
 function SK.ResetLobby(keepSlots)
     L.phase = "lobby"
     if not keepSlots or not L.slots then L.slots = freshSlots() end
@@ -36,7 +60,7 @@ function SK.ResetLobby(keepSlots)
     L.paused = false
     -- humans who left while away lose their seat
     for _, s in ipairs(L.slots) do
-        if s.kind == "human" and not SK.PlayerBySid(s.sid) then s.kind, s.sid, s.name = "open", nil, "" end
+        if s.kind == "human" and not SK.PlayerBySid(s.sid) then s.kind, s.sid, s.name = "open", nil, "" bare(s) end
         s.fac = nil
     end
     for k, s in ipairs(L.slots) do
@@ -112,7 +136,7 @@ function SK.LobbyState(ply)
             local p = SK.PlayerBySid(s.sid)
             name = IsValid(p) and SK.Nick(p) or s.name
         end
-        slots[k] = {kind = s.kind, ai = s.ai, col = s.col, team = s.team, sid = s.sid or "", name = name or "", fac = s.fac or 0}
+        slots[k] = {realm = s.realm, em = s.em, rgb = s.rgb, kind = s.kind, ai = s.ai, col = s.col, team = s.team, sid = s.sid or "", name = name or "", fac = s.fac or 0}
     end
     local t = {
         phase = L.phase, slots = slots, set = L.set, scenario = L.scenario, status = L.status or "",
@@ -168,9 +192,9 @@ local function applySetting(key, v)
     if SET_RULES[key] then
         if SET_RULES[key][v] then set[key] = v end
     elseif key == "popCap" then
-        set.popCap = math.Clamp(math.floor(tonumber(v) or 150), 50, 300)
+        set.popCap = math.Clamp(math.floor(tonumber(v) or 200), 50, 400)
     elseif key == "towers" then
-        set.towers = math.Clamp(math.floor(tonumber(v) or 8), 0, 40)
+        set.towers = math.Clamp(math.floor(tonumber(v) or 12), 0, 40)
     elseif key == "speed" then
         local n = tonumber(v) or 1
         if n == 1 or n == 1.5 or n == 2 then set.speed = n end
@@ -178,6 +202,8 @@ local function applySetting(key, v)
         set.peace = math.Clamp(math.floor(tonumber(v) or 0), 0, 30)
     elseif key == "voice" then
         if v == "all" or v == "allies" then set.voice = v end
+    elseif key == "water" then
+        set.water = math.Clamp(math.floor(tonumber(v) or 1), 0, 2)
     elseif key == "mountains" then
         set.mountains = math.Clamp(math.floor(tonumber(v) or 1), 0, 2)
     elseif key == "resources" or key == "wild" or key == "pace" then
@@ -185,7 +211,7 @@ local function applySetting(key, v)
     elseif key == "minutes" then
         set.minutes = math.Clamp(math.floor(tonumber(v) or 30), 10, 90)
     elseif key == "fog" or key == "refog" or key == "reveal" or key == "chests" or key == "villages" or key == "night"
-        or key == "missions" or key == "autodef" then
+        or key == "missions" or key == "autodef" or key == "caravans" then
         set[key] = v and true or false
     elseif key == "seed" then
         set.seed = math.Clamp(math.floor(tonumber(v) or 0), 0, 999999)
@@ -215,14 +241,15 @@ function A.join(ply, d)
     local s = k and L.slots[k]
     if not s or s.kind ~= "open" then return end
     local old = SK.SlotOf(ply)
-    if old then local o = L.slots[old] o.kind, o.sid, o.name = "open", nil, "" end
+    if old then local o = L.slots[old] o.kind, o.sid, o.name = "open", nil, "" bare(o) end
+    bare(s)
     s.kind, s.sid, s.name = "human", ply:SteamID64(), SK.Nick(ply)
 end
 
 function A.leave(ply)
     if L.phase ~= "lobby" then return end
     local k = SK.SlotOf(ply)
-    if k then local s = L.slots[k] s.kind, s.sid, s.name = "open", nil, "" end
+    if k then local s = L.slots[k] s.kind, s.sid, s.name = "open", nil, "" bare(s) end
 end
 
 function A.slot(ply, d)
@@ -233,6 +260,20 @@ function A.slot(ply, d)
     local host = SK.CanHost(ply)
     local mine = s.kind == "human" and s.sid == ply:SteamID64()
     if not host and not mine then return end
+    if type(d.realm) == "string" then
+        local n = string.Trim((string.gsub(SK.CleanName(string.sub(d.realm, 1, 120)), "[%c\"<>]", "")))
+        if utf8.len(n) and utf8.len(n) > 24 then n = utf8.sub(n, 1, 24) end
+        s.realm = n ~= "" and n or nil
+    end
+    if tonumber(d.em) then
+        local e = math.floor(tonumber(d.em))
+        s.em = e >= 1 and e <= #SK.COLORS and e or nil
+    end
+    if d.rgb == false then s.rgb = nil
+    elseif d.rgb then
+        local c, why = goodColour(d.rgb, s)
+        if c then s.rgb = c elseif why then SK.Notice(ply, "n_cant_colour") end
+    end
     if d.col and tonumber(d.col) then
         local c = math.Clamp(math.floor(tonumber(d.col)), 1, #SK.COLORS)
         -- swap with whoever has that colour
@@ -246,6 +287,7 @@ function A.slot(ply, d)
                 local p = SK.PlayerBySid(s.sid)
                 if IsValid(p) then SK.Notice(p, "n_kicked_slot") end
             end
+            if s.kind ~= d.kind then bare(s) end
             s.kind = d.kind
             s.sid = nil
             s.name = d.kind == "ai" and aiName(k) or ""
@@ -319,7 +361,7 @@ end
 function A.fillai(ply)
     if L.phase ~= "lobby" or not SK.CanHost(ply) then return end
     for k, s in ipairs(L.slots) do
-        if s.kind == "closed" or s.kind == "open" then s.kind, s.name, s.sid = "ai", aiName(k), nil end
+        if s.kind == "closed" or s.kind == "open" then s.kind, s.name, s.sid = "ai", aiName(k), nil bare(s) end
     end
 end
 
@@ -345,7 +387,7 @@ end)
 hook.Add("PlayerDisconnected", "Stockade_Lobby", function(ply)
     if not L.slots then return end
     local k, s = SK.SlotOf(ply)
-    if s and L.phase == "lobby" then s.kind, s.sid, s.name = "open", nil, "" end
+    if s and L.phase == "lobby" then s.kind, s.sid, s.name = "open", nil, "" bare(s) end
     SK.LobbyChanged()
 end)
 

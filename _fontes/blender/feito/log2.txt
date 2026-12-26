@@ -1,0 +1,9 @@
+ar_machado       9.2s  300/114/42 tri 136px 62%
+ar_picareta      8.0s  260/98/36 tri 120px 68%
+ar_martelo       8.8s  260/98/36 tri 112px 77%
+ar_foice         4.2s  300/114/42 tri 96px 69%
+ar_lanca         6.0s  270/102/36 tri 192px 28%
+ar_espada        6.6s  330/124/46 tri 144px 49%
+ar_montante      5.5s  330/124/46 tri 168px 38%
+pr_flecha        5.1s  130/48/18 tri 112px 25% | 14/14/14 tri 32px 54%
+ar_mosquete     18.7s  480/182/138 tri 240px 32%

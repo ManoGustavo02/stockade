@@ -1,0 +1,15 @@
+ac_ombreira     12.0s  240/90/34 tri 104px 71%
+ac_ombreira_ouro  16.3s  240/90/34 tri 104px 71%
+ac_gola         15.5s  420/158/58 tri 184px 64% | 170/64/22 tri 48px 95%
+ac_capa          7.4s  460/174/64 tri 224px 65% | 150/56/20 tri 80px 66%
+ac_aljava       45.9s  330/124/46 tri 168px 63% | 130/48/30 tri 88px 68%
+ac_cinto        21.2s  250/108/108 tri 104px 73%
+ac_bolsa        13.7s  130/48/18 tri 56px 81%
+ac_bandoleira   16.8s  560/212/78 tri 160px 54%
+ca_cesto_fruta  34.1s  330/124/46 tri 152px 82% | 300/114/42 tri 88px 87%
+ca_comida       21.8s  330/124/46 tri 160px 77% | 300/114/42 tri 88px 83%
+ca_ferro        30.3s  330/124/46 tri 160px 77% | 240/90/32 tri 104px 76%
+ca_ouro         23.1s  330/124/46 tri 160px 77% | 240/90/32 tri 96px 78%
+ca_pedra         7.6s  150/56/20 tri 112px 83%
+ca_lenha        24.2s  440/334/334 tri 224px 43%
+ca_trigo        18.8s  460/174/64 tri 200px 50%

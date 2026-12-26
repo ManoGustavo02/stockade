@@ -13,7 +13,7 @@ ler = lambda f: open(os.path.join(GM, f), encoding="utf-8").read()
 for f in ("sh_lang.lua", "core/sh_defs.lua"):
     L.execute(ler(f))
 SK = L.globals().SK
-RES = ("wood", "stone", "iron", "food")
+RES = ("wood", "stone", "iron", "food", "gold")
 PAG = [("units", "tropas"), ("buildings", "construcoes"), ("technologies", "tecnologias"), ("ways-to-play", "modos"),
        ("controls", "controles"), ("map-maker", "criador-de-mapas"), ("servers", "servidores")]
 TIT = {"en": ["Units", "Buildings", "Technologies", "Ways to play", "Controls", "Map maker", "Server owners"],
@@ -145,17 +145,17 @@ def escreve():
     corpo = T("man_army_body").split("\n\n")
     s = corpo[0] + "\n\n"
     for nome, us in ((D("On foot and on horseback", "A pé e a cavalo"), ("peasant", "spearman", "swordsman", "archer", "knight", "doctor", "king")),
-                     (D("Siege", "Cerco"), ("ram", "catapult")), (D("Gunpowder", "Pólvora"), ("musketeer", "cannon")),
-                     (D("Ships", "Navios"), ("transport", "warship")), (D("Out in the woods", "Na mata"), ("deer", "wolf", "bear"))):
-        s += "## %s\n\n%s\n" % (nome, tabela(tropa(u, 200 if u not in ("ram", "catapult", "cannon", "transport", "warship", "wolf", "bear", "deer") else 150) for u in us))
+                     (D("Siege", "Cerco"), ("ram", "catapult", "trojan")), (D("Gunpowder", "Pólvora"), ("musketeer", "cannon")),
+                     (D("Ships", "Navios"), ("transport", "warship")), (D("Trade", "Comércio"), ("cart",)), (D("Out in the woods", "Na mata"), ("deer", "wolf", "bear"))):
+        s += "## %s\n\n%s\n" % (nome, tabela(tropa(u, 200 if u not in ("ram", "catapult", "cannon", "transport", "warship", "wolf", "bear", "deer", "trojan", "cart") else 150) for u in us))
     s += "## %s\n\n" % D("How a battle goes", "Como é uma batalha")
     s += "\n\n".join(map(assunto, corpo[1:]))
     pagina(0, s)
 
     s = T("man_buildings_body") + "\n\n"
-    for nome, bs in ((D("The town", "A cidade"), ("keep", "house", "lumbercamp", "minecamp", "mill", "farm", "infirmary")),
+    for nome, bs in ((D("The town", "A cidade"), ("keep", "house", "lumbercamp", "minecamp", "mill", "farm", "coop", "fishery", "market", "infirmary")),
                      (D("The army", "O exército"), ("barracks", "range", "stable", "workshop", "smithy", "foundry", "port")),
-                     (D("Walls", "Muralhas"), ("tower", "palisade", "wall", "pgate", "sgate")), (D("Free villages", "Vilas livres"), ("hall",))):
+                     (D("Walls", "Muralhas"), ("tower", "palisade", "wall", "pgate", "sgate")), (D("Bridges and roads", "Pontes e estradas"), ("bridge", "road")), (D("Free villages", "Vilas livres"), ("hall",))):
         s += "## %s\n\n" % nome
         if bs[0] == "tower":
             s += texto("man_walls_body") + "\n\n"
@@ -167,10 +167,13 @@ def escreve():
                 fs.append(ficha("floors", ["b_house_l2", "b_house_l3"], T("b_house_l2") + D(" and ", " e ") + T("b_house_l3"),
                                 [T("d_houseup"), D("Second floor", "Segundo andar") + ": " + custo(a.cost) + " &nbsp;·&nbsp; " + D("third floor", "terceiro andar") + ": " + custo(c.cost)], 118))
         s += tabela(fs) + "\n"
+        if bs[0] == "bridge":
+            s += foto("bridge.jpg", D("A wall carried across a pond on a bridge, archers on top of the one behind", "Uma muralha atravessando o lago em cima da ponte, com arqueiros na de trás")) + "\n"
+    s += "## %s\n\n%s\n" % (T("man_trade"), texto("man_trade_body"))
     pagina(1, s)
 
     s = T("man_techs_body") + "\n\n"
-    for b in ("keep", "lumbercamp", "minecamp", "mill", "barracks", "smithy", "infirmary"):
+    for b in ("keep", "lumbercamp", "minecamp", "mill", "fishery", "market", "barracks", "range", "stable", "workshop", "smithy", "port", "infirmary"):
         s += "## %s\n\n<table>\n" % T("b_" + b)
         for t in SK.Buildings[b].techs.values():
             d = SK.Techs[t]

@@ -716,6 +716,46 @@ def icons():
     p = new("T_prospect"); p.P([(2, 21), (3.6, 11), (9, 6), (16, 7.6), (21.6, 13), (22, 21)], (142, 134, 124))
     p.L([(5, 18), (9, 13.6), (13.6, 14.6), (18, 11)], 1.6, (214, 176, 96)).E(9, 13.6, 1.3, GOLD).E(15.6, 13.2, 1.1, (230, 232, 236))
     p.L([(14, 2), (21.6, 9.6)], 1.7, WOOD).P([(15.6, 1.6), (20.4, 2.6), (22.4, 7)], STEEL)
+    # 1.4: comércio, presente e as tecnologias novas
+    p = new("trade"); p.L([(12, 3), (12, 19)], 1.7, WOOD).R(7, 19, 17, 21.6, WOOD, 0.8).L([(3.6, 6.6), (20.4, 6.6)], 1.6, GOLD).E(12, 3.4, 1.6, GOLD)
+    for x, y in ((4.2, 14.6), (19.8, 14.6)):
+        p.L([(x, 6.8), (x - 3, y - 1)], 0.6, PAPER_).L([(x, 6.8), (x + 3, y - 1)], 0.6, PAPER_).P([(x - 3.8, y - 1), (x + 3.8, y - 1), (x + 2.4, y + 1.8), (x - 2.4, y + 1.8)], GOLD)
+    p = new("gift"); p.R(3.4, 10.6, 20.6, 21.6, WOOD, 0.6).R(2.2, 7, 21.8, 11, WOOD, 0.6).R(10.4, 7, 13.6, 21.6, RED, 0.2).E(8.4, 4.8, 3.2, RED, 1.5, 2.3).E(15.6, 4.8, 3.2, RED, 1.5, 2.3).E(12, 6.2, 1.6, RED)
+    # recrutamento: a trompa que chama e quem atende
+    p = new("T_levy"); man(p, 6.4, 16, 0.92, (176, 138, 72)); man(p, 17.6, 16, 0.92, (176, 138, 72)); man(p, 12, 17, 1.02); p.P([(3, 2.6), (15, 3.4), (21, 1), (21, 9), (15, 6.8), (3, 5.2)], PAPER_).L([(15, 3.2), (15, 7)], 1, GOLD).L([(4, 2.6), (4, 5.2)], 1, GOLD)
+    # arco longo e flecha pronta
+    p = new("T_longbow"); p.A(2, 12, 13, -58, 58, 1.9, WOOD).L([(8.9, 1.4), (6, 12), (8.9, 22.6)], 0.7, PAPER_).L([(6, 12), (20, 12)], 1.1, (206, 164, 104)).P([(23, 12), (18.6, 9.8), (18.6, 14.2)], STEEL).P([(5, 9.8), (9, 11.6), (9, 12.4), (5, 14.2)], RED)
+    # ferradura com os cravos
+    p = new("T_horseshoes"); p.A(12, 11, 8.4, 130, 410, 4.4, STEEL).R(4, 16.4, 9.4, 20.4, STEEL, 0.8).R(14.6, 16.4, 20, 20.4, STEEL, 0.8)
+    for a in (150, 195, 240, 300, 345, 390):
+        p.E(12 + 6.3 * math.cos(math.radians(a)), 11 + 6.3 * math.sin(math.radians(a)), 0.95, DARK)
+    # cabeça de aríete com cintas
+    p = new("T_ironram"); p.R(1.6, 8, 15, 16, WOOD, 0.6).R(3.6, 7.2, 6.2, 16.8, STEEL, 0.4).R(9.2, 7.2, 11.8, 16.8, STEEL, 0.4).P([(14, 6.6), (18, 7.4), (22.6, 10), (22.6, 14), (18, 16.6), (14, 17.4)], STEEL).E(17, 12, 1.4, (120, 126, 138)).L([(5, 7), (5, 2)], 1, PAPER_).L([(10.4, 7), (10.4, 2)], 1, PAPER_)
+    # aço fino: lâmina clara com o brilho do fio
+    p = new("T_steel"); sword(p, 3.4, 20.6, 19.4, 4.6, (226, 234, 246)); p.P([(18.6, 13), (19.6, 16), (22.6, 17), (19.6, 18), (18.6, 21), (17.6, 18), (14.6, 17), (17.6, 16)], PAPER_).P([(7, 2.4), (7.7, 4.4), (9.7, 5.1), (7.7, 5.8), (7, 7.8), (6.3, 5.8), (4.3, 5.1), (6.3, 4.4)], PAPER_)
+    # porões: casco cortado com a carga dentro
+    p = new("T_holds"); p.L([(12, 9), (12, 1.6)], 1.3, WOOD).P([(12.8, 1.8), (19.4, 5), (12.8, 7.6)], PAPER_).P([(1.4, 9.6), (22.6, 9.6), (19.4, 20), (16, 22), (8, 22), (4.6, 20)], WOOD).P([(4.4, 11.8), (19.6, 11.8), (17.2, 19), (6.8, 19)], DARK).R(7, 14.6, 11, 18.8, GOLD, 0.4).R(12, 14.6, 16, 18.8, GOLD, 0.4).R(9.6, 12.2, 13.4, 14.8, (206, 164, 104), 0.4)
+    # canhão saindo da portinhola
+    p = new("T_shipguns"); p.R(1.6, 3, 11, 21, WOOD, 0.4)
+    for y in (7.4, 12, 16.6):
+        p.L([(1.8, y), (10.8, y)], 0.5, (112, 76, 44))
+    p.R(4, 7.4, 12, 16.6, DARK, 0.3).P([(5.6, 9), (18, 9.8), (18, 14.2), (5.6, 15)], STEEL).R(17, 8.8, 20, 15.2, STEEL, 0.6).E(22, 12, 1.2, (250, 170, 70)).R(3, 4.6, 12.6, 7.2, RED, 0.3)
+    # cunhagem: pilha de moedas e o cunho
+    p = new("T_coinage")
+    for k in range(4):
+        p.E(8, 20 - k * 2.7, 6.4, (180, 134, 52), None, 2.5).E(8, 19.2 - k * 2.7, 6.4, GOLD, None, 2.4)
+    p.E(17.2, 16.6, 5.4, (180, 134, 52)).E(17.2, 16.6, 4.2, GOLD).P([(14.6, 18.6), (14.4, 15), (16, 16.4), (17.2, 14), (18.4, 16.4), (20, 15), (19.8, 18.6)], (150, 104, 36)).R(14.8, 2, 19.6, 8.6, STEEL, 0.5).P([(14.8, 8.4), (19.6, 8.4), (18.6, 10.4), (15.8, 10.4)], STEEL)
+    # guilda: carroça coberta
+    p = new("T_guild"); p.P([(3, 13), (3.6, 6.4), (7, 3.4), (15, 3.4), (18.4, 6.4), (19, 13)], PAPER_).A(11, 12, 7.8, 200, 340, 0.6, (176, 156, 112)).R(1.6, 12.6, 20.6, 16.4, WOOD, 0.5).L([(20, 14.6), (23, 13)], 1.2, WOOD)
+    for x in (6, 16):
+        p.E(x, 17.6, 4.3, WOOD, 1.5).L([(x - 3, 17.6), (x + 3, 17.6)], 0.8, WOOD).L([(x, 14.6), (x, 20.6)], 0.8, WOOD).E(x, 17.6, 1.2, GOLD)
+    # rede com o peixe
+    p = new("T_nets"); p.P([(2, 12), (6.4, 8), (13, 7.4), (18, 11), (22.4, 7.4), (21.4, 12), (22.4, 16.6), (18, 13), (13, 16.6), (6.4, 16)], STEEL).E(6, 11.2, 0.9, DARK).L([(9.4, 9.6), (9.4, 14.4)], 0.6, (120, 126, 138))
+    for k in range(5):
+        p.L([(1.6 + k * 5.2, 2.4), (min(22.4, 1.6 + k * 5.2 + 5.2 * 2), 21.4)], 0.55, PAPER_).L([(22.4 - k * 5.2, 2.4), (max(1.6, 22.4 - k * 5.2 - 10.4), 21.4)], 0.55, PAPER_)
+    p.L([(1.6, 2.4), (22.4, 2.4)], 1.4, WOOD)
+    for x in (3, 9, 15, 21):
+        p.E(x, 21.6, 1.1, (120, 126, 138))
     out = {}
     for k, v in I.items():
         out[("t_" + k[2:]) if k.startswith("T_") else "i_" + k] = v.done()
@@ -746,7 +786,7 @@ def shot(tris, A, eye, ct, r, S, fov=30, lum=1.12):
     return sh
 
 
-def portraits(S=128):
+def portraits(S=128, only=None):
     import render, malha
     atlas, rigs, props, A, T, D = render.setup()
     col = (172, 48, 40)            # cor de reino de verdade: tecido sem cor parecia cabelo claro
@@ -770,6 +810,8 @@ def portraits(S=128):
             r *= max(x.max() - x.min(), y.max() - y.min()) / 2 / 0.93
         return shot(B.tris, A, eye, ct, r, S)
     for u in rigs:
+        if "look" in rigs[u] or (only and "p_" + u not in only):
+            continue               # variações de roupa: o retrato é o da tropa
         B = render.builder(atlas, A, T, D, 0.1)
         malha.rig_mesh(B, rigs[u], "idle", 0, col)
         if u in ("peasant", "spearman", "swordsman", "archer", "king", "doctor", "musketeer"):
@@ -781,7 +823,9 @@ def portraits(S=128):
             out["p_" + u] = shot(B.tris, A, (1, 0.8, 0.22), (4, 0, 50), 34, S)
         else:
             out["p_" + u] = fit(B, (1, 0.9, 0.55), 1.3)
-    for n in ("keep", "house", "lumbercamp", "minecamp", "mill", "farm", "barracks", "range", "stable", "workshop", "smithy", "tower", "port", "house_l2", "house_l3", "infirmary", "foundry", "hall"):
+    for n in ("keep", "house", "lumbercamp", "minecamp", "mill", "farm", "barracks", "range", "stable", "workshop", "smithy", "tower", "port", "house_l2", "house_l3", "infirmary", "foundry", "hall", "market", "fishery", "coop"):
+        if only and "p_" + n not in only:
+            continue
         B = render.builder(atlas, A, T, D, 0.3)
         for d in props[n]:
             B.prim(d, col)
@@ -795,7 +839,10 @@ def portraits(S=128):
     for n, parts in (("palisade", [("palisade_mid", 0, 0), ("palisade_arm", 0, 0), ("palisade_arm", 0, 180), ("palisade_mid", 48, 0), ("palisade_arm", 48, 0), ("palisade_arm", 48, 180)]),
                      ("wall", [("wall_post", 0, 0), ("wall_arm", 0, 0), ("wall_mid", 48, 0), ("wall_arm", 48, 0), ("wall_arm", 48, 180)]),
                      ("pgate", [("pgate", 0, 0), ("pgate_leaf", (24, 24), -20), ("pgate_leaf", (120, 24), 200)]),
+                     ("bridge", [("bridge", 0, 0), ("bridge", 48, 0)]), ("road", [("road", 0, 0), ("road", 48, 0)]),
                      ("sgate", [("sgate", 0, 0), ("sgate_leaf", (42, 24), -20), ("sgate_leaf", (102, 24), 200)])):
+        if only and "p_" + n not in only:
+            continue
         B = render.builder(atlas, A, T, D, 0.3)
         for (q, x, yaw) in parts:
             dx, dy = x if isinstance(x, tuple) else (x, 0)
@@ -804,19 +851,26 @@ def portraits(S=128):
         out["p_" + n] = fit(B, (0.55, 1, 0.5), 1.3)
     # recursos: objetos de verdade em vez de desenho
     S2 = 64
+
+    def COIN(x, y, z, r, h):
+        return [cyl((x, y, z), (0, 0, h), r, None, "gold", "gold", 12)]
     from obras import logpile, rocks, hexa, cyl, ball
     res = {
         "wood": logpile(0, 0, 34, 6, 3),
         "stone": [ball((0, 0, 6), (13, 11, 10), "rock", (9, 6), 8, 0.14, True, "rock_top"), ball((13, 7, 3), (7, 6, 5.6), "rock", (8, 5), 5, 0.16, True, "rock_top"), ball((-5, 13, 3), (6.4, 6, 5), "rock", (8, 5), 9, 0.16, True, "rock_top")],
         "iron": [hexa([(9, 3 + y, 4 + z), (9, -3 + y, 4 + z), (-9, -3 + y, 4 + z), (-9, 3 + y, 4 + z)], [(11, 4.6 + y, z), (11, -4.6 + y, z), (-11, -4.6 + y, z), (-11, 4.6 + y, z)], "steel") for y, z in ((-5, 0), (5, 0), (0, 4.4))],
+        "gold": [c for x, y, k in ((-7, -3, 6), (4, -7, 4), (3, 5, 7), (-6, 7, 3), (12, 1, 2)) for j in range(k) for c in COIN(x + (j * 7 % 3 - 1) * 0.35, y + (j * 5 % 3 - 1) * 0.35, j * 1.5, 5.2, 1.4)] +
+                [ball((11, 9, 1.6), (3.4, 3, 2.6), "gold", (7, 5), 3, 0.24, True), ball((-13, 2, 1.4), (3, 2.6, 2.4), "gold", (7, 5), 8, 0.24, True)],
         "food": [cyl((0, 0, 0), (0, 0, 9), 8, 10.6, "wicker", "leafbed", 14), cyl((0, 0, 8.4), (0, 0, 1.6), 11, None, "wicker", "leafbed", 14)] +
                 [ball((math.cos(k * 1.05) * 6.2 * (k > 0), math.sin(k * 1.05) * 6.2 * (k > 0), 11 + (k == 0) * 3), 3.9, "fruit" if k % 3 else "thatch", (8, 6)) for k in range(7)],
     }
     for n, P in res.items():
+        if only and "i_" + n not in only:
+            continue
         B = render.builder(atlas, A, T, D, 0)
         for d in P:
             B.prim(d, col)
-        out["i_" + n] = fit2(B, A, S2, {"iron": 1.2, "wood": 1.8}.get(n, 1.55))
+        out["i_" + n] = fit2(B, A, S2, {"iron": 1.2, "wood": 1.8, "gold": 1.45}.get(n, 1.55))
     return out
 
 
@@ -883,5 +937,23 @@ def build():
     print("ui", sheet.size, len(reg))
 
 
+def patch(names):
+    """refaz só alguns retratos ou ícones no lugar em que já estão:   python ui2.py p_king i_gold"""
+    import re
+    t = open(os.path.join(GM, "cl_uidata.lua"), encoding="utf-8").read()
+    reg = {k: tuple(int(q) for q in v.split(",")) for k, v in re.findall(r'\["(\w+)"\] = \{([\d, ]+)\}', t)}
+    new = dict(icons())
+    new.update(portraits(only=set(names)))
+    sheet = Image.open(os.path.join(MAT, "ui.png")).convert("RGBA")
+    for n in names:
+        x, y, w, h = reg[n]
+        assert new[n].size == (w, h), n
+        for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1), (0, 0)):
+            sheet.paste(new[n], (x + dx, y + dy))
+    sheet.save(os.path.join(MAT, "ui.png"), optimize=True)
+    print("refeitos", names)
+
+
 if __name__ == "__main__":
-    build()
+    import sys
+    patch(sys.argv[1:]) if len(sys.argv) > 1 else build()

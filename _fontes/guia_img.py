@@ -66,10 +66,10 @@ def casa(pecas, olho=(0.62, 1.0, 0.72), S=460, cor=VERMELHO):
 TROPAS = {
     "peasant": ("chop", 5), "spearman": ("idle", 3), "swordsman": ("attack", 4), "archer": ("attack", 15), "knight": ("idle", 0),
     "ram": ("idle", 0), "catapult": ("idle", 0), "transport": ("idle", 0), "warship": ("idle", 0), "doctor": ("idle", 0),
-    "musketeer": ("idle", 0), "cannon": ("idle", 0), "king": ("idle", 0), "wolf": ("walk", 2), "bear": ("walk", 2), "deer": ("idle", 0),
+    "musketeer": ("idle", 0), "cannon": ("idle", 0), "king": ("idle", 0), "trojan": ("idle", 0), "cart": ("idle", 0), "wolf": ("walk", 2), "bear": ("walk", 2), "deer": ("idle", 0),
 }
 CASAS = {k: [k] for k in ("keep", "house", "house_l2", "house_l3", "lumbercamp", "minecamp", "barracks", "range", "stable",
-                          "workshop", "smithy", "tower", "port", "infirmary", "foundry", "hall")}
+                          "workshop", "smithy", "tower", "port", "infirmary", "foundry", "hall", "market", "fishery", "coop")}
 CASAS["mill"] = ["mill", ("mill_sails", 72, 108, 136, 0)]
 CASAS["wall"] = [("wall_post", -96, 0, 0, 0), ("wall_arm", -96, 0, 0, 0), ("wall_mid", -48, 0, 0, 0), ("wall_arm", -48, 0, 0, 0), ("wall_arm", -48, 0, 0, 180),
                  ("wall_arm", 0, 0, 0, 180), ("wall_post", 0, 0, 0, 0), ("wall_arm", 0, 0, 0, 90), ("wall_arm", 0, 48, 0, -90), ("wall_post", 0, 48, 0, 0)]
@@ -77,6 +77,8 @@ CASAS["palisade"] = [("palisade" + n[4:], x, y, z, g) for n, x, y, z, g in CASAS
 CASAS["sgate"] = ["sgate", ("sgate_leaf", 42, 24, 0, -40), ("sgate_leaf", 102, 24, 0, 220)]
 CASAS["pgate"] = ["pgate", ("pgate_leaf", 24, 24, 0, -40), ("pgate_leaf", 120, 24, 0, 220)]
 CASAS["farm"] = ["farm", "farm_crop2"]
+for _n in ("bridge", "road"):
+    CASAS[_n] = [(_n, x, 0, 0, 0) for x in (0, 48, 96, 144)]
 
 
 def guarda(im, nome):

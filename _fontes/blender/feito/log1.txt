@@ -1,0 +1,10 @@
+ch_lenco         7.1s  420/158/58 tri 136px 81%
+el_chapeu       13.8s  470/178/64 tri 184px 69% | 58/22/14 tri 48px 40%
+el_nasal        41.9s  430/162/60 tri 192px 58% | 330/124/46 tri 200px 62%
+el_calota       16.5s  260/98/36 tri 136px 60%
+el_grande       31.5s  460/174/64 tri 224px 72% | 200/76/28 tri 104px 75%
+el_coroa        26.2s  620/234/86 tri 192px 57% | 90/34/14 tri 72px 74%
+ac_maleta       15.8s  300/114/42 tri 112px 70% | 60/22/20 tri 56px 76%
+es_redondo      10.3s  150/56/20 tri 168px 62% | 420/158/58 tri 168px 52%
+es_infante       9.0s  150/56/20 tri 152px 68% | 330/124/46 tri 128px 71%
+es_cavaleiro     9.7s  150/56/20 tri 168px 62% | 330/124/46 tri 184px 38%

@@ -61,6 +61,9 @@ local function personal(body)
     check(body, T("cfg_invertdrag"), GetConVar("stockade_invertdrag"):GetBool(), function(v)
         RunConsoleCommand("stockade_invertdrag", v and "1" or "0")
     end)
+    check(body, T("cfg_blood"), GetConVar("stockade_blood"):GetBool(), function(v)
+        RunConsoleCommand("stockade_blood", v and "1" or "0")
+    end)
     local speeds = {{"0.5", "50%"}, {"0.75", "75%"}, {"1", "100%"}, {"1.25", "125%"}, {"1.5", "150%"}, {"2", "200%"}}
     row(body, T("cfg_camspeed"), S(200), function(hd)
         local ch = vgui.Create("SKChoice", hd)
@@ -86,7 +89,9 @@ local function personal(body)
     row(body, T("cfg_language"), S(200), function(hd)
         local ch = vgui.Create("SKChoice", hd)
         ch:Dock(FILL)
-        ch:SetOptions({{"auto", T("cfg_lang_auto")}, {"en", "English"}, {"pt", "Português"}}, GetConVar("stockade_language"):GetString())
+        local langs = {{"auto", T("cfg_lang_auto")}}
+        for _, l in ipairs(SK.LANGS) do langs[#langs + 1] = {l[1], l[2]} end
+        ch:SetOptions(langs, GetConVar("stockade_language"):GetString())
         ch.OnChange = function(_, v)
             RunConsoleCommand("stockade_language", v)
             -- reopen so every label switches at once
@@ -178,7 +183,7 @@ local function land(body, cfg, want)
     end)
     note(body, T("cfg_fieldMode_desc"), UI.INK3)
     local sizes = {}
-    for _, v in ipairs({64, 96, 128, 160, 192, 224, 256, 288, 320}) do sizes[#sizes + 1] = {v, T("cfg_cells", v)} end
+    for _, v in ipairs({64, 96, 128, 160, 192, 224, 256, 288, 320, 360}) do sizes[#sizes + 1] = {v, T("cfg_cells", v)} end
     want.maxField = want.maxField or cfg.maxField
     row(body, T("cfg_maxField"), S(200), function(hd)
         local ch = vgui.Create("SKChoice", hd)

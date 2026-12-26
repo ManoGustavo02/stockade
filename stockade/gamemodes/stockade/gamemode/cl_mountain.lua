@@ -5,12 +5,12 @@ SK.Mountains = SK.Mountains or {}
 local MT = SK.Mountains
 local A = SK.A
 local floor, min, max, abs, sqrt = math.floor, math.min, math.max, math.abs, math.sqrt
-local CHUNK = 12
+local CHUNK = 24
 
 function MT.Materials()
     if MT.rock then return end
     local function img(name, path, alpha)
-        local pic = Material(path, "smooth mips")
+        local pic = Material(path, "noclamp smooth mips")
         local t = {["$basetexture"] = "color/white", ["$vertexcolor"] = 1, ["$nocull"] = 1}
         if alpha then t["$vertexalpha"], t["$translucent"] = 1, 1 end
         local m = CreateMaterial(name, "UnlitGeneric", t)
@@ -72,7 +72,15 @@ function Field:Corner(x, y)
     local inner = low > 0
     local j = inner and 26 or 15
     local px, py = G.ox + x * SK.CELL + (h1 - 0.5) * j, G.oy + y * SK.CELL + (h2 - 0.5) * j
-    if not inner then return px, py, gz - 9, 0 end
+    if not inner then
+        -- the foot does not follow the squares of the grid: its corners are worn round, the straights wander
+        local sx = (a > 0 and -1 or 0) + (b > 0 and 1 or 0) + (c > 0 and -1 or 0) + (d > 0 and 1 or 0)
+        local sy = (a > 0 and -1 or 0) + (b > 0 and -1 or 0) + (c > 0 and 1 or 0) + (d > 0 and 1 or 0)
+        local n = (a > 0 and 1 or 0) + (b > 0 and 1 or 0) + (c > 0 and 1 or 0) + (d > 0 and 1 or 0)
+        local pull = n == 1 and 0.3 or n == 2 and (h3 - 0.35) * 0.26 or n == 3 and -0.16 or 0
+        px, py = px + sx * pull * SK.CELL, py + sy * pull * SK.CELL
+        return px, py, gz - 9, 0
+    end
     local h = (a + b + c + d) / 4 * SK.MT_STEP * (0.9 + h3 * 0.2)
     return px, py, gz + h, h
 end
@@ -221,7 +229,7 @@ function Field:Draw(eye, fwd)
     for _, ch in pairs(self.chunks) do
         local d = ch.at - eye
         local along = d:Dot(fwd)
-        if along > -700 and d:LengthSqr() < 15000 * 15000 and SK.World.InView(ch.at.x, ch.at.y, ch.at.z, 1400) then near[#near + 1] = ch end
+        if along > -1400 and d:LengthSqr() < 15000 * 15000 and SK.World.InView(ch.at.x, ch.at.y, ch.at.z, 1500) then near[#near + 1] = ch end
     end
     if #near == 0 then return end
     render.SetMaterial(MT.rock)

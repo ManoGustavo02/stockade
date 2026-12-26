@@ -1,3 +1,58 @@
+[h2]1.4.0[/h2]
+[b]English[/b][list]
+[*]Gold: dig it out of the rock, trade for it or steal it. It pays for the strongest upgrades.
+[*]New building: Market. Buy and sell resources, and send any amount to another kingdom, allies and enemies alike. Paying off a computer kingdom buys you some peace.
+[*]Trade carts and caravans travel between markets and villages. Guard yours, rob theirs.
+[*]Bridges over water, and you can build walls on top of them.
+[*]Roads. Everyone walks 40% faster on them.
+[*]Archers and musketeers can climb onto your stone walls. They shoot farther up there and take less damage. Select them and right-click a wall.
+[*]Wooden Horse: hide up to 10 soldiers inside. Enemy guards open the gate for it, unless the gate is locked.
+[*]Ten new upgrades, including cannons for warships, longbows, horseshoes, a stronger ram and deeper ship holds.
+[*]Rivers and lakes on maps that have no water. Choose none, some or plenty at the war table.
+[*]New building: Fishing Hut. Pays a little better than a farm.
+[*]New building: Chicken Coop. Put it beside a farm for some extra food.
+[*]Name your kingdom, pick its colour and make your own coat of arms.
+[*]The king now fights with a sword, and hits hard.
+[*]The battering ram has more health, moves faster and does a lot more damage to buildings.
+[*]Transport ships carry 14 people instead of 7, or 22 with the upgrade.
+[*]Up to 12 towers and 200 people per kingdom by default. The war table goes up to 400 people, and maps can be a bit larger.
+[*]Peasants come in many looks now: hats, hoods, beards, aprons and different clothes.
+[*]New models for bodies, hands, hair, armour, weapons and vehicles, with smoother animations.
+[*]New smoke, dust, sparks, water and fire. A little blood too, which you can turn off in the settings.
+[*]Eight more languages: Spanish, French, German, Polish, Russian, Ukrainian, Turkish and Simplified Chinese. The game follows the language of your Garry's Mod.
+[*]Fixed the wolf growl that never stopped.
+[*]Fixed mountains showing up as plain colours instead of rock, and rounded off their square edges.
+[*]Fixed square edges in the fog and the way it opened in pieces.
+[*]Runs much smoother. If your PC struggles in a huge battle, the game lowers the detail of distant troops by itself.
+[/list]
+
+[b]Português[/b][list]
+[*]Ouro: tire da rocha, consiga no comércio ou roube. Ele paga as melhorias mais fortes.
+[*]Construção nova: Mercado. Compre e venda recursos, e mande quanto quiser para outro reino, seja aliado ou inimigo. Pagar um reino do computador compra um tempo de paz.
+[*]Carroças e caravanas viajam entre mercados e vilas. Proteja as suas, assalte as dos outros.
+[*]Pontes sobre a água, e dá para erguer muralha em cima delas.
+[*]Estradas. Todo mundo anda 40% mais rápido nelas.
+[*]Arqueiros e mosqueteiros sobem nas suas muralhas de pedra. Lá em cima atiram mais longe e levam menos dano. Selecione e clique com o botão direito na muralha.
+[*]Cavalo de Madeira: esconda até 10 soldados dentro. Os guardas inimigos abrem o portão para ele, a não ser que esteja trancado.
+[*]Dez melhorias novas, como canhões para as galés, arcos longos, ferraduras, aríete reforçado e porões maiores nos navios.
+[*]Rios e lagos em mapas que não têm água. Escolha nenhum, pouco ou bastante na mesa de guerra.
+[*]Construção nova: Cabana de Pesca. Rende um pouco mais que a fazenda.
+[*]Construção nova: Galinheiro. Coloque ao lado de uma fazenda para ganhar uma comida extra.
+[*]Dê nome ao seu reino, escolha a cor e monte o seu próprio brasão.
+[*]O rei agora luta com espada, e bate forte.
+[*]O aríete tem mais vida, anda mais rápido e causa muito mais dano em construções.
+[*]Navios de transporte levam 14 pessoas em vez de 7, ou 22 com a melhoria.
+[*]Até 12 torres e 200 pessoas por reino no padrão. Na mesa de guerra dá para subir até 400 pessoas, e os mapas podem ser um pouco maiores.
+[*]Os camponeses agora são bem diferentes entre si: chapéus, capuzes, barbas, aventais e roupas variadas.
+[*]Modelos novos de corpo, mãos, cabelo, armaduras, armas e veículos, com animações mais suaves.
+[*]Fumaça, poeira, faíscas, água e fogo novos. E um pouco de sangue, que dá para desligar nas configurações.
+[*]Mais oito línguas: espanhol, francês, alemão, polonês, russo, ucraniano, turco e chinês simplificado. O jogo segue a língua do seu Garry's Mod.
+[*]Corrigido o rosnado do lobo que não parava nunca.
+[*]Corrigidas as montanhas que apareciam com cor lisa em vez de pedra, e a base delas não é mais quadrada.
+[*]Corrigidas as bordas quadradas da névoa e o jeito que ela abria aos pedaços.
+[*]Muito mais leve. Se o PC sofrer numa batalha enorme, o jogo diminui sozinho o detalhe das tropas distantes.
+[/list]
+
 [h2]1.3.1[/h2]
 [b]English[/b][list]
 [*]Fixed people not being able to board transport ships. Pick them, right-click the ship and it comes to the nearest beach to get them.

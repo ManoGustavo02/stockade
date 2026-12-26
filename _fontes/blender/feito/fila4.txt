@@ -1,0 +1,6 @@
+ve_ariete       84.1s  828/314/244 tri 288px 47%
+ve_ariete_couro  60.4s  446/168/62 tri 288px 68% | 236/88/86 tri 200px 41%
+ve_tronco       26.2s  1080/410/150 tri 288px 45%
+ve_carroca      67.1s  900/342/222 tri 288px 41%
+ve_carga        41.6s  720/272/106 tri 192px 66% | 64/24/14 tri 64px 76%
+ve_coleira      21.7s  330/124/46 tri 128px 68%

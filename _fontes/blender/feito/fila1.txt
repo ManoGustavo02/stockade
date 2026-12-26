@@ -1,0 +1,20 @@
+cabelo_castanho   5.4s  186/70/26 tri 120px 74%
+cabelo_loiro     5.1s  186/70/26 tri 120px 74%
+cabelo_calvo     8.2s  144/54/20 tri 104px 71%
+cabelo_coque    19.3s  236/88/32 tri 144px 72% | 50/20/20 tri 40px 85%
+barba_castanha   8.9s  164/62/22 tri 128px 72%
+barba_branca     5.8s  180/68/24 tri 136px 70%
+barba_rei        7.5s  186/70/26 tri 136px 68%
+ch_palha        10.7s  330/124/46 tri 200px 59%
+ch_lenco        12.8s  302/114/42 tri 144px 74%
+ch_gorro        12.7s  236/88/32 tri 144px 67%
+ch_capuz        12.6s  308/116/42 tri 176px 75%
+ch_capuz_la     16.7s  308/116/42 tri 184px 71%
+ch_medico       15.0s  402/152/92 tri 152px 74% | 258/98/36 tri 160px 54%
+ch_mosqueteiro  23.7s  302/114/42 tri 144px 69% | 186/70/26 tri 112px 70% | 10/10/10 tri 24px 65%
+pr_flecha        2.8s  92/34/12 tri 112px 28% | 10/10/10 tri 32px 50%
+pr_bala          6.6s  64/24/14 tri 64px 60%
+pr_pedra         9.5s  92/34/12 tri 120px 67%
+bo_bota         20.2s  164/62/28 tri 112px 79%
+bo_sapato       11.0s  164/62/22 tri 120px 55%
+bo_greva        18.3s  194/72/28 tri 128px 75%

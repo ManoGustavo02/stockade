@@ -1,0 +1,7 @@
+ve_roda         16.0s  460/174/102 tri 168px 70%
+ve_catapulta   117.1s  1224/854/854 tri 320px 46%
+ve_catapulta_braco   9.0s  402/152/56 tri 136px 71%
+ve_cano         12.9s  648/384/384 tri 232px 62%
+ve_reparo       30.9s  704/266/118 tri 272px 62%
+na_vela          5.4s  236/88/32 tri 184px 53%
+na_canhoneira   15.6s  236/88/32 tri 120px 73% | 20/14/14 tri 48px 87%

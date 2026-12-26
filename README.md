@@ -10,11 +10,11 @@ Stockade is an old-school castle strategy game that runs inside Garry's Mod. You
 
 <img src="workshop/icone_workshop.gif" alt="A match in motion" width="300" align="right">
 
-It works on nearly any open map. Mountains, forests and quarries are raised fresh every match, up to 16 realms can sit at the table, and the computer will happily take the empty seats.
+It works on nearly any open map. Mountains, rivers, forests and quarries are raised fresh every match, up to 16 realms can sit at the table, and the computer will happily take the empty seats.
 
 There are six ways to win or not win at all. You can fight to the last keep, hunt the enemy king, race for villages, play against the clock, or start a peaceful colony where the only thing that bites is the wolves.
 
-When you get tired of looking from above, press F2 and walk through your own town.
+Gold changes hands at the market, carts carry it down the roads, and somebody is usually waiting behind the trees. When you get tired of looking from above, press F2 and walk through your own town.
 
 <br clear="right">
 
@@ -45,6 +45,14 @@ If you play long matches with big armies, use the 64-bit version of the game. It
   <img src="docs/img/village.jpg" alt="Soldiers fighting for a free village at night" width="100%">
   <br><i>Taking a free village after dark. The guards disagree.</i>
 </p>
+
+<p align="center">
+  <img src="docs/img/bridge.jpg" alt="A stone wall crossing a pond on a wooden bridge" width="49%">
+  <img src="docs/img/battle.jpg" alt="Four armies meeting in the open" width="49%">
+  <br><i>Walls can cross water on a bridge. On the right, four kingdoms with the same idea.</i>
+</p>
+
+The game follows the language of your Garry's Mod: English, Portuguese, Spanish, French, German, Polish, Russian, Ukrainian, Turkish or Simplified Chinese. If you speak one of them and something reads oddly, the texts are in the `sh_lang` files and a correction is very welcome.
 
 ## Found something broken?
 

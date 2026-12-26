@@ -7,7 +7,7 @@ local S = UI.S
 local T = function(...) return SK.T(...) end
 local max, min = math.max, math.min
 
-MN.CHAPTERS = {"start", "economy", "buildings", "army", "techs", "walls", "wilds", "keys", "modes", "editor", "server"}
+MN.CHAPTERS = {"start", "economy", "trade", "buildings", "army", "techs", "walls", "wilds", "keys", "modes", "editor", "server"}
 
 local function textBlock(parent, text, font, col)
     local p = vgui.Create("DPanel", parent)
@@ -79,6 +79,44 @@ local function entry(parent, icon, name, lines, desc)
     return p
 end
 
+local function unitEntry(body, ut)
+    local d = SK.Units[ut]
+    local l1 = d.from and T("man_cost", costString(d.cost)) .. "   ·   " .. T("man_from", T("b_" .. d.from)) .. "   ·   " .. T("man_time", d.time)
+        or (d.meat and T("s_meat", d.meat) or T("set_vic_king"))
+    local l2 = d.atk > 0 and T("man_stats", d.hp, d.atk, d.arm[1], d.arm[2], d.range >= 1 and d.range or T("man_melee"), d.speed)
+        or T("man_stats_p", d.hp, d.arm[1], d.arm[2], d.speed)
+    if d.cargo then l2 = l2 .. "   ·   " .. T("man_cargo", d.cargo) end
+    if d.range >= 1 and d.atk > 0 then l2 = l2 .. "   ·   " .. T("man_rate", d.cd) end
+    local bonus = {}
+    for cls, v in SortedPairs(d.bonus or {}) do bonus[#bonus + 1] = "+" .. v .. " " .. T("cls_" .. cls) end
+    local lines = {l1, l2}
+    if #bonus > 0 then lines[3] = T("s_bonus") .. " " .. table.concat(bonus, ", ") end
+    entry(body, "p_" .. ut, T("u_" .. ut), lines, T("d_" .. ut))
+end
+
+local function buildingEntry(body, bt)
+    local d = SK.Buildings[bt]
+    local lines = {T("man_cost", costString(d.cost)) .. "   ·   " .. T("man_bhp", d.hp) .. "   ·   " .. T("man_size", d.w, d.h)}
+    local extra = {}
+    if d.need then extra[#extra + 1] = T("s_req", T("t_" .. d.need)) end
+    if d.pop then extra[#extra + 1] = T("s_pop_add", d.pop) end
+    if d.trains then
+        local u = {}
+        for _, t in ipairs(d.trains) do u[#u + 1] = T("u_" .. t) end
+        extra[#extra + 1] = T("man_trains", table.concat(u, ", "))
+    end
+    if d.shoot then extra[#extra + 1] = T("s_shoots", d.shoot.atk, d.shoot.range) .. "   ·   " .. T("man_rate", d.shoot.cd) end
+    if #extra > 0 then lines[2] = table.concat(extra, "   ·   ") end
+    entry(body, "p_" .. bt, T("b_" .. bt) .. "  [" .. d.key .. "]", lines, T("d_" .. bt))
+end
+
+local function techEntry(body, t)
+    local d = SK.Techs[t]
+    local lines = {T("man_cost", costString(d.cost)) .. "   ·   " .. T("man_at", T("b_" .. d.at)) .. "   ·   " .. T("man_time", d.time)}
+    if d.req then lines[2] = T("s_req", T("t_" .. d.req)) end
+    entry(body, "t_" .. t, T("t_" .. t), lines, T("d_" .. t))
+end
+
 local function chapter(body, key)
     body:Clear()
     MN.text:Clear()
@@ -89,45 +127,27 @@ local function chapter(body, key)
     if key == "army" or key == "wilds" then
         if key == "wilds" then entry(body, "p_hall", T("b_hall"), {T("s_pop_add", SK.Buildings.hall.pop)}, T("d_hall")) end
         for _, ut in ipairs(SK.UnitList) do
-          local d = SK.Units[ut]
-          if (d.beast or false) == (key == "wilds") then
-            local l1 = d.from and T("man_cost", costString(d.cost)) .. "   ·   " .. T("man_from", T("b_" .. d.from)) .. "   ·   " .. T("man_time", d.time)
-                or (d.meat and T("s_meat", d.meat) or T("set_vic_king"))
-            local l2 = T("man_stats", d.hp, d.atk, d.arm[1], d.arm[2], d.range >= 1 and d.range or T("man_melee"), d.speed)
-            if d.range >= 1 and d.atk > 0 then l2 = l2 .. "   ·   " .. T("man_rate", d.cd) end
-            local bonus = {}
-            for cls, v in SortedPairs(d.bonus or {}) do bonus[#bonus + 1] = "+" .. v .. " " .. T("cls_" .. cls) end
-            local lines = {l1, l2}
-            if #bonus > 0 then lines[3] = T("s_bonus") .. " " .. table.concat(bonus, ", ") end
-            entry(body, "p_" .. ut, T("u_" .. ut), lines, T("d_" .. ut))
-          end
+          if (SK.Units[ut].beast or false) == (key == "wilds") then unitEntry(body, ut) end
         end
     elseif key == "buildings" or key == "walls" then
         for _, bt in ipairs(SK.BuildingList) do
             local d = SK.Buildings[bt]
             local isWall = d.wall or d.gate or bt == "tower"
             if (key == "walls") == isWall and not d.hall then
-                local lines = {T("man_cost", costString(d.cost)) .. "   ·   " .. T("man_bhp", d.hp) .. "   ·   " .. T("man_size", d.w, d.h)}
-                local extra = {}
-                if d.need then extra[#extra + 1] = T("s_req", T("t_" .. d.need)) end
-                if d.pop then extra[#extra + 1] = T("s_pop_add", d.pop) end
-                if d.trains then
-                    local u = {}
-                    for _, t in ipairs(d.trains) do u[#u + 1] = T("u_" .. t) end
-                    extra[#extra + 1] = T("man_trains", table.concat(u, ", "))
-                end
-                if d.shoot then extra[#extra + 1] = T("s_shoots", d.shoot.atk, d.shoot.range) .. "   ·   " .. T("man_rate", d.shoot.cd) end
-                if #extra > 0 then lines[2] = table.concat(extra, "   ·   ") end
-                entry(body, "p_" .. bt, T("b_" .. bt) .. "  [" .. d.key .. "]", lines, T("d_" .. bt))
+                buildingEntry(body, bt)
             end
         end
     elseif key == "techs" then
         for _, t in ipairs(SK.TechList) do
-            local d = SK.Techs[t]
-            local lines = {T("man_cost", costString(d.cost)) .. "   ·   " .. T("man_at", T("b_" .. d.at)) .. "   ·   " .. T("man_time", d.time)}
-            if d.req then lines[2] = T("s_req", T("t_" .. d.req)) end
-            entry(body, "t_" .. t, T("t_" .. t), lines, T("d_" .. t))
+            techEntry(body, t)
         end
+    elseif key == "trade" then
+        buildingEntry(body, "market")
+        unitEntry(body, "cart")
+        techEntry(body, "coinage")
+        techEntry(body, "guild")
+        buildingEntry(body, "road")
+        buildingEntry(body, "bridge")
     elseif key == "economy" then
         for _, n in ipairs(SK.NodeList) do
             local d = SK.Nodes[n]
@@ -136,7 +156,7 @@ local function chapter(body, key)
     elseif key == "keys" then
         local keys = {
             {"LMB", "k_select"}, {T("k_drag"), "k_box"}, {"Shift + LMB", "k_add"}, {T("k_double"), "k_same"},
-            {"RMB", "k_order"}, {"Shift + RMB", "k_queue"}, {"Ctrl + RMB / Z", "k_amove"}, {"X", "k_stop"},
+            {"RMB", "k_order"}, {"Shift + RMB", "k_queue"}, {"Alt + LMB", "k_line"}, {"Ctrl + RMB / Z", "k_amove"}, {"X", "k_stop"},
             {"B / V", "k_menus"}, {"C / F / G", "k_forms"}, {"U", "k_unload"}, {"R", "k_rotate"}, {"Ctrl + 1-9", "k_group_set"}, {"1-9", "k_group"},
             {".", "k_idle"}, {"Home", "k_home"}, {T("k_space"), "k_alert"}, {"Delete", "k_delete"},
             {"WASD / " .. T("k_arrows"), "k_pan"}, {"Q / E", "k_turn"}, {T("k_wheel"), "k_zoom"}, {T("k_mmb"), "k_dragcam"},

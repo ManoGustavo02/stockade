@@ -1,0 +1,5 @@
+tr_corpo       122.0s  1368/518/190 tri 336px 51%
+tr_pescoco      55.9s  936/714/714 tri 288px 36% | 42/14/14 tri 80px 67%
+tr_manta        26.0s  302/114/42 tri 216px 54% | 186/70/58 tri 120px 57%
+na_casco_g     138.0s  2088/792/406 tri 416px 31%
+na_casco_t     136.0s  2088/792/304 tri 416px 33%

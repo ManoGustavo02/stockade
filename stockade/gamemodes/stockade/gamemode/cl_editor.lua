@@ -22,12 +22,12 @@ E.amount = E.amount or 1
 -- tool, icon, works while held
 local GROUPS = {
     {"e_g_land", {{"mountain", "i_mountain"}, {"lower", "i_lower"}, {"smooth", "i_smooth"}, {"boulder", "i_boulder"}, {"block", "i_lock"}}},
-    {"e_g_riches", {{"tree", "i_wood"}, {"stone", "i_stone"}, {"iron", "i_iron"}, {"berries", "i_food"}, {"chest", "i_chest"}}},
+    {"e_g_riches", {{"tree", "i_wood"}, {"stone", "i_stone"}, {"iron", "i_iron"}, {"berries", "i_food"}, {"gold", "i_gold"}, {"chest", "i_chest"}}},
     {"e_g_realms", {{"start", "i_home"}, {"erase", "i_delete"}}},
 }
 local SIZES = {{1, "1"}, {2, "3"}, {3, "5"}, {5, "9"}, {7, "13"}, {10, "19"}, {14, "27"}}
 local CHUNK = 16
-local NODE = {tree = true, stone = true, iron = true, berries = true}
+local NODE = {tree = true, stone = true, iron = true, gold = true, berries = true}
 
 ---------------------------------------------------------------- talking to the server
 
@@ -407,7 +407,7 @@ function E.Check()
             near = min(near, sqrt((E.starts[a][1] - E.starts[b][1]) ^ 2 + (E.starts[a][2] - E.starts[b][2]) ^ 2))
         end
     end
-    local n = {tree = 0, stone = 0, iron = 0, berries = 0}
+    local n = {tree = 0, stone = 0, iron = 0, berries = 0, gold = 0}
     for _, t in pairs(E.nodes) do n[t] = n[t] + 1 end
     local out = {}
     if #E.starts < 2 then out[#out + 1] = {"bad", T("e_c_starts")} end
@@ -496,6 +496,7 @@ end
 local VARIANTS = {
     tree = {"tree_oak0", "tree_oak1", "tree_oak2", "tree_pine0", "tree_pine1", "tree_pine2", "tree_birch0"},
     stone = {"stone0", "stone1", "stone2"}, iron = {"iron0", "iron1", "iron2"}, berries = {"berries0", "berries1", "berries2"},
+    gold = {"gold0", "gold1", "gold2"},
 }
 
 local function buildChunk(key)
@@ -727,7 +728,7 @@ function E.BuildUI()
     for _, k in ipairs({"bar", "side"}) do if IsValid(E[k]) then E[k]:Remove() end end
     -- left: the tools
     local bs, gap = S(50), S(6)
-    local w = bs * 5 + gap * 4 + S(44)
+    local w = bs * 6 + gap * 5 + S(44)
     local bar = leatherPanel(w, S(664), S(14), S(14))
     E.bar = bar
     for _, g in ipairs(GROUPS) do
@@ -819,14 +820,16 @@ function E.BuildUI()
     st:Dock(TOP)
     st:SetTall(S(96))
     st.Paint = function(_, sw)
-        local n = E.count or {tree = 0, stone = 0, iron = 0, berries = 0}
+        local n = E.count or {tree = 0, stone = 0, iron = 0, berries = 0, gold = 0}
         local rock = 0
         for _ in pairs(E.high) do rock = rock + 1 end
-        local list = {{"i_wood", n.tree}, {"i_stone", n.stone}, {"i_iron", n.iron}, {"i_food", n.berries}, {"i_home", #E.starts .. "/" .. SK.MAX_REALMS},
+        local list = {{"i_wood", n.tree}, {"i_stone", n.stone}, {"i_iron", n.iron}, {"i_food", n.berries}, {"i_gold", n.gold}, {"i_home", #E.starts .. "/" .. SK.MAX_REALMS},
             {"i_chest", #E.chests}, {"i_mountain", floor(rock / E.G.N * 100 + 0.5) .. "%"}, {"i_map", E.G.W .. "x" .. E.G.H}}
-        local cw = sw / 4
         for k, e in ipairs(list) do
-            local x, y = ((k - 1) % 4) * cw, floor((k - 1) / 4) * S(46)
+            -- the riches above, the lie of the land below, each row over the whole width
+            local up = k <= 5
+            local cw = sw / (up and 5 or 4)
+            local x, y = (up and k - 1 or k - 6) * cw, up and 0 or S(46)
             UI.Icon(e[1], x + cw / 2 - S(13), y, S(26))
             UI.Text(tostring(e[2]), SK.F(15, "B"), x + cw / 2, y + S(34), UI.SAND, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
         end
@@ -906,7 +909,7 @@ function E.RulesDialog()
     choice("peace", peace)
     choice("pace", three("set_pace"))
     choice("wild", three("set_wild"))
-    for _, key in ipairs({"fog", "refog", "reveal", "chests", "villages", "missions", "night", "autodef"}) do
+    for _, key in ipairs({"fog", "refog", "reveal", "chests", "villages", "caravans", "missions", "night", "autodef"}) do
         local c = vgui.Create("SKCheck", body)
         c:Dock(TOP)
         c:SetTall(S(34))
@@ -929,7 +932,7 @@ function E.Thumb()
             if cx >= 0 and cy >= 0 and cx < G.W and cy < G.H then
                 local i = G:Idx(floor(cx), floor(cy))
                 local t = E.nodes[i]
-                ch = E.high[i] and "m" or (t and ({tree = "t", stone = "s", iron = "i", berries = "b"})[t]) or "."
+                ch = E.high[i] and "m" or (t and ({tree = "t", stone = "s", iron = "i", berries = "b", gold = "g"})[t]) or "."
             end
             g[y * n + x + 1] = ch
         end

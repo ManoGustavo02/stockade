@@ -17,7 +17,7 @@ Tudo pode ser feito com o mouse; as teclas deixam mais rápido. A letra em cada 
 <tr><td width="230"><kbd>X</kbd></td><td>Parar</td></tr>
 <tr><td width="230"><kbd>B</kbd> / <kbd>V</kbd></td><td>Prédios de economia / militares (com camponeses selecionados)</td></tr>
 <tr><td width="230"><kbd>C</kbd> / <kbd>F</kbd> / <kbd>G</kbd></td><td>Formação: linha / bloco / aberta (com soldados selecionados)</td></tr>
-<tr><td width="230"><kbd>U</kbd></td><td>Desembarcar o transporte na margem mais próxima</td></tr>
+<tr><td width="230"><kbd>U</kbd></td><td>Desembarcar o transporte na margem mais próxima, ou soltar quem está no cavalo de madeira</td></tr>
 <tr><td width="230"><kbd>R</kbd></td><td>Gira o prédio sendo colocado</td></tr>
 <tr><td width="230"><kbd>Ctrl</kbd> + <kbd>1-9</kbd></td><td>Salva a seleção como grupo</td></tr>
 <tr><td width="230"><kbd>1-9</kbd></td><td>Seleciona um grupo (duas vezes: olha para ele)</td></tr>

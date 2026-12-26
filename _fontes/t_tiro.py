@@ -38,8 +38,8 @@ assert(#FX.flying == 3) TICK(80) assert(#FX.flying == 0 and #FX.pins == 1 and #F
 -- 4) pedra: some da cuia, voa, estoura uma vez só, e o aviso do servidor não repete
 FX.Projectile({what = "stone", src = TT.id, x = 30, y = 46, tid = FF.id, tx = 44.5, ty = 46, dur = 2})
 local s = FX.flying[1] print(("pedra: curva %.0f em %.0f"):format(s.h, (s.to - s.from):Length()))
-TICK(50) SHOT1 = #FX.flying TICK(54) local n = #FX.chunks
-assert(n == 7 and #FX.marks == 1, "estouro " .. n) FX.Land({x = 44.5, y = 46}) TICK(3) assert(#FX.chunks == 7, "estourou duas vezes")
+TICK(50) SHOT1 = #FX.flying TICK(54) local n = FX.Chunks()
+assert(n >= 1 and n <= 6 and #FX.marks == 1, "estouro " .. n) FX.Land({x = 44.5, y = 46}) TICK(3) assert(FX.Chunks() == n and #FX.marks == 1, "estourou duas vezes")
 assert(FF.struck, "quem estava perto recua")
 TICK(60) assert(#FX.flying == 0)
 -- 5) pedra em prédio para na frente dele

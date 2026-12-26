@@ -25,7 +25,7 @@ end
 -- The heart is a hall nobody can break. Soldiers standing in the village with no defender left take it,
 -- and with it every roof, the people under them and a little of everything the village makes.
 SK.VILLAGE_TIME = 14
-SK.VILLAGE_INCOME = {wood = 0.22, stone = 0.12, iron = 0.1, food = 0.26}      -- a second, while it is held
+SK.VILLAGE_INCOME = {wood = 0.22, stone = 0.12, iron = 0.1, food = 0.26, gold = 0.06}      -- a second, while it is held
 
 local PLAN = {
     -- what stands around the hall: type, corner from the corner of the hall
@@ -55,7 +55,7 @@ function Match:SpawnVillages()
     for try = 1, 900 do
         if #self.villages >= want then break end
         local x, y = floor(10 + self.rng() * (G.W - 20)), floor(10 + self.rng() * (G.H - 20))
-        local far = try > 600 and 20 or 25
+        local far = try > 700 and 22 or 30
         local ok = true
         for _, F in ipairs(self.factions) do
             if d2(F.start[1], F.start[2], x, y) < far * far then ok = false break end
@@ -364,7 +364,7 @@ function Match:BeastIdle(u, dt)
         local a, r = self.rng() * 6.28, 1.5 + self.rng() * 4
         local x, y = u.home[1] + math.cos(a) * r, u.home[2] + math.sin(a) * r
         local i = self.G:Idx(floor(x), floor(y))
-        if i and self:Cost(0, false)(i) == 1 then u.ord[1] = {t = "move", x = x, y = y, stroll = true} end
+        if i and (self:Cost(0, false)(i) or 9) <= 1 then u.ord[1] = {t = "move", x = x, y = y, stroll = true} end
     end
 end
 
@@ -398,7 +398,7 @@ function Match:CallGuard(f, src, x, y)
     local need = max(2, foes * 1.6 + 1)
     local list = {}
     self:UnitsNear(x, y, 17, function(u)
-        if u.f == f and SOLDIER(u.def) and not u.def.onlyBuildings and not u.def.naval and u.def.class ~= "royal" then
+        if u.f == f and not u.wall and SOLDIER(u.def) and not u.def.onlyBuildings and not u.def.naval and u.def.class ~= "royal" then
             local o = u.ord[1]
             if not o then list[#list + 1] = u
             elseif o.guard then need = need - max(1, u.def.pop) end
@@ -485,7 +485,7 @@ end
 -- the moment the mission was handed out.
 local function bldCount(M, F, t)
     local n = 0
-    for _, b in pairs(M.blds) do if b.f == F.i and b.done and (not t or b.t == t) and not b.def.wall then n = n + 1 end end
+    for _, b in pairs(M.blds) do if b.f == F.i and b.done and (not t or b.t == t) and not b.def.wall and not b.def.line then n = n + 1 end end
     return n
 end
 local TALLY = {
@@ -505,15 +505,17 @@ local TALLY = {
     village = function(M, F) return F.stats.villages or 0 end,
     kill = function(M, F) return F.stats.kills end,
     raze = function(M, F) return F.stats.razed end,
+    gold = function(M, F) return F.stats.gathered.gold end,
+    raid = function(M, F) return F.stats.raided or 0 end,
 }
 -- kind, how many (from, to), and when it may come up at all
 SK.Missions = {
     {   {"train", 3, 5}, {"build", 2, 3}, {"house", 1, 2, more = true}, {"wood", 150, 250}, {"food", 120, 200}, {"farm", 1, 2, more = true},
         {"hunt", 1, 2, wild = true}, {"stone", 60, 100}},
     {   {"train", 10, 15}, {"build", 5, 7}, {"tower", 1, 2, more = true}, {"iron", 120, 200}, {"wood", 500, 800}, {"tech", 2, 3}, {"beast", 3, 5, wild = true},
-        {"chest", 1, 2, chests = true}, {"kill", 5, 8, war = true}},
+        {"chest", 1, 2, chests = true}, {"kill", 5, 8, war = true}, {"gold", 60, 100}},
     {   {"train", 30, 40}, {"village", 1, 2, villages = true}, {"kill", 25, 40, war = true}, {"raze", 4, 8, war = true}, {"food", 1800, 2600},
-        {"iron", 700, 1000}, {"beast", 8, 12, wild = true}, {"tech", 6, 8}},
+        {"iron", 700, 1000}, {"beast", 8, 12, wild = true}, {"tech", 6, 8}, {"gold", 300, 500}, {"raid", 1, 2, carts = true}},
 }
 SK.MISSION_PAY = {80, 220, 600}
 SK.MISSION_REST = {25, 45, 70}      -- seconds before the next one of the same weight
@@ -524,6 +526,7 @@ function Match:NewMission(F, w)
     for _, k in ipairs(SK.Missions[w]) do
         local ok = not (k.wild and (set.wild == 0 or set.wild == false)) and not (k.chests and set.chests == false)
             and not (k.villages and #(self.villages or {}) == 0) and not (k.war and set.victory == "colony")
+            and not (k.carts and set.caravans == false)
         for _, o in pairs(F.missions) do if o.kind == k[1] then ok = false end end
         -- no asking for towers the rules would not let the realm raise
         if k[1] == "tower" then
@@ -543,6 +546,7 @@ function Match:NewMission(F, w)
     local total = floor(SK.MISSION_PAY[w] * (0.85 + self.rng() * 0.3) / 10) * 10
     local r2 = rs[2 + floor(self.rng() * 2)]
     local pay = {[rs[1]] = floor(total * 0.6 / 5) * 5, [r2] = floor(total * 0.4 / 5) * 5}
+    if w > 1 then pay.gold = w == 2 and 20 or 60 end
     F.missions[w] = {w = w, kind = k[1], n = n, base = TALLY[k[1]](self, F), have = 0, pay = pay, at = self.t}
     F.lastMission = F.lastMission or {}
     F.lastMission[w] = k[1]

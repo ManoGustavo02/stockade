@@ -13,10 +13,10 @@ local AI_LEVELS = SK.AI_LEVELS
 
 local function act(name, data) SK.LobbyAct(name, data) end
 
-local function colourOptions()
-    local o = {}
-    for k, c in ipairs(SK.COLORS) do o[#o + 1] = {k, T("col_" .. SK.COLOR_KEYS[k]), col = Color(c[1], c[2], c[3])} end
-    return o
+-- the emblem a banner flies: its own, or the one that goes with its colour
+local function emblem(s)
+    local c = SK.COLORS[s.col]
+    return c and c.em or s.col
 end
 
 local function teamOptions(short)
@@ -31,7 +31,7 @@ end
 local SAMPLE
 local INKS = {
     ["."] = Color(206, 190, 146), m = Color(128, 104, 78), M = Color(98, 76, 56), t = Color(116, 128, 74), s = Color(150, 142, 128),
-    i = Color(168, 98, 60), b = Color(164, 62, 58),
+    i = Color(168, 98, 60), b = Color(164, 62, 58), g = Color(202, 152, 44),
 }
 local function sample()
     if SAMPLE then return SAMPLE end
@@ -101,6 +101,15 @@ end
 
 ---------------------------------------------------------------- a banner
 
+-- a long name is written smaller before it is cut
+local function nameFont(text, from, to, width)
+    for fs = from, to, -1 do
+        surface.SetFont(SK.F(fs, "B"))
+        if surface.GetTextSize(text) <= width then return SK.F(fs, "B") end
+    end
+    return SK.F(to, "B")
+end
+
 local function bannerCard(parent, k, s, L)
     local you = L.you or {}
     local host = you.host
@@ -115,7 +124,7 @@ local function bannerCard(parent, k, s, L)
         local mid = w / 2
         if active and s.col and h > S(250) then
             local e = S(48)
-            UI.Icon("em" .. s.col, mid - e / 2, h - S(102), e, Color(255, 255, 255, 235))
+            UI.Icon("em" .. emblem(s), mid - e / 2, h - S(102), e, Color(255, 255, 255, 235))
         end
         if active then
             -- the seal with its number, or the player's own picture in its place (a panel of its own)
@@ -128,10 +137,15 @@ local function bannerCard(parent, k, s, L)
                 surface.SetDrawColor(mine and UI.GOLD or UI.SAND)
                 surface.DrawOutlinedRect(mid - r / 2 - S(3), S(33), r + S(6), r + S(6), max(1, S(2)))
             end
-            local f = SK.F(20, "B")
-            UI.Text(UI.Fit(s.name ~= "" and s.name or "?", f, w - S(30)), f, mid, S(118), UI.PAPER, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER, true)
-            local sub = s.kind == "ai" and T("l_ai", T("ai_" .. (s.ai or "normal"))) or (mine and T("l_you") or T("l_human"))
-            UI.Text(UI.Fit(sub, SK.F(15, "B"), w - S(30)), SK.F(15, "B"), mid, S(140), Color(255, 240, 206, 220), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER, true)
+            local name = s.realm or (s.name ~= "" and s.name) or "?"
+            local f = nameFont(name, 20, 14, w - S(30))
+            UI.Text(UI.Fit(name, f, w - S(30)), f, mid, S(118), UI.PAPER, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER, true)
+            local sub = s.kind == "ai" and T("l_ai", T("ai_" .. (s.ai or "normal"))) or (s.realm and s.name or (mine and T("l_you") or T("l_human")))
+            local sf = nameFont(sub, 15, 11, w - S(24))
+            surface.SetFont(sf)
+            -- on a small screen a computer lord keeps only the word that matters, how hard it plays
+            if s.kind == "ai" and surface.GetTextSize(sub) > w - S(24) then sub = T("ai_" .. (s.ai or "normal")) end
+            UI.Text(UI.Fit(sub, sf, w - S(24)), sf, mid, S(140), Color(255, 240, 206, 220), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER, true)
         else
             UI.Icon(s.kind == "open" and "i_flag" or "i_lock", mid - S(24), S(46), S(48), s.kind == "closed" and Color(140, 130, 118) or nil)
             UI.Text(T(s.kind == "open" and "l_open" or "l_closed"), SK.F(18, "B"), mid, S(118), s.kind == "open" and UI.PAPER or UI.SAND2, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER, true)
@@ -183,11 +197,12 @@ local function bannerCard(parent, k, s, L)
         ch:SetOptions(teamOptions(), s.team or 0)
         ch:SetEnabled(host or mine)
         ch.OnChange = function(_, v) act("slot", {slot = k, team = v}) end
-        local cc = add("SKChoice")
-        cc.font = SK.F(16)
-        cc:SetOptions(colourOptions(), s.col)
-        cc:SetEnabled(host or mine)
-        cc.OnChange = function(_, v) act("slot", {slot = k, col = v}) end
+        if host or mine then
+            local cc = add("SKButton")
+            cc:SetLabel(T("ar_button"), SK.F(16, "B"))
+            cc:SetIcon("i_feather")
+            cc.DoClick = function() SK.Arms.Open(k) end
+        end
     end
     if mine or (host and s.kind == "human") then
         local b = add("SKButton")
@@ -226,11 +241,11 @@ local function smallCard(parent, k, s, L)
         end
         local tx = x + pic + S(8)
         local room = w - S(16) - tx
-        local name = active and (s.name ~= "" and s.name or "?") or T(s.kind == "open" and "l_open" or "l_closed")
+        local name = active and (s.realm or (s.name ~= "" and s.name) or "?") or T(s.kind == "open" and "l_open" or "l_closed")
         local f = SK.F(17, "B")
         UI.Text(UI.Fit(name, f, room), f, tx, y + pic / 2 - (active and S(9) or 0), s.kind == "closed" and UI.SAND2 or UI.PAPER, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER, true)
         if active then
-            local sub = s.kind == "ai" and T("ai_" .. (s.ai or "normal")) or (mine and T("l_you") or T("l_human"))
+            local sub = s.kind == "ai" and T("ai_" .. (s.ai or "normal")) or (s.realm and s.name or (mine and T("l_you") or T("l_human")))
             UI.Text(UI.Fit(sub, SK.F(14, "B"), room), SK.F(14, "B"), tx, y + pic / 2 + S(10), Color(255, 240, 206, 220), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER, true)
         end
     end
@@ -268,7 +283,7 @@ local function smallCard(parent, k, s, L)
     end
     if active then
         rows[#rows + 1] = {choice(teamOptions(true), s.team or 0, host or mine, function(v) act("slot", {slot = k, team = v}) end),
-            choice(colourOptions(), s.col, host or mine, function(v) act("slot", {slot = k, col = v}) end)}
+            (host or mine) and button(T("ar_button"), function() SK.Arms.Open(k) end) or nil}
     end
     if mine or (host and s.kind == "human") then
         rows[#rows + 1] = {button(T(mine and "l_leave" or "l_kick"), function() if mine then act("leave") else act("slot", {slot = k, kind = "open"}) end end)}
@@ -438,6 +453,16 @@ local function fill(fr, L)
         ch2:SetOptions({{0, T("set_mt_0")}, {1, T("set_mt_1")}, {2, T("set_mt_2")}}, v == nil and 1 or v)
         ch2:SetEnabled(you.host)
         ch2.OnChange = function(_, n) act("set", {key = "mountains", value = n}) end
+        lab = UI.Note(side, T("set_water"), 18, UI.INK)
+        lab:Dock(TOP)
+        lab:DockMargin(0, S(6), 0, 0)
+        local ch3 = vgui.Create("SKChoice", side)
+        ch3:Dock(TOP)
+        ch3:SetTall(S(36))
+        v = L.set.water
+        ch3:SetOptions({{0, T("set_water_0")}, {1, T("set_water_1")}, {2, T("set_water_2")}}, v == nil and 1 or v)
+        ch3:SetEnabled(you.host)
+        ch3.OnChange = function(_, n) act("set", {key = "water", value = n}) end
     end
     if you.edit then
         local b = vgui.Create("SKButton", side)
@@ -534,7 +559,7 @@ local function fill(fr, L)
     end
     choiceSetting(rs, L, "startRes", {{"low", T("set_res_low")}, {"standard", T("set_res_standard")}, {"high", T("set_res_high")}})
     local pops = {}
-    for _, v in ipairs({50, 75, 100, 150, 200, 250, 300}) do pops[#pops + 1] = {v, tostring(v)} end
+    for _, v in ipairs(SK.POP_CAPS) do pops[#pops + 1] = {v, tostring(v)} end
     local function three(k) return {{0, T(k .. "_0")}, {1, T(k .. "_1")}, {2, T(k .. "_2")}} end
     choiceSetting(rs, L, "resources", three("set_rs"))
     choiceSetting(rs, L, "popCap", pops)
@@ -555,6 +580,7 @@ local function fill(fr, L)
     checkSetting(rs, L, "reveal")
     checkSetting(rs, L, "chests")
     if L.set.victory ~= "dom" then checkSetting(rs, L, "villages") end
+    checkSetting(rs, L, "caravans")
     checkSetting(rs, L, "missions")
     checkSetting(rs, L, "night")
     checkSetting(rs, L, "autodef")
@@ -625,6 +651,7 @@ local function fillMatch(fr, L)
             if C.mode == "walk" then SK.SetMode("command") else SK.SetMode("walk", SK.Cam.Cell()) end
         end))
     end
+    add(T("tb_title"), "i_gift", leave(function() SK.Arms.Tribute() end), C.myF ~= nil and C.alive == true)
     add(T("l_manual"), "i_book", leave(function() hook.Run("StockadeOpen", "manual") end))
     add(T("hud_settings"), "i_gear", leave(function() hook.Run("StockadeOpen", "settings") end))
     add(T("hud_staff"), "i_staff", leave(function() SK.Admin.Open() end), SK.Admin.IsStaff())
@@ -672,7 +699,7 @@ function LU.Open()
     fr:SetSkinName(inMatch and "scroll" or "table")
     if inMatch then
         local n = #(C.factions or {})
-        fr:SetSize(min(S(n > 8 and 980 or 760), ScrW() - S(20)), min(S(238 + 50 + 4 * 50 + 24) + (n > 8 and math.ceil(n / 2) or n) * S(46), ScrH() - S(20)))
+        fr:SetSize(min(S(n > 8 and 980 or 760), ScrW() - S(20)), min(S(238 + 50 + 5 * 50 + 24) + (n > 8 and math.ceil(n / 2) or n) * S(46), ScrH() - S(20)))
         fr.dim = true
     else
         fr:SetSize(min(S(1560), ScrW() - S(24)), min(S(980), ScrH() - S(24)))

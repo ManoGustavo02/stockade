@@ -9,7 +9,7 @@ SK.WALK = {
 
 local R = 10
 local floor = math.floor
-local NODE_R = {tree = 9, stone = 19, iron = 19, berries = 0}
+local NODE_R = {tree = 9, stone = 19, iron = 19, gold = 19, berries = 0}
 
 local function walking(ply)
     if ply:GetMoveType() ~= MOVETYPE_WALK then return false end
@@ -46,7 +46,7 @@ end
 
 local function solidBuilding(ply, b)
     local d = b.def
-    if not b.done or d.farm or d.port then return false end
+    if not b.done or (d.farm and not d.fish) or d.line or d.port then return false end
     if d.gate then return not (b.open or friendly(ply, b.f)) end
     return true
 end

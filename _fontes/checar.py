@@ -1,7 +1,7 @@
 # Confere o código do gamemode sem abrir o jogo: sintaxe, nomes globais que ninguém define (um "UI" sem
 # "local UI = SK.UI" para o arquivo inteiro), chaves de texto sem tradução, mensagens de rede sem registro e
 # arquivos grandes demais para chegar ao jogador.      python checar.py
-import glob, lzma, os, re, sys
+import glob, lzma, os, re, struct, sys
 from lupa.luajit21 import LuaRuntime
 
 GM = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "stockade", "gamemodes", "stockade", "gamemode")
@@ -73,6 +73,20 @@ for name, line, g in uses:
 lang = src["sh_lang.lua"]
 en = set(re.findall(r"\ben\.(\w+)", lang)); pt = set(re.findall(r"\bpt\.(\w+)", lang))
 for k in sorted(en ^ pt): print("SÓ EM UMA LÍNGUA", k); bad += 1
+# as outras línguas (sh_lang_xx.lua): as mesmas chaves do inglês e os mesmos marcadores (%s, %d, %%) na mesma ordem
+LL = LuaRuntime(encoding="utf-8")
+LL.execute("SK = {COLOR_KEYS = {" + re.search(r"SK\.COLOR_KEYS = \{(.*?)\}", src["core/sh_defs.lua"], re.S).group(1) + "}}")
+for n in ["sh_lang.lua"] + sorted(k for k in src if re.match(r"sh_lang_\w+\.lua$", k)): LL.execute(src[n])
+linguas = {c: dict(t.items()) for c, t in LL.eval("SK.Lang").items()}
+marca = lambda s: re.findall(r"%[sd%](?![0-9])", s)
+for c, t in sorted(linguas.items()):
+    for k in sorted(linguas["en"].keys() - t.keys()): print("FALTA EM", c, k); bad += 1
+    for k in sorted(t.keys() - linguas["en"].keys()): print("SOBRA EM", c, k); bad += 1
+    for k, v in t.items():
+        if k in linguas["en"] and marca(v) != marca(linguas["en"][k]): print("MARCADOR DIFERENTE EM", c, k, marca(linguas["en"][k]), marca(v)); bad += 1
+        if "\u2014" in v or "\u2013" in v: print("TRAVESSÃO EM", c, k); bad += 1
+menu = {m for m in re.findall(r'\{"(\w\w)", "', re.search(r"SK\.LANGS = \{(.*?)\n?\}\n", src["sh_lang.lua"], re.S).group(1))}
+for c in sorted(menu ^ linguas.keys()): print("LÍNGUA FORA DO MENU OU SEM ARQUIVO", c); bad += 1
 # textos montados na hora (nome de tropa, prédio, tecnologia, missão, modo, som): confere pela própria tabela de dados
 defs = next(v for k, v in src.items() if k.endswith("sh_defs.lua"))
 def nomes(tab):
@@ -88,6 +102,38 @@ for k in feitos:
 snd = src["cl_sound.lua"]
 for f in set(re.findall(r'"(stockade/\w+\.ogg)"', snd)):
     if not os.path.exists(os.path.join(RAIZ_SOM, f)): print("SOM QUE NÃO EXISTE", f); bad += 1
+# som do próprio jogo com marca de repetição nunca para depois de tocado (foi o rosnado sem fim da 1.3)
+def pacote(p):
+    d = open(p, "rb").read(); o = 28 if struct.unpack_from("<I", d, 4)[0] == 2 else 12
+    base = o + struct.unpack_from("<I", d, 8)[0]
+    def s():
+        nonlocal o
+        e = d.index(b"\0", o); r = d[o:e].decode("latin1"); o = e + 1; return r
+    while True:
+        ext = s()
+        if not ext: return
+        while True:
+            pasta = s()
+            if not pasta: break
+            while True:
+                n = s()
+                if not n: break
+                _, pre, arc, off, ln, _ = struct.unpack_from("<IHHIIH", d, o); o += 18
+                yield pasta + "/" + n + "." + ext, d[o:o + pre], arc, off, ln, base, d
+                o += pre
+JOGO = os.path.join(GM, *[".."] * 7)
+querem = {"sound/" + m for m in re.findall(r'"((?:npc|physics|weapons|ambient|doors|items|player|buttons|common)/[\w/\-]+\.wav)"', "".join(c for n, c in src.items() if "props" not in n and "rigs" not in n))}
+vpks = glob.glob(os.path.join(JOGO, "sourceengine", "*_dir.vpk")) + glob.glob(os.path.join(JOGO, "garrysmod", "*_dir.vpk"))
+for v in vpks:
+    for name, pre, arc, off, ln, base, d in pacote(v):
+        if name not in querem: continue
+        querem.discard(name)
+        if arc == 0x7fff: b = pre + d[base + off:base + off + ln]
+        else:
+            with open(v.replace("_dir", "_%03d" % arc), "rb") as f: f.seek(off); b = pre + f.read(ln)
+        if b"cue " in b or b"smpl" in b: print("SOM QUE NUNCA PARA", name); bad += 1
+if vpks:
+    for q in sorted(querem): print("SOM DO JOGO QUE NÃO EXISTE", q); bad += 1
 for name, code in src.items():
     for k in re.findall(r"""\bT\(\s*["']([A-Za-z0-9_]+)["']\s*[,)]""", code):
         if k not in en: print("TEXTO SEM TRADUÇÃO %s %s" % (name, k)); bad += 1

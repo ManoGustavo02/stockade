@@ -33,13 +33,13 @@ for ledge = 0, 2 do
     for _, from in ipairs({50, 20}) do
         NEW(ledge)
         local ship = M:AddUnit(1, "transport", 60.5, 12.5)
-        local l, ids = men("swordsman", 7, from - ledge, 60)
+        local l, ids = men("swordsman", 14, from - ledge, 60)
         local pop = M.factions[1].pop
         M:Smart(1, ids, ship.x, ship.y, ship.id, false)
         local t0 = M.t
-        local t = RUN(90, function() return on(ship) == 7 end)
+        local t = RUN(90, function() return on(ship) == 14 end)
         print(("barranco %d, tropa em x=%d: %d a bordo em %s s"):format(ledge, from, on(ship), t and math.floor(t - t0) or "-"))
-        assert(on(ship) == 7 and ship.cargoPop == 7 and M.factions[1].pop == pop)
+        assert(on(ship) == 14 and ship.cargoPop == 14 and M.factions[1].pop == pop)
         -- mais um não cabe
         local x = M:AddUnit(1, "archer", 45, 60)
         local n, why = M:SendAboard(1, {x.id}, ship) assert(n == nil and why == "full")
@@ -51,14 +51,14 @@ for ledge = 0, 2 do
         assert(t and on(ship) == 0 and ship.cargoPop == 0)
     end
 end
--- dois cavaleiros e cinco a pé cabem justo; a tecla U solta ali mesmo; grupo grande: vai quem cabe
+-- dois cavaleiros e a infantaria que couber enchem o porão; a tecla U solta ali mesmo; grupo grande: vai quem cabe
 NEW(1)
 local ship = M:AddUnit(1, "transport", 60.5, 40.5)
-local a, ia = men("knight", 2, 40, 40) local b, ib = men("archer", 9, 40, 44)
+local a, ia = men("knight", 2, 40, 40) local b, ib = men("archer", 16, 40, 44)
 for _, i in ipairs(ib) do ia[#ia + 1] = i end
 local n, want = M:SendAboard(1, ia, ship)
 print("cabem", n, "de", want)
-RUN(60, function() return ship.cargoPop == 7 end) assert(ship.cargoPop == 7)
+RUN(60, function() return ship.cargoPop == 14 end) assert(ship.cargoPop == 14)
 M:Give(ship, {t = "unload", x = ship.x, y = ship.y, here = true})
 RUN(20) assert(on(ship) == 0) print("U soltou todo mundo") 
 -- o navio é mandado para outro canto no meio do caminho: a tropa combina outra praia

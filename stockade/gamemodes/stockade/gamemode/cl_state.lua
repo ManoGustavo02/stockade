@@ -25,6 +25,7 @@ net.Receive("sk_lobby", function()
     local t = json and util.JSONToTable(json)
     if not t then return end
     local old = C.lobby
+    if SK.Dress then SK.Dress(t.slots, 200) end
     C.lobby = t
     if t.phase == "lobby" and C.G and (not old or old.phase ~= "lobby") then
         SK.ClearMatch()
@@ -61,15 +62,23 @@ SK.BigHandlers = SK.BigHandlers or {}
 SK.BigHandlers.init = function(d)
     SK.ClearMatch()
     local W, H = d.W, d.H
-    local hz, ter = {}, {}
+    local hz, ter, gw = {}, {}, nil
     local k = 1
     for v in string.gmatch(d.hz or "", "-?%d+") do hz[k] = d.oz + tonumber(v) k = k + 1 end
     for i = 1, W * H do
         hz[i] = hz[i] or d.oz
         ter[i] = tonumber(string.sub(d.ter or "", i, i)) or 0
+        if ter[i] >= 6 then
+            gw = gw or {}
+            gw[i] = ter[i] - 5
+            ter[i] = ter[i] == 6 and 3 or 2
+        end
     end
     local G = SK.NewGrid(W, H, d.ox, d.oy, d.oz, hz, ter)
-    G.tall = {}
+    G.tall, G.gw = {}, gw
+    local dl = d.decks or {}
+    for j = 1, #dl, 2 do SK.DeckOn(G, dl[j], d.oz + dl[j + 1]) end
+    for _, i in ipairs(d.roads or {}) do G:SetRoad(i, 0) end
     for _, i in ipairs(d.tall or {}) do G.tall[i] = true end
     if d.head and #d.head > 0 then
         G.head = {}
@@ -81,6 +90,7 @@ SK.BigHandlers.init = function(d)
     C.t = d.t or 0
     C.tAt = CurTime()
     C.factions = d.factions or {}
+    if SK.Dress and SK.Dress(C.factions, 100) and SK.A then SK.A.ClearCaches() end
     C.myF = nil
     local sid = LocalPlayer():SteamID64()
     for i, F in ipairs(C.factions) do
@@ -118,7 +128,8 @@ SK.BigHandlers.init = function(d)
     C.visStamp = 0
     C.visList = {}
     C.gains = {}
-    C.res = {wood = 0, stone = 0, iron = 0, food = 0}
+    C.res = SK.NoRes()
+    C.prices = nil
     C.pop, C.cap, C.techs, C.researching, C.alive = 0, 0, {}, {}, true
     -- the camera starts over our keep
     local F = C.myF and C.factions[C.myF]
@@ -150,11 +161,12 @@ end
 
 -- how many work a farm (anim 6 = farming, as the server numbers it), and how many it takes
 function SK.FarmHands(b)
-    local n = 0
+    local n, m = 0, b.def.fish and 2.6 or 0.3      -- fishermen stand along the bank, not in the hut
     for _, u in pairs(C.units or {}) do
-        if u.f == b.f and u.t == "peasant" and u.anim == 6 and u.x >= b.x - 0.3 and u.x <= b.x + b.w + 0.3
-            and u.y >= b.y - 0.3 and u.y <= b.y + b.h + 0.3 then n = n + 1 end
+        if u.f == b.f and u.t == "peasant" and u.anim == 6 and u.x >= b.x - m and u.x <= b.x + b.w + m
+            and u.y >= b.y - m and u.y <= b.y + b.h + m then n = n + 1 end
     end
+    if b.def.hands then return n, b.def.hands end
     local room = 1
     for _, t in ipairs({"rotation", "openfield"}) do if C.techs and C.techs[t] then room = room + 1 end end
     return n, room
@@ -171,6 +183,14 @@ end
 local function occupy(b, on)
     local G = C.G
     if not G then return end
+    if b.def and b.def.line then
+        -- planks and paving lie under whatever stands on them
+        local i = G:Idx(b.x, b.y)
+        if i then
+            if on then G.lay[i] = b.id elseif G.lay[i] == b.id then G.lay[i] = nil end
+        end
+        return
+    end
     local fw, fh = b.w, b.h
     for y = b.y, b.y + fh - 1 do
         for x = b.x, b.x + fw - 1 do
@@ -225,7 +245,9 @@ net.Receive("sk_snap", function()
         local hp = net.ReadUInt(7)
         local carry = net.ReadUInt(3)
         local load = 0
-        if carry > 0 and not SK.Units[t].cargo then load = net.ReadUInt(5) end
+        if carry > 0 then load = net.ReadUInt(5) end
+        if SK.Units[t].cargo then carry = load end      -- how many are on board
+        local up = net.ReadBit() == 1
         local idle = net.ReadBit() == 1
         seen[id] = true
         local u = C.units[id]
@@ -238,7 +260,7 @@ net.Receive("sk_snap", function()
             u.ox, u.oy = u.rx or u.x, u.ry or u.y
             if (u.ox - x) ^ 2 + (u.oy - y) ^ 2 > 16 then u.ox, u.oy = x, y end
         end
-        u.t, u.f, u.x, u.y, u.yaw, u.anim, u.hp, u.carry, u.idle, u.load = t, f, x, y, yaw, anim, hp, carry, idle, load
+        u.t, u.f, u.x, u.y, u.yaw, u.anim, u.hp, u.carry, u.idle, u.load, u.up = t, f, x, y, yaw, anim, hp, carry, idle, load, up
         u.at = now
     end
     for id, u in pairs(C.units) do
@@ -269,6 +291,7 @@ net.Receive("sk_blds", function()
         local linked = net.ReadBit() == 1
         local lvl = net.ReadUInt(2)
         local village = net.ReadBit() == 1
+        local deck = SK.Buildings[t].deck and net.ReadInt(16) or nil
         local own = net.ReadBit() == 1
         local q, qprog, rally
         if own then
@@ -300,7 +323,7 @@ net.Receive("sk_blds", function()
         b.hp, b.maxhp, b.prog, b.done, b.open, b.housed = hp, max(1, maxhp), prog, done, open, housed
         b.mode = mode == 1 and "open" or (mode == 2 and "locked" or "auto")
         b.linked = linked
-        b.lvl, b.village = lvl, village
+        b.lvl, b.village, b.z = lvl, village, deck
         b.own = own
         if own then b.q, b.qprog, b.rally = q, qprog, rally else b.q, b.rally = nil, nil end
         occupy(b, true)
@@ -324,7 +347,7 @@ net.Receive("sk_chest", function()
             if c then c.prying, c.pryUnit = CurTime(), uid end
         else
             local f = net.ReadUInt(4) + 1
-            local got = {wood = net.ReadUInt(10), stone = net.ReadUInt(10), iron = net.ReadUInt(10), food = net.ReadUInt(10)}
+            local got = {wood = net.ReadUInt(10), stone = net.ReadUInt(10), iron = net.ReadUInt(10), food = net.ReadUInt(10), gold = net.ReadUInt(10)}
             local uid = net.ReadUInt(SK.ID_BITS)
             local c = C.chests[id]
             if c and f ~= C.myF and SK.Hidden(c) then
@@ -354,9 +377,34 @@ net.Receive("sk_state", function()
     C.villages, C.missions = {}, {}
     for _, v in ipairs(t.v or {}) do C.villages[#C.villages + 1] = {id = v[1], f = v[2], prog = v[3], by = v[4], x = v[5], y = v[6]} end
     for _, m in ipairs(t.m or {}) do
-        C.missions[#C.missions + 1] = {w = m[1], kind = SK.MISSION_KINDS[m[2]], n = m[3], have = m[4], pay = {wood = m[5], stone = m[6], iron = m[7], food = m[8]}}
+        C.missions[#C.missions + 1] = {w = m[1], kind = SK.MISSION_KINDS[m[2]], n = m[3], have = m[4], pay = {wood = m[5], stone = m[6], iron = m[7], food = m[8], gold = m[9] or 0}}
     end
     C.points = t.p or {}
+    -- hundredths of the usual price, or nil without a market
+    C.prices = nil
+    if t.pr then
+        C.prices = {}
+        for r, p in pairs(t.pr) do C.prices[r] = p / 100 end
+    end
+end)
+
+-- planks and paving
+net.Receive("sk_land", function()
+    local G = C.G
+    local n = net.ReadUInt(9)
+    local cells = {}
+    for _ = 1, n do
+        local i = net.ReadUInt(17)
+        cells[#cells + 1] = i
+        local deck, on = net.ReadBool(), net.ReadBool()
+        local z = deck and on and net.ReadInt(16) or nil
+        if G and i >= 1 and i <= G.N then
+            if deck then
+                if on then SK.DeckOn(G, i, z) else SK.DeckOff(G, i) end
+            else G:SetRoad(i, on and 0 or nil) end
+        end
+    end
+    if G and SK.World and SK.World.LandChanged then SK.World.LandChanged(cells) end
 end)
 
 function SK.MissionText(kind, n) return SK.T("ms_" .. kind, n) end
@@ -422,7 +470,7 @@ end)
 local EVN = {}
 local PROJ = {[0] = "arrow", "stone", "shot", "ball"}
 for k, v in pairs({proj = 1, die = 2, collapse = 3, gone = 4, hit = 5, alert = 6, done = 7, defeat = 8, land = 9, over = 10, gain = 11,
-    village = 12, mission = 13, shut = 14}) do
+    village = 12, mission = 13, shut = 14, tribute = 15, truce = 16}) do
     EVN[v] = k
 end
 
@@ -453,7 +501,7 @@ net.Receive("sk_ev", function()
             ev.dmg = net.ReadUInt(2)
         elseif kind == "alert" then
             ev.x, ev.y = readPos()
-            ev.what = net.ReadUInt(2)
+            ev.what = net.ReadUInt(3)
         elseif kind == "done" then
             local w = net.ReadUInt(2)
             ev.what = w == 0 and "u" or (w == 1 and "b" or "t")
@@ -479,6 +527,11 @@ net.Receive("sk_ev", function()
             for _, r in ipairs(SK.RES) do ev.pay[r] = net.ReadUInt(10) end
         elseif kind == "shut" then
             ev.x, ev.y = readPos()
+        elseif kind == "tribute" then
+            ev.f, ev.to = net.ReadUInt(5), net.ReadUInt(5)
+            ev.res, ev.n = SK.RES[net.ReadUInt(3)], net.ReadUInt(20)
+        elseif kind == "truce" then
+            ev.f, ev.n = net.ReadUInt(5), net.ReadUInt(10)
         end
         SK.HandleEvent(ev)
     end
@@ -512,7 +565,7 @@ function SK.HandleEvent(ev)
         table.insert(C.alerts, 1, {x = ev.x, y = ev.y, t = CurTime(), bld = ev.what == 1})
         if #C.alerts > 6 then C.alerts[7] = nil end
         SK.Snd.Play(ev.what == 2 and "howl" or "alert")
-        SK.Toast(SK.T(({[0] = "a_units", "a_base", "a_wolves", "a_village"})[ev.what] or "a_units"), "alert", {x = ev.x, y = ev.y})
+        SK.Toast(SK.T(({[0] = "a_units", "a_base", "a_wolves", "a_village", "a_cart"})[ev.what] or "a_units"), "alert", {x = ev.x, y = ev.y})
     elseif k == "done" then
         if ev.what == "u" then
             SK.Snd.Play("ready")
@@ -539,6 +592,20 @@ function SK.HandleEvent(ev)
         C.missionDone = {w = ev.w, kind = ev.kind, n = ev.n, t = CurTime()}
         SK.Toast(SK.T("a_mission", SK.MissionText(ev.kind, ev.n), table.concat(parts, ", ")), "done")
         SK.Snd.Play("tech")
+    elseif k == "tribute" then
+        local mine = ev.f == C.myF
+        local F = C.factions[mine and ev.to or ev.f]
+        if F and ev.res then
+            SK.Toast(SK.T(mine and "a_sent" or "a_gift", F.realm or F.name, ev.n .. " " .. SK.Lower(SK.T("r_" .. ev.res))), "done")
+            SK.Snd.Play(mine and "notice" or "built")
+            if not mine then SK.Gain(ev.res, ev.n) end
+        end
+    elseif k == "truce" then
+        local F = C.factions[ev.f]
+        if F then
+            F.truce = CurTime() + ev.n / ((C.set and C.set.speed) or 1)
+            SK.Toast(SK.T("a_truce", F.realm or F.name, math.max(1, math.floor(ev.n / 60 + 0.5))), "done")
+        end
     elseif k == "shut" then
         SK.Toast(SK.T("a_shut"), "bad", {x = ev.x, y = ev.y})
         SK.Snd.Play("deny")
@@ -649,6 +716,7 @@ end)
 ---------------------------------------------------------------- results
 
 SK.BigHandlers["end"] = function(d)
+    if SK.Dress then SK.Dress(d.factions, 100) end
     C.results = d
     hook.Run("StockadeResults", d)
 end
@@ -681,10 +749,10 @@ function SK.UpdateClientVision()
         end
     end
     for _, u in pairs(C.units) do
-        if SK.Allied(u.f) then mark(u.x, u.y, SK.Units[u.t].sight, u.t == "knight" and 80 or 56) end
+        if SK.Allied(u.f) then mark(u.x, u.y, SK.Units[u.t].sight, u.up and 130 or (u.t == "knight" and 80 or 56)) end
     end
     for _, b in pairs(C.blds) do
-        if SK.Allied(b.f) and b.done then
+        if SK.Allied(b.f) and b.done and not b.def.line then
             local eye = b.def.shoot and 160 or (b.def.wall and 90 or 70)
             mark(b.x + b.w / 2, b.y + b.h / 2, (b.def.sight or 4) + max(b.w, b.h) / 2, eye)
         end

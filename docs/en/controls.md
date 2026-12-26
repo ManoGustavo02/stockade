@@ -17,7 +17,7 @@ Everything can be done with the mouse; the keys make it faster. The letter on ea
 <tr><td width="230"><kbd>X</kbd></td><td>Stop</td></tr>
 <tr><td width="230"><kbd>B</kbd> / <kbd>V</kbd></td><td>Economy / military buildings (with peasants selected)</td></tr>
 <tr><td width="230"><kbd>C</kbd> / <kbd>F</kbd> / <kbd>G</kbd></td><td>Formation: line / square / loose (with soldiers selected)</td></tr>
-<tr><td width="230"><kbd>U</kbd></td><td>Unload a transport at the nearest shore</td></tr>
+<tr><td width="230"><kbd>U</kbd></td><td>Unload a transport at the nearest shore, or let everyone out of a wooden horse</td></tr>
 <tr><td width="230"><kbd>R</kbd></td><td>Turn the building being placed</td></tr>
 <tr><td width="230"><kbd>Ctrl</kbd> + <kbd>1-9</kbd></td><td>Save the selection as a group</td></tr>
 <tr><td width="230"><kbd>1-9</kbd></td><td>Select a group (twice: look at it)</td></tr>

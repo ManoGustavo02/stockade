@@ -28,6 +28,16 @@ end
 -- hidden by the game or by the staff's invisibility
 function SK.Unseen(p) return p:GetNoDraw() or p:GetNW2Bool("pr_cloak") or p:GetColor().a < 30 end
 
+-- planks and paving are ours, the map knows nothing of them: how far above its ground somebody walks here
+function WK.Lift(pos)
+    local g = C.G
+    if not g or not next(g.under) then return 0 end
+    local x, y = (pos.x - g.ox) / SK.CELL, (pos.y - g.oy) / SK.CELL
+    local i = g:Idx(math.floor(x), math.floor(y))
+    if not i or not g.under[i] then return 0 end
+    return math.Clamp(g:Height(x, y) - pos.z, 0, 90)
+end
+
 -- called by cl_world.lua in the same pass as the rest of the field
 function SK.DrawKings()
     local me = LocalPlayer()
@@ -44,6 +54,8 @@ function SK.DrawKings()
             if not r then return end
             SK.A.Materials()
             local pos = p:GetPos()
+            k.lift = Lerp(math.min(1, dt * 10), k.lift or 0, WK.Lift(pos))
+            pos.z = pos.z + k.lift
             local vel = p:GetVelocity()
             local speed = vel:Length2D()
             local small = p:GetNWString("SKMode", "") == "walk"
@@ -57,10 +69,12 @@ function SK.DrawKings()
                 if math.abs(math.AngleDifference(want, k.yaw)) < 4 then k.turn = false end
             end
             local name = speed > 16 and "walk" or "idle"
-            if p.SKPointAt and now - p.SKPointAt < 1 then name = "attack" end
+            -- he points the way with his sword while he calls the order
+            local order = r.anims.order and "order" or "attack"
+            if p.SKPointAt and now - p.SKPointAt < r.anims[order].dur then name = order end
             local an = SK.A.Anim("king", name)
             local t
-            if name == "attack" then t = now - p.SKPointAt
+            if name == order then t = (now - p.SKPointAt) / an.dur
             elseif name == "walk" and an.stride then t = (k.step / an.stride) % 1
             else t = (now + p:EntIndex() * 0.7) / an.dur % 1 end
             if k.name ~= name then k.name, k.mixT, k.from, k.buf = name, now, k.buf, k.from end
@@ -111,7 +125,7 @@ end)
 
 ---------------------------------------------------------------- sway
 
-local sway = {t = 0, roll = 0, amp = 0}
+local sway = {t = 0, roll = 0, amp = 0, lift = 0}
 hook.Add("CalcView", "Stockade_Walk", function(ply, origin, angles, fov)
     if not WK.Active() or ply:InVehicle() or ply:GetViewEntity() ~= ply then return end
     local dt = FrameTime()
@@ -126,8 +140,9 @@ hook.Add("CalcView", "Stockade_Walk", function(ply, origin, angles, fov)
     sway.roll = Lerp(math.min(1, dt * 5), sway.roll, math.Clamp(side / 220, -1, 1) * 1.4)
     local bob = sin(sway.t * 2) * 1.1 * sway.amp
     local lat = cos(sway.t) * 0.7 * sway.amp
+    sway.lift = Lerp(math.min(1, dt * 10), sway.lift, WK.Lift(ply:GetPos()))
     local view = {
-        origin = origin + angles:Up() * bob + angles:Right() * lat,
+        origin = origin + angles:Up() * bob + angles:Right() * lat + Vector(0, 0, sway.lift),
         angles = Angle(angles.p + sin(sway.t * 2) * 0.25 * sway.amp, angles.y, angles.r + sway.roll),
         fov = fov,
     }
@@ -166,9 +181,10 @@ function WK.Target()
         end
     end
     for _, b in pairs(C.blds or {}) do
+        -- (a plank or a paving stone is nothing to look at)
         local cx, cy = b.x + b.w / 2, b.y + b.h / 2
         local p = Vector(g.ox + cx * CS, g.oy + cy * CS, g:Height(cx, cy) + 70)
-        if p:DistToSqr(eye) < 3200 * 3200 and not SK.Hidden(b) then
+        if not b.def.line and p:DistToSqr(eye) < 3200 * 3200 and not SK.Hidden(b) then
             local s = rayHit(eye, fwd, p, max(b.w, b.h) * CS * 0.5)
             -- buildings are big: let a unit standing in front win
             if s and (not bestD or s + 120 < bestD) then best, bestD = {kind = "b", e = b}, s + 120 end
@@ -406,7 +422,7 @@ local function drawTargetCard(tg)
         subCol = e.f == C.myF and UI.GOLD or (SK.Allied(e.f) and Color(130, 180, 235) or Color(230, 96, 80))
         frac = (e.hp or 100) / 100
         extra = T(ANIM_STATE[e.anim or 0] or "s_idle")
-        if d and d.cargo then extra = T("s_aboard", e.carry or 0, d.cargo) end
+        if d and d.cargo then extra = T("s_aboard", e.carry or 0, d.cargo + (d.naval and e.f == C.myF and C.techs and C.techs.holds and SK.Techs.holds.eff[1][2] or 0)) end
     elseif tg.kind == "b" then
         local F = C.factions[e.f]
         icon, name = "p_" .. e.t, T("b_" .. e.t)

@@ -10,7 +10,7 @@ local floor, max, min = math.floor, math.max, math.min
 
 local COLS = {
     {"score", function(F) return F.score or 0 end},
-    {"gathered", function(F) local g = F.stats.gathered or {} return floor((g.wood or 0) + (g.stone or 0) + (g.iron or 0) + (g.food or 0)) end},
+    {"gathered", function(F) local g, n = F.stats.gathered or {}, 0 for _, r in ipairs(SK.RES) do n = n + (g[r] or 0) end return floor(n) end},
     {"trained", function(F) return F.stats.trained or 0 end},
     {"kills", function(F) return F.stats.kills or 0 end},
     {"lost", function(F) return F.stats.lost or 0 end},
@@ -18,6 +18,8 @@ local COLS = {
     {"razed", function(F) return F.stats.razed or 0 end},
     {"techs", function(F) return F.stats.techs or 0 end},
 }
+
+local function nameOf(F) return F and (F.realm or F.name) or "?" end
 
 local function won(d, idx)
     for _, w in ipairs(d.winners or {}) do if w == idx then return true end end
@@ -103,7 +105,7 @@ function R.Open()
     elseif me then title = T("r_defeat")
     else
         local names = {}
-        for _, w in ipairs(d.winners) do names[#names + 1] = d.factions[w] and d.factions[w].name or "?" end
+        for _, w in ipairs(d.winners) do names[#names + 1] = nameOf(d.factions[w]) end
         title = T("r_won", table.concat(names, ", "))
     end
     -- the outcome on a ribbon across the top of the frame
@@ -190,8 +192,8 @@ function R.Open()
             UI.Icon("seal", S(4), y + S(3), sl, Color(col[1], col[2], col[3]), F.col)
             UI.Icon(won(d, i) and "i_crown" or (F.alive and "i_flag" or "i_skull"), S(4) + sl * 0.24, y + S(3) + sl * 0.24, sl * 0.52)
             local who = F.kind == "ai" and T("l_ai", T("ai_" .. (F.ai or "normal"))) or T("l_human")
-            if i == me then who = T("l_you") end
-            UI.Text(UI.Fit(F.name or "?", SK.F(19, "B"), nameW - S(60)), SK.F(19, "B"), S(52), y + rowH / 2 - (slim and 0 or S(9)), UI.INK, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+            if i == me then who = T("l_you") elseif F.realm and F.kind ~= "ai" then who = F.name or who end
+            UI.Text(UI.Fit(nameOf(F), SK.F(19, "B"), nameW - S(60)), SK.F(19, "B"), S(52), y + rowH / 2 - (slim and 0 or S(9)), UI.INK, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
             if not slim then UI.Text(UI.Fit(who .. ((F.diedAt or -1) >= 0 and (" · " .. T("r_fell", SK.HUD.Clock(F.diedAt))) or ""), SK.F(15), nameW - S(60)), SK.F(15), S(52),
                 y + rowH / 2 + S(11), UI.INK2, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER) end
             for k, c in ipairs(COLS) do

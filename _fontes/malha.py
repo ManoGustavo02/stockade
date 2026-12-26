@@ -162,6 +162,10 @@ class Builder:
             self.mask(d, color, tint)
         elif t == "tuft":
             self.tuft(d, color, tint)
+        elif t == "mesh":
+            self.mesh(d, color)
+        elif t == "loft":
+            self.loft(d, color, tint)
         elif t == "cloth":
             import obras
             for e in obras.cloth_quads(*d["p"]):
@@ -292,6 +296,69 @@ class Builder:
             for a in range(nu):
                 f = [G[b][a], G[b][a + 1], G[b + 1][a + 1], G[b + 1][a]]
                 self.stretch([w[0] for w in f], [w[2] for w in f], d["tile"], [self.shade(base, light(w[1]), w[0][2]) for w in f])
+
+    def loft(self, d, color, tint):
+        """pano ou membro por anéis [z, x, y, rx, ry, prega]: a mesma conta de PRIM.loft em cl_assets.lua"""
+        c, R, n = d["c"], d["r"], d["n"]
+        nf, sd, p = d.get("f", 0), d.get("sd", 0), 2 / d.get("p", 2)
+        base = color if tint else (255, 255, 255)
+        G = []
+        for r in R:
+            row = []
+            for k in range(n):
+                t = (k / n + 0.5) * 2 * PI
+                ct, st = math.cos(t), math.sin(t)
+                w = (math.sin(t * nf + math.sin(t * 2 + sd) * 1.3) * 0.7 + math.sin(t * (nf + 3) + sd) * 0.3) if nf else 0
+                f = r[5] * w if len(r) > 5 else 0
+                x = math.copysign(abs(ct) ** p, ct) * (r[3] + f)
+                y = math.copysign(abs(st) ** p, st) * (r[4] + f)
+                row.append(((c[0] + r[1] + x, c[1] + r[2] + y, c[2] + r[0]), 1 + 0.3 * w * min(1, (r[5] if len(r) > 5 else 0) * 2)))
+            G.append(row)
+        TL = TILE / d.get("k", 1)
+        per = 2 * PI * max(max(r[3], r[4]) for r in R) / TL
+        m = len(R)
+        tot = sum(math.dist(G[i][0][0], G[i - 1][0][0]) for i in range(1, m)) / TL
+        o = hsh(c[0], c[1], c[2] + R[0][0]) * max(0, 1 - tot)       # sem cortar os triângulos na emenda da textura
+        V, acc = [], 0
+        for i in range(m):
+            if i:
+                acc += math.dist(G[i][0][0], G[i - 1][0][0]) / TL
+            row = []
+            for k in range(n + 1):
+                P0 = G[i][k % n]
+                du = sub(G[i][(k + 1) % n][0], G[i][(k - 1) % n][0])
+                dv = sub(G[min(i + 1, m - 1)][k % n][0], G[max(i - 1, 0)][k % n][0])
+                nn = cross(du, dv)
+                if R[m - 1][0] < R[0][0]:
+                    nn = mul(nn, -1)
+                nn = self.N(norm(nn))
+                q = self.P(P0[0])
+                row.append((q, (k / n * per, o + acc), self.shade(base, light(nn) * P0[1], q[2])))
+            V.append(row)
+        up = R[m - 1][0] > R[0][0]
+        for i in range(m - 1):
+            for k in range(n):
+                if d.get("h") and (0.25 - abs((k + 0.5) / n - 0.5)) * d["h"] <= -0.045:
+                    continue
+                a, b, e, f = V[i][k], V[i][k + 1], V[i + 1][k + 1], V[i + 1][k]
+                q = [f, e, b, a] if up else [a, b, e, f]
+                self.tiled([v[0] for v in q], [v[1] for v in q], d["tile"], [v[2] for v in q])
+
+    def mesh(self, d, color):
+        """peça esculpida no Blender: a mesma leitura de PRIM.mesh em cl_assets.lua"""
+        import malhas
+        sc, a = d.get("s", 1.0), math.radians(d.get("yaw", 0))
+        ca, sa = math.cos(a), math.sin(a)
+        c = d.get("c", (0, 0, 0))
+        for k, o in enumerate(malhas.get(d["m"])):
+            v, n, uv, tri = o["lods"][max(getattr(self, "lod", 0), d.get("l", 0))]
+            base = color if o["tint"] else (255, 255, 255)
+            reg = self.R[malhas.region(d["m"], k)]
+            P = [self.P(((x * ca - y * sa) * sc + c[0], (x * sa + y * ca) * sc + c[1], z * sc + c[2])) for x, y, z in v.tolist()]
+            col = [self.shade(base, light(self.N((x * ca - y * sa, x * sa + y * ca, z))), p[2]) for (x, y, z), p in zip(n.tolist(), P)]
+            T = [self.uvmap(reg, u, w) for u, w in uv.tolist()]
+            for i, j, q in tri.tolist():
+                self.tris.append((P[i], P[j], P[q], T[i], T[j], T[q], col[i], col[j], col[q]))
 
     def tuft(self, d, color, tint):
         c, r, n, s, seed = tuple(d["c"]), d["r"], d["n"], d["s"], d.get("seed", 0)

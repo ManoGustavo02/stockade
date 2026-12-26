@@ -1,4 +1,5 @@
--- Stockade: words. English and Brazilian Portuguese; the game's language picks one (or stockade_language).
+-- Stockade: words. English and Brazilian Portuguese here, the other languages in sh_lang_xx.lua;
+-- the game's language picks one (or stockade_language).
 SK = SK or {}
 SK.Lang = SK.Lang or {}
 
@@ -17,8 +18,8 @@ en.hud_res_tip_stone = "Cut from grey rock. Dropped at the keep or a mining camp
 pt.hud_res_tip_stone = "Tirada da rocha cinza. Entregue no castelo ou num acampamento de mina."
 en.hud_res_tip_iron = "Dug from rusty rock. Dropped at the keep or a mining camp."
 pt.hud_res_tip_iron = "Cavado da rocha avermelhada. Entregue no castelo ou num acampamento de mina."
-en.hud_res_tip_food = "Picked from berry bushes or farmed. Dropped at the keep or a mill."
-pt.hud_res_tip_food = "Colhida dos arbustos de frutas ou das fazendas. Entregue no castelo ou num moinho."
+en.hud_res_tip_food = "Picked from berry bushes, farmed or fished. Dropped at the keep, a mill or a fishing hut."
+pt.hud_res_tip_food = "Colhida dos arbustos de frutas, das fazendas ou pescada. Entregue no castelo, num moinho ou numa cabana de pesca."
 
 en.u_peasant, pt.u_peasant = "Peasant", "Camponês"
 en.u_spearman, pt.u_spearman = "Spearman", "Lanceiro"
@@ -30,8 +31,8 @@ en.u_catapult, pt.u_catapult = "Catapult", "Catapulta"
 en.u_transport, pt.u_transport = "Transport Cog", "Navio de Transporte"
 en.u_warship, pt.u_warship = "War Galley", "Galé de Guerra"
 
-en.d_peasant = "Gathers wood, stone, iron and food, builds and repairs. Every holding stands on them."
-pt.d_peasant = "Coleta madeira, pedra, ferro e comida, constrói e conserta. Todo o reino depende deles."
+en.d_peasant = "Gathers wood, stone, iron, food and gold, fishes, builds and repairs. Every holding stands on them."
+pt.d_peasant = "Coleta madeira, pedra, ferro, comida e ouro, pesca, constrói e conserta. Todo o reino depende deles."
 en.d_spearman = "Cheap infantry with long spears. Holds the line and punishes cavalry."
 pt.d_spearman = "Infantaria barata de lança longa. Segura a linha e castiga a cavalaria."
 en.d_swordsman = "Armoured footman who wins most fights against other infantry."
@@ -42,10 +43,10 @@ en.d_ram = "Batters gates, walls and buildings. Ignores soldiers and shrugs off 
 pt.d_ram = "Derruba portões, muralhas e prédios. Ignora soldados e quase não sente flechas."
 en.d_catapult = "Hurls stones over walls at long range. Cannot hit anything standing too close."
 pt.d_catapult = "Arremessa pedras por cima das muralhas de longe. Não acerta quem está perto demais."
-en.d_transport = "Carries up to seven people across water. Right-click it with soldiers or peasants to board, then right-click the far shore to land them."
-pt.d_transport = "Leva até sete pessoas pela água. Clique com o botão direito nele com soldados ou camponeses para embarcar, depois no outro litoral para desembarcar."
-en.d_warship = "Archers on a galley. Rules the water and shoots anything near the shore. Strong against other ships."
-pt.d_warship = "Arqueiros numa galé. Domina a água e atira em tudo perto da margem. Forte contra outros navios."
+en.d_transport = "Carries up to fourteen people across water, more with Deeper Holds. Right-click it with soldiers or peasants to board, then right-click the far shore to land them."
+pt.d_transport = "Leva até catorze pessoas pela água, e mais com os Porões Fundos. Clique com o botão direito nele com soldados ou camponeses para embarcar, depois no outro litoral para desembarcar."
+en.d_warship = "Archers on a galley. Rules the water and shoots anything near the shore. Strong against other ships. The harbour can arm it with cannons."
+pt.d_warship = "Arqueiros numa galé. Domina a água e atira em tudo perto da margem. Forte contra outros navios. O porto pode armar ela com canhões."
 
 en.b_keep, pt.b_keep = "Keep", "Castelo"
 en.b_house, pt.b_house = "House", "Casa"
@@ -71,8 +72,8 @@ en.d_house = "Shelter for five more people."
 pt.d_house = "Abrigo para mais cinco pessoas."
 en.d_lumbercamp = "Wood is dropped here. Build it at the edge of a forest. It plants new trees around it."
 pt.d_lumbercamp = "A madeira é entregue aqui. Construa na beira de uma floresta. Ela planta árvores novas em volta."
-en.d_minecamp = "Stone and iron are dropped here. Build it next to the rocks. New stone and iron turn up around it."
-pt.d_minecamp = "Pedra e ferro são entregues aqui. Construa ao lado das rochas. Pedra e ferro novos aparecem em volta."
+en.d_minecamp = "Stone, iron and gold are dropped here. Build it next to the rocks. New stone and iron turn up around it."
+pt.d_minecamp = "Pedra, ferro e ouro são entregues aqui. Construa ao lado das rochas. Pedra e ferro novos aparecem em volta."
 en.d_mill = "Food is dropped here. Farms close to a mill yield 30% more, so put them around it."
 pt.d_mill = "A comida é entregue aqui. Fazendas perto de um moinho rendem 30% a mais, então coloque em volta dele."
 en.d_farm = "Food that never runs out, worked by one peasant (more with the mill's techs). Slower than berries, but endless, and 30% more next to a mill."
@@ -80,15 +81,15 @@ pt.d_farm = "Comida que nunca acaba, trabalhada por um camponês (mais, com os t
 en.d_barracks, pt.d_barracks = "Trains spearmen and swordsmen.", "Treina lanceiros e espadachins."
 en.d_range, pt.d_range = "Trains archers.", "Treina arqueiros."
 en.d_stable, pt.d_stable = "Trains knights.", "Treina cavaleiros."
-en.d_workshop, pt.d_workshop = "Builds battering rams and catapults.", "Constrói aríetes e catapultas."
+en.d_workshop, pt.d_workshop = "Builds battering rams, catapults and wooden horses.", "Constrói aríetes, catapultas e cavalos de madeira."
 en.d_smithy = "Researches better weapons and armour, and arrow slits for towers."
 pt.d_smithy = "Pesquisa armas e armaduras melhores, e seteiras para as torres."
 en.d_tower = "Shoots at enemies it can see. Can be raised on top of your own wall. The rules of the match say how many each realm may have."
 pt.d_tower = "Atira nos inimigos que consegue ver. Pode ser erguida em cima da sua própria muralha. As regras da partida dizem quantas cada reino pode ter."
 en.d_palisade = "Cheap wooden wall. Click the start, then the end of the line."
 pt.d_palisade = "Muro de madeira barato. Clique no começo e depois no fim da linha."
-en.d_wall = "Stone wall, far tougher than a palisade. Click the start, then the end of the line."
-pt.d_wall = "Muralha de pedra, muito mais resistente que a paliçada. Clique no começo e depois no fim da linha."
+en.d_wall = "Stone wall, far tougher than a palisade. Click the start, then the end of the line. Archers and musketeers can stand on top of it: right-click the finished wall with them."
+pt.d_wall = "Muralha de pedra, muito mais resistente que a paliçada. Clique no começo e depois no fim da linha. Arqueiros e mosqueteiros podem subir nela: clique com o botão direito na muralha pronta com eles."
 en.d_pgate = "Opens by itself for your side and allies. Can be held open or locked. Place it on your own wall."
 pt.d_pgate = "Abre sozinho para o seu lado e aliados. Pode ficar aberto ou trancado. Coloque sobre a sua muralha."
 en.d_sgate, pt.d_sgate = en.d_pgate, pt.d_pgate
@@ -116,8 +117,8 @@ pt.d_wheelbarrow = "Camponeses carregam 5 a mais e andam 10% mais rápido."
 en.d_masonry, pt.d_masonry = "Buildings have 20% more health.", "Os prédios ganham 20% de vida."
 en.d_axe, pt.d_axe = "Wood is gathered 20% faster.", "A madeira é coletada 20% mais rápido."
 en.d_saw, pt.d_saw = "Wood is gathered another 20% faster.", "A madeira é coletada mais 20% mais rápido."
-en.d_picks, pt.d_picks = "Stone and iron are gathered 20% faster.", "Pedra e ferro são coletados 20% mais rápido."
-en.d_shaft, pt.d_shaft = "Stone and iron are gathered another 20% faster.", "Pedra e ferro são coletados mais 20% mais rápido."
+en.d_picks, pt.d_picks = "Stone, iron and gold are gathered 20% faster.", "Pedra, ferro e ouro são coletados 20% mais rápido."
+en.d_shaft, pt.d_shaft = "Stone, iron and gold are gathered another 20% faster.", "Pedra, ferro e ouro são coletados mais 20% mais rápido."
 en.d_plough, pt.d_plough = "Food is gathered 25% faster.", "A comida é coletada 25% mais rápido."
 en.d_forging, pt.d_forging = "Melee soldiers deal +1 damage.", "Soldados corpo a corpo causam +1 de dano."
 en.d_forging2, pt.d_forging2 = "Melee soldiers deal another +2 damage.", "Soldados corpo a corpo causam mais +2 de dano."
@@ -248,8 +249,8 @@ pt.d_amove = "Anda até um ponto e luta com tudo que encontrar no caminho. Tamb�
 en.c_stop, pt.c_stop = "Stop", "Parar"
 en.d_stop, pt.d_stop = "Drop all orders.", "Cancela todas as ordens."
 en.c_unload, pt.c_unload = "Unload", "Desembarcar"
-en.d_unload = "Puts everyone aboard ashore at the nearest firm ground."
-pt.d_unload = "Desce todos que estão a bordo na terra firme mais próxima."
+en.d_unload = "Puts everyone aboard ashore at the nearest firm ground, or lets the soldiers out of a wooden horse."
+pt.d_unload = "Desce todos que estão a bordo na terra firme mais próxima, ou solta os soldados do cavalo de madeira."
 en.c_f_line, pt.c_f_line = "Line formation", "Formação em linha"
 en.d_f_line = "A wide front: spears and swords ahead, horsemen on the wings, archers and engines behind. The column keeps the pace of its slowest."
 pt.d_f_line = "Frente larga: lanças e espadas na frente, cavalaria nas alas, arqueiros e máquinas atrás. A coluna anda no ritmo do mais lento."
@@ -260,7 +261,7 @@ en.c_f_loose, pt.c_f_loose = "Loose formation", "Formação aberta"
 en.d_f_loose = "Wide gaps between every man. Slower to fight, but catapult stones hit far fewer."
 pt.d_f_loose = "Espaço largo entre cada um. Luta pior em bloco, mas as pedras das catapultas acertam bem menos gente."
 en.c_eco, pt.c_eco = "Build: Economy", "Construir: Economia"
-en.d_eco, pt.d_eco = "Keep, houses, camps, mill, farms, palisade and gate.", "Castelo, casas, acampamentos, moinho, fazendas, paliçada e portão."
+en.d_eco, pt.d_eco = "Keep, houses, camps, fields, fishing, market, roads, bridges, palisade and gate.", "Castelo, casas, acampamentos, campos, pesca, mercado, estradas, pontes, paliçada e portão."
 en.c_mil, pt.c_mil = "Build: Military", "Construir: Militar"
 en.d_mil, pt.d_mil = "Barracks, range, stable, workshop, smithy, towers and stone walls.", "Quartel, campo de tiro, estábulo, oficina, ferraria, torres e muralhas de pedra."
 en.c_repair, pt.c_repair = "Build and repair", "Construir e consertar"
@@ -438,6 +439,7 @@ en.cfg_title, pt.cfg_title = "Settings", "Configurações"
 en.cfg_personal, pt.cfg_personal = "Your preferences", "Suas preferências"
 en.cfg_edgescroll, pt.cfg_edgescroll = "Move the camera at the screen edges", "Mover a câmera nas bordas da tela"
 en.cfg_invertdrag, pt.cfg_invertdrag = "Invert middle mouse dragging", "Inverter o arraste com o botão do meio"
+en.cfg_blood, pt.cfg_blood = "A little blood when somebody is wounded", "Um pouco de sangue quando alguém se fere"
 en.cfg_camspeed, pt.cfg_camspeed = "Camera speed", "Velocidade da câmera"
 en.cfg_volume, pt.cfg_volume = "Volume", "Volume"
 en.cfg_language, pt.cfg_language = "Language", "Idioma"
@@ -473,8 +475,8 @@ en.cfg_maxField, pt.cfg_maxField = "Largest field", "Maior campo"
 en.cfg_fieldMode, pt.cfg_fieldMode = "Battlefield", "Campo de batalha"
 en.cfg_fm_whole, pt.cfg_fm_whole = "The whole map", "O mapa inteiro"
 en.cfg_fm_open, pt.cfg_fm_open = "Biggest open area", "Maior área aberta"
-en.cfg_maxField_desc = "Bigger fields mean longer marches and more work for the server."
-pt.cfg_maxField_desc = "Campos maiores significam marchas mais longas e mais trabalho para o servidor."
+en.cfg_maxField_desc = "Bigger fields mean longer marches and more work for the server. The largest ones are for big maps and many realms."
+pt.cfg_maxField_desc = "Campos maiores significam marchas mais longas e mais trabalho para o servidor. Os maiores são para mapas grandes e muitos reinos."
 en.cfg_autoReturn, pt.cfg_autoReturn = "Results screen time", "Tempo da tela de resultados"
 en.cfg_cells, pt.cfg_cells = "%s cells", "%s casas"
 en.cfg_seconds, pt.cfg_seconds = "%s s", "%s s"
@@ -521,7 +523,7 @@ en.k_amove, pt.k_amove = "Attack move", "Ataque em movimento"
 en.k_stop, pt.k_stop = "Stop", "Parar"
 en.k_menus, pt.k_menus = "Economy / military buildings (with peasants selected)", "Prédios de economia / militares (com camponeses selecionados)"
 en.k_forms, pt.k_forms = "Formation: line / square / loose (with soldiers selected)", "Formação: linha / bloco / aberta (com soldados selecionados)"
-en.k_unload, pt.k_unload = "Unload a transport at the nearest shore", "Desembarcar o transporte na margem mais próxima"
+en.k_unload, pt.k_unload = "Unload a transport at the nearest shore, or let everyone out of a wooden horse", "Desembarcar o transporte na margem mais próxima, ou soltar quem está no cavalo de madeira"
 en.k_rotate, pt.k_rotate = "Turn the building being placed", "Gira o prédio sendo colocado"
 en.k_group_set, pt.k_group_set = "Save the selection as a group", "Salva a seleção como grupo"
 en.k_group, pt.k_group = "Select a group (twice: look at it)", "Seleciona um grupo (duas vezes: olha para ele)"
@@ -555,7 +557,7 @@ en.man_server, pt.man_server = "For owners", "Para donos"
 
 en.man_start_body = [[Stockade is played on the map you are on. When a match starts the server reads the whole map, its walls, slopes, water and halls at ground level, raises mountains over it and places every realm far from the others. Every unit walks around what is really there, and nobody shoots at what they cannot see.
 
-- You begin with a keep and a few peasants. Select peasants with the left mouse button and right-click trees, stone, iron or berries to gather.
+- You begin with a keep and a few peasants. Select peasants with the left mouse button and right-click trees, stone, iron, gold or berries to gather.
 - Press B with peasants selected for economy buildings, V for military ones. Click to place, R turns it; walls take two clicks.
 - Place several buildings in a row and the same peasants raise them one after another. What waits its turn is shown as a ghost.
 - Build houses before the population fills up (a finished house can grow two more floors), camps near the resources, then barracks.
@@ -563,7 +565,7 @@ en.man_start_body = [[Stockade is played on the map you are on. When a match sta
 - Your holding falls when it has no units and no building left that can train them, or when the keep falls, depending on the rules.]]
 pt.man_start_body = [[Stockade é jogado no mapa em que você está. Quando a partida começa, o servidor lê o mapa inteiro, com paredes, ladeiras, água e interiores no nível do chão, ergue montanhas nele e coloca cada reino longe dos outros. Cada unidade contorna o que existe de verdade, e ninguém atira no que não consegue ver.
 
-- Você começa com um castelo e alguns camponeses. Selecione camponeses com o botão esquerdo e clique com o direito em árvores, pedra, ferro ou frutas para coletar.
+- Você começa com um castelo e alguns camponeses. Selecione camponeses com o botão esquerdo e clique com o direito em árvores, pedra, ferro, ouro ou frutas para coletar.
 - Aperte B com camponeses selecionados para prédios de economia e V para os militares. Clique para colocar, R gira; muralhas levam dois cliques.
 - Coloque vários prédios em sequência e os mesmos camponeses erguem um depois do outro. O que está esperando a vez aparece como um fantasma.
 - Construa casas antes da população lotar (uma casa pronta pode ganhar mais dois andares), acampamentos perto dos recursos e depois o quartel.
@@ -572,15 +574,19 @@ pt.man_start_body = [[Stockade é jogado no mapa em que você está. Quando a pa
 
 en.man_economy_body = [[Peasants carry what they gather to the nearest building that takes it. Short walks mean a richer holding, so put camps right next to the resources.
 
-- Wood comes from trees, stone and iron from rocks, food from berry bushes and farms.
-- Berries are quick but run out. A farm never runs out and is worked by one peasant at a time.
+- Wood comes from trees, stone and iron from rocks, food from berry bushes, farms and the water.
+- Gold is rare. A seam or two lie near every realm and the rich ones far away. It pays for the best technologies and for everything at the market.
+- Berries are quick but run out. A farm never runs out and is worked by one peasant at a time, or up to three with the mill's technologies.
+- A fishing hut on the shore feeds you like a farm, with room for three. A chicken coop beside a field lays eggs by itself, one coop to a field.
 - A lumber camp plants saplings around it that grow into trees, and a mining camp opens new seams of stone and iron. Workers with nothing left wait there for the next one.
 - Idle peasants are shown beside the minimap; press . to jump to the next one.
 - Technologies at the keep, camps and mill make every trip worth more.]]
 pt.man_economy_body = [[Os camponeses levam o que coletam ao prédio mais próximo que aceite aquilo. Caminhos curtos significam um reino mais rico, então coloque os acampamentos colados nos recursos.
 
-- Madeira vem das árvores, pedra e ferro das rochas, comida dos arbustos de frutas e das fazendas.
-- As frutas são rápidas, mas acabam. A fazenda nunca acaba e é trabalhada por um camponês por vez.
+- Madeira vem das árvores, pedra e ferro das rochas, comida dos arbustos de frutas, das fazendas e da água.
+- Ouro é raro. Perto de cada reino tem um veio ou dois, e os maiores ficam longe. Ele paga as melhores tecnologias e tudo o que se compra no mercado.
+- As frutas são rápidas, mas acabam. A fazenda nunca acaba e é trabalhada por um camponês por vez, ou até três com as tecnologias do moinho.
+- A cabana de pesca na margem alimenta como uma fazenda, com lugar para três. O galinheiro ao lado de um campo dá ovos sozinho, um galinheiro para cada campo.
 - A casa de lenhador planta mudas em volta que crescem até virar árvores, e a mina abre novos veios de pedra e ferro. Quem fica sem trabalho espera ali pelo próximo.
 - Os camponeses parados aparecem ao lado do minimapa; aperte . para ir ao próximo.
 - As tecnologias do castelo, dos acampamentos e do moinho fazem cada viagem render mais.]]
@@ -604,7 +610,9 @@ Shields: the Shield Drill at the barracks teaches spearmen and swordsmen to catc
 
 Chests: old chests lie about the field and more turn up during the match. Once found, they stay on the minimap as gold diamonds. Right-click one with any unit on foot; whoever pries it open first takes the materials inside for their realm.
 
-Water: build a Harbour on firm ground at the shore. A Transport Cog carries up to seven people: select them and right-click the ship to board, then right-click land to put them ashore (or press U). War Galleys guard the water and shoot along the coast.]]
+Water: build a Harbour on firm ground at the shore. A Transport Cog carries fourteen people, or twenty-two with Deeper Holds: select them and right-click the ship to board, then right-click land to put them ashore (or press U). War Galleys guard the water and shoot along the coast, and Ship Cannons turn them against walls too.
+
+The wooden horse: up to ten foot soldiers hide inside. Right-click it with them, then send it to the enemy. Nobody shoots at it on their own, and the guards open any gate that is not barred. Press U behind the walls and out they come. If somebody breaks it open first, only half of them get out.]]
 pt.man_army_body = [[Todo soldado tem um contra. Lanceiros vencem cavaleiros, cavaleiros atropelam arqueiros e cerco, espadachins vencem outra infantaria, arqueiros desgastam a infantaria lenta de trás da linha. Aríetes quebram portões e muralhas; catapultas acertam de longe, mas ficam indefesas de perto.
 
 A armadura tem dois números: contra golpes e contra flechas. As flechas voam em arco: passam por cima de morros baixos, mas uma montanha alta, uma parede do mapa ou um paredão no caminho obriga o arqueiro a se mexer primeiro. As torres atiram do alto, então passam por cima de mais coisa. Unidades no alto enxergam mais longe.
@@ -621,7 +629,9 @@ Escudos: o Treino de Escudo, no quartel, ensina lanceiros e espadachins a aparar
 
 Baús: baús antigos ficam espalhados pelo campo e outros aparecem durante a partida. Depois de achados, ficam no minimapa como losangos dourados. Clique com o botão direito num deles com qualquer unidade a pé; quem arrombar primeiro leva os materiais de dentro para o seu reino.
 
-Água: construa um Porto em terra firme na beira da água. O Navio de Transporte leva até sete pessoas: selecione-as e clique com o botão direito no navio para embarcar, depois clique em terra para desembarcar (ou aperte U). As Galés de Guerra protegem a água e atiram ao longo da costa.]]
+Água: construa um Porto em terra firme na beira da água. O Navio de Transporte leva catorze pessoas, ou vinte e duas com os Porões Fundos: selecione-as e clique com o botão direito no navio para embarcar, depois clique em terra para desembarcar (ou aperte U). As Galés de Guerra protegem a água e atiram ao longo da costa, e os Canhões de Navio fazem elas acertarem muralhas também.
+
+O cavalo de madeira: até dez soldados a pé se escondem dentro. Clique com o botão direito nele com os soldados e mande o cavalo até o inimigo. Ninguém atira nele por conta própria, e os guardas abrem qualquer portão que não esteja trancado. Aperte U atrás das muralhas e eles saem. Se alguém quebrar o cavalo antes, só metade consegue sair.]]
 
 en.man_techs_body = [[Technologies are researched in buildings, one at a time per building, and last for the whole match. Some need an earlier one first.]]
 pt.man_techs_body = [[As tecnologias são pesquisadas nos prédios, uma por vez em cada prédio, e valem a partida inteira. Algumas precisam de outra antes.]]
@@ -630,12 +640,14 @@ en.man_walls_body = [[Click where a wall starts and where it ends; your peasants
 
 - Gates open by themselves for you and your allies and stay shut for enemies. Select a gate to hold it open or lock it.
 - Towers shoot at anything they can see. Arrow slits at the smithy make them hit harder.
+- Archers and musketeers can climb a finished stone wall, one to a piece: select them and right-click the wall. Up there they shoot almost two cells farther and take a little over half of each blow. Any other order brings them down.
 - Run a wall or a gate into a finished tower and the tower mans it: every piece up to twelve steps along the line takes a quarter less damage and flies your pennant, and a tower with walls joined shoots 1.5 cells farther. While you drag a wall, the towers it will join light up.
 - The computer lords build walls too, more of them the harder they are. Bring rams.]]
 pt.man_walls_body = [[Clique onde a muralha começa e onde ela termina; os seus camponeses constroem a linha inteira. Portões e torres podem ser colocados direto em cima da sua muralha pronta.
 
 - Os portões abrem sozinhos para você e seus aliados e ficam fechados para os inimigos. Selecione um portão para deixar aberto ou trancar.
 - As torres atiram em tudo que conseguem ver. As seteiras da ferraria fazem elas acertarem mais forte.
+- Arqueiros e mosqueteiros sobem na muralha de pedra pronta, um em cada parte: selecione eles e clique com o botão direito na muralha. Lá em cima atiram quase duas casas mais longe e levam pouco mais da metade de cada golpe. Qualquer outra ordem faz eles descerem.
 - Ligue uma muralha ou um portão numa torre pronta e a torre guarnece: cada trecho até doze passos ao longo da linha leva um quarto a menos de dano e ganha a sua flâmula, e a torre com muralha ligada atira 1,5 casa mais longe. Enquanto você arrasta a muralha, as torres que ela vai ligar acendem.
 - Os lordes do computador também erguem muralhas, e mais quanto mais difíceis. Leve aríetes.]]
 
@@ -690,6 +702,8 @@ The table is laid for eight realms; whoever hosts may ask for as few as two or a
 - Fill the banners however you like, even with nobody but computers, and watch.
 - Easy builds slowly, attacks late and leaves long pauses between attacks. Normal plays a fair game. Hard expands, walls itself in and attacks in waves. Brutal gathers faster, builds in stone and mixes siege into every army.
 - If a player leaves, a computer lord can take over.
+- The feather on your banner changes the name, the colour and the emblem of your realm. They are remembered for the next match.
+- The host can ask for rivers and lakes on maps that have none.
 
 On foot (F2): you walk the field as a king. E calls the soldiers around you, the left button sends them where you look or against what you look at, the right button has them follow you, R lets them go.
 
@@ -708,6 +722,8 @@ A mesa vem pronta para oito reinos; quem comanda o lobby pode pedir de dois até
 - Preencha as bandeiras como quiser, até só com computadores, e assista.
 - O Fácil constrói devagar, ataca tarde e deixa pausas longas entre um ataque e outro. O Normal joga limpo. O Difícil se expande, se cerca de muralhas e ataca em ondas. O Brutal coleta mais rápido, constrói em pedra e põe cerco em todo exército.
 - Se um jogador sair, um lorde do computador pode assumir.
+- A pena na sua bandeira muda o nome, a cor e o brasão do seu reino. Tudo fica guardado para a próxima partida.
+- Quem comanda o lobby pode pedir rios e lagos em mapas que não têm água.
 
 A pé (F2): você anda pelo campo como um rei. O E chama os soldados em volta, o botão esquerdo manda eles para onde você olha ou contra o que você olha, o botão direito faz eles seguirem você e o R dispensa.
 
@@ -716,7 +732,7 @@ Assistindo: sem bandeira, ou depois que o seu reino cai, você vê tudo. Voe liv
 en.man_editor_body = [[The map maker (F3, between matches) turns the map you are on into your own battlefield.
 
 - Raise mountains with the brush: the longer you hold, the higher they climb. Lower and smooth them to open passes.
-- Scatter boulders, plant woods, lay out stone, iron and berries, hide chests.
+- Scatter boulders, plant woods, lay out stone, iron, gold and berries, hide chests.
 - Place up to sixteen realms. The number of each is its banner at the war table.
 - The mirror paints two or four sides at once, for fair maps.
 - "Make a whole map" draws everything by itself; change whatever you like afterwards.
@@ -726,7 +742,7 @@ The notes at the top tell you what is missing: a realm on bad ground, one cut of
 pt.man_editor_body = [[O criador de mapas (F3, entre partidas) transforma o mapa em que você está no seu próprio campo de batalha.
 
 - Erga montanhas com o pincel: quanto mais tempo você segura, mais alto elas sobem. Rebaixe e suavize para abrir passagens.
-- Espalhe pedregulhos, plante florestas, distribua pedra, ferro e frutas, esconda baús.
+- Espalhe pedregulhos, plante florestas, distribua pedra, ferro, ouro e frutas, esconda baús.
 - Coloque até dezesseis reinos. O número de cada um é o da bandeira na mesa de guerra.
 - O espelho pinta dois ou quatro lados ao mesmo tempo, para mapas justos.
 - "Gerar o mapa inteiro" desenha tudo sozinho; depois mude o que quiser.
@@ -927,8 +943,8 @@ en.d_musketeer = "One shot goes through any armour, from farther than a bow, but
 pt.d_musketeer = "Um tiro atravessa qualquer armadura, de mais longe que um arco, mas recarregar demora. Deixe infantaria na frente."
 en.d_cannon = "Two men and a bronze barrel that brings down towers and walls. Dear, slow and helpless up close."
 pt.d_cannon = "Dois homens e um cano de bronze que derruba torres e muralhas. Caro, lento e indefeso de perto."
-en.d_king = "In a king's match the realm lives and dies with this one. Strong, but not that strong."
-pt.d_king = "Na partida do rei, o reino vive e morre com ele. Forte, mas nem tanto."
+en.d_king = "In a king's match the realm lives and dies with this one. A fine sword, but no match for a whole company."
+pt.d_king = "Na partida do rei, o reino vive e morre com ele. É bom de espada, mas não dá conta de uma companhia inteira."
 en.d_wolf = "Hunts in packs. By night the smell of food brings wolves out of the woods."
 pt.d_wolf = "Caça em bando. De noite, o cheiro de comida tira os lobos da mata."
 en.d_bear = "Minds its own business until somebody walks too close. Bring several soldiers. Gives a lot of food."
@@ -974,8 +990,8 @@ en.vl_held, pt.vl_held = "Held by %s", "Sob o domínio de %s"
 en.vl_taking, pt.vl_taking = "%s is taking it", "%s está tomando"
 en.vl_how = "Bring soldiers, beat the guards and stay in the square until it changes hands."
 pt.vl_how = "Leve soldados, vença os guardas e fique na praça até ela mudar de mãos."
-en.vl_ours = "It sends you wood, stone, iron and food without a pause, houses 5 more people, and peasants can deliver here."
-pt.vl_ours = "Manda madeira, pedra, ferro e comida sem parar, abriga mais 5 pessoas, e camponeses podem entregar aqui."
+en.vl_ours = "It sends you wood, stone, iron, food and a little gold without a pause, houses 5 more people, and peasants can deliver here."
+pt.vl_ours = "Manda madeira, pedra, ferro, comida e um pouco de ouro sem parar, abriga mais 5 pessoas, e camponeses podem entregar aqui."
 en.vl_click, pt.vl_click = "Right click with soldiers to go and take it", "Botão direito com soldados para ir tomar"
 
 en.a_wolves, pt.a_wolves = "Wolves are after your food!", "Lobos vieram atrás da sua comida!"
@@ -1055,6 +1071,7 @@ en.man_wilds, pt.man_wilds = "Villages and wilds", "Vilas e mata"
 en.man_wilds_body = [[The land is not empty.
 
 - Free villages stand between the realms, with a hall, houses and guards. Beat the guards and keep soldiers in the square: the village becomes yours, sends you a little of every resource and houses more people. Anyone can take it back the same way.
+- Merchant carts travel from village to village and from market to market with a couple of guards. They pay gold to the realm whose market they reach. Rob one and the gold is yours, if you can get past the guards.
 - Deer run, wolves hunt in packs, bears only get angry when you come close. All of them become food.
 - When night falls everyone sees less far, and wolves come for realms with full stores. Soldiers, towers and a wall keep them away.
 - Three missions are always open, on the left of the screen: easy, medium and hard. The harder, the richer the reward.
@@ -1063,6 +1080,7 @@ en.man_wilds_body = [[The land is not empty.
 pt.man_wilds_body = [[A terra não está vazia.
 
 - Entre os reinos existem vilas livres, com salão, casas e guardas. Vença os guardas e mantenha soldados na praça: a vila vira sua, manda um pouco de cada recurso e abriga mais gente. Qualquer um pode retomar do mesmo jeito.
+- Carroças de mercadores vão de vila em vila e de mercado em mercado com alguns guardas. Elas pagam ouro ao reino dono do mercado onde chegam. Roube uma e o ouro é seu, se você passar pelos guardas.
 - Cervos fogem, lobos caçam em bando, ursos só ficam bravos se você chegar perto. Todos viram comida.
 - Quando anoitece, todo mundo enxerga menos longe, e os lobos vão atrás de quem tem o estoque cheio. Soldados, torres e muralha seguram eles.
 - Três missões ficam sempre abertas, na esquerda da tela: fácil, média e difícil. Quanto mais difícil, maior a recompensa.
@@ -1138,21 +1156,177 @@ en.cfg_openHost, pt.cfg_openHost = "Plain players may host when no admin is onli
 en.cfg_openHost_desc, pt.cfg_openHost_desc = "Off: players only take a banner and play.", "Desligado: os jogadores só pegam uma bandeira e jogam."
 en.cfg_perm_groups, pt.cfg_perm_groups = "No admin addon found, so the game's own groups decide. Superadmin: everything. Admin: hosts matches, changes the rules and the number of realms, and makes maps. User: takes a banner and plays. Change any of them below.", "Nenhum addon de administração encontrado, então valem os grupos do próprio jogo. Superadmin: acesso total. Admin: comanda o lobby, muda as regras e o número de reinos e cria mapas. User: pega uma bandeira e joga. Mude qualquer um abaixo."
 
+---------------------------------------------------------------- 1.4: gold, trade, bridges, roads, water
+
+en.r_gold, pt.r_gold = "Gold", "Ouro"
+en.hud_res_tip_gold = "Dug from golden seams, earned at the market or brought by carts. Dropped at the keep or a mining camp."
+pt.hud_res_tip_gold = "Tirado dos veios dourados, ganho no mercado ou trazido pelas carroças. Entregue no castelo ou num acampamento de mina."
+en.nd_gold, pt.nd_gold = "Gold Seam", "Veio de Ouro"
+en.d_nd_gold, pt.d_nd_gold = "Rare. Pays for the best technologies and for goods at the market.", "Raro. Paga as melhores tecnologias e as mercadorias do mercado."
+en.e_tool_gold, pt.e_tool_gold = "Gold", "Ouro"
+en.e_toold_gold, pt.e_toold_gold = "Golden seams. A few go a long way: put them where realms will fight over them.", "Veios dourados. Poucos já bastam: coloque onde os reinos vão brigar por eles."
+en.ms_gold, pt.ms_gold = "Gather %s gold", "Juntar %s de ouro"
+en.ms_raid, pt.ms_raid = "Rob merchant carts", "Roubar carroças de mercadores"
+
+en.u_trojan, pt.u_trojan = "Wooden Horse", "Cavalo de Madeira"
+en.d_trojan = "Hides up to ten foot soldiers. Guards open their gates to it and nobody shoots at it on their own. Press U to let everyone out."
+pt.d_trojan = "Esconde até dez soldados a pé. Os guardas abrem os portões para ele e ninguém atira nele por conta própria. Aperte U para todos saírem."
+en.u_cart, pt.u_cart = "Trade Cart", "Carroça de Comércio"
+en.d_cart = "Travels between your market and another one, or a village, and comes home with gold. The longer the road, the more it earns. Right-click a market to choose where it goes."
+pt.d_cart = "Viaja entre o seu mercado e outro, ou uma vila, e volta com ouro. Quanto mais longe, mais rende. Clique com o botão direito num mercado para escolher aonde ela vai."
+
+en.b_market, pt.b_market = "Market", "Mercado"
+en.d_market = "Buys and sells wood, stone, iron and food for gold, and sends out trade carts. Merchants who stop here leave gold behind."
+pt.d_market = "Compra e vende madeira, pedra, ferro e comida por ouro, e manda carroças de comércio. Mercadores que param aqui deixam ouro."
+en.b_fishery, pt.b_fishery = "Fishing Hut", "Cabana de Pesca"
+en.d_fishery, pt.d_fishery = "Stands on the shore. Three peasants can fish here, and the fish never run out.", "Fica na margem. Três camponeses podem pescar aqui, e o peixe nunca acaba."
+en.b_coop, pt.b_coop = "Chicken Coop", "Galinheiro"
+en.d_coop, pt.d_coop = "Goes beside a farm and brings in eggs by itself. One coop to a farm.", "Fica ao lado de uma fazenda e dá ovos sozinho. Um galinheiro para cada fazenda."
+en.b_bridge, pt.b_bridge = "Bridge", "Ponte"
+en.d_bridge = "Three planks wide, from one shore to the other. Click where it starts, then where it ends. Anyone can cross it, and walls can stand on it. Hold Alt to click on the bridge itself."
+pt.d_bridge = "Três tábuas de largura, de uma margem à outra. Clique onde começa e depois onde termina. Qualquer um pode atravessar, e dá para erguer muralhas em cima. Segure Alt para clicar na própria ponte."
+en.b_road, pt.b_road = "Road", "Estrada"
+en.d_road = "Everyone walks 40% faster on it, carts too. Click where it starts, then where it ends. Hold Alt to click on the road itself."
+pt.d_road = "Todo mundo anda 40% mais rápido nela, carroças também. Clique onde começa e depois onde termina. Segure Alt para clicar na própria estrada."
+
+en.t_levy, pt.t_levy = "Standing Levy", "Recrutamento"
+en.d_levy, pt.d_levy = "Everyone is trained 25% faster, in every building.", "Todos são treinados 25% mais rápido, em qualquer prédio."
+en.t_longbow, pt.t_longbow = "Longbows", "Arcos Longos"
+en.d_longbow, pt.d_longbow = "Archers deal +1 damage and shoot 1 cell farther.", "Arqueiros causam +1 de dano e atiram 1 casa mais longe."
+en.t_horseshoes, pt.t_horseshoes = "Horseshoes", "Ferraduras"
+en.d_horseshoes, pt.d_horseshoes = "Knights ride 15% faster.", "Cavaleiros andam 15% mais rápido."
+en.t_ironram, pt.t_ironram = "Iron Fittings", "Reforços de Ferro"
+en.d_ironram, pt.d_ironram = "Rams, catapults and cannons deal 25% more damage.", "Aríetes, catapultas e canhões causam 25% mais dano."
+en.t_steel, pt.t_steel = "Fine Steel", "Aço Fino"
+en.d_steel, pt.d_steel = "Melee soldiers deal another +3 damage.", "Soldados corpo a corpo causam mais +3 de dano."
+en.t_holds, pt.t_holds = "Deeper Holds", "Porões Fundos"
+en.d_holds, pt.d_holds = "Transport Cogs carry 8 more people.", "Navios de Transporte levam mais 8 pessoas."
+en.t_shipguns, pt.t_shipguns = "Ship Cannons", "Canhões de Navio"
+en.d_shipguns, pt.d_shipguns = "War Galleys fire cannons: slower, farther, and hard on walls and ships.", "As Galés de Guerra atiram com canhões: mais devagar, mais longe e com força contra muralhas e navios."
+en.t_coinage, pt.t_coinage = "Coinage", "Cunhagem"
+en.d_coinage, pt.d_coinage = "The market keeps half as much of every deal.", "O mercado fica com metade do que cobrava em cada negócio."
+en.t_guild, pt.t_guild = "Merchants' Guild", "Guilda dos Mercadores"
+en.d_guild, pt.d_guild = "Trade carts bring 40% more gold.", "As carroças de comércio trazem 40% mais ouro."
+en.t_nets, pt.t_nets = "Better Nets", "Redes Melhores"
+en.d_nets, pt.d_nets = "Fish are caught 30% faster.", "O peixe é pescado 30% mais rápido."
+
+-- the market's table
+en.mk_lot, pt.mk_lot = "%s at a time, Shift for %s", "%s por vez, Shift para %s"
+en.mk_sell, pt.mk_sell = "Sell", "Vender"
+en.mk_buy, pt.mk_buy = "Buy", "Comprar"
+en.mk_sell_d, pt.mk_sell_d = "Sell %s %s for %s gold", "Vender %s de %s por %s de ouro"
+en.mk_buy_d, pt.mk_buy_d = "Buy %s %s for %s gold", "Comprar %s de %s por %s de ouro"
+en.mk_price, pt.mk_price = "Price now: %s%% of the usual. Selling lowers it, buying raises it, and with time it settles.", "Preço agora: %s%% do normal. Vender baixa, comprar sobe, e com o tempo ele volta."
+en.mk_keys, pt.mk_keys = "Hold Shift for %s at once", "Segure Shift para %s de uma vez"
+-- goods for another realm
+en.tb_title, pt.tb_title = "Send goods", "Enviar recursos"
+en.tb_tip, pt.tb_tip = "To any realm, friend or enemy", "Para qualquer reino, amigo ou inimigo"
+en.tb_to, pt.tb_to = "To whom", "Para quem"
+en.tb_what, pt.tb_what = "What and how much", "O quê e quanto"
+en.tb_all, pt.tb_all = "All", "Tudo"
+en.tb_send, pt.tb_send = "Send %s", "Enviar %s"
+en.tb_truce, pt.tb_truce = "Leaves you alone for %s", "Deixa você em paz por %s"
+en.tb_nobody, pt.tb_nobody = "There is no other realm left.", "Não sobrou nenhum outro reino."
+en.tb_note = "It arrives at once and does not come back. An enemy lord played by the computer leaves you alone for a while when the gift is good, and gold counts the most."
+pt.tb_note = "Chega na hora e não volta. Um lorde inimigo do computador deixa você em paz por um tempo quando o presente é bom, e o ouro é o que mais conta."
+en.a_sent, pt.a_sent = "Sent to %s: %s", "Enviado para %s: %s"
+en.a_gift, pt.a_gift = "%s sent you %s", "%s enviou para você: %s"
+en.a_truce, pt.a_truce = "%s will leave you alone for about %s min.", "%s vai deixar você em paz por uns %s min."
+en.a_cart, pt.a_cart = "One of your carts is being robbed!", "Estão roubando uma carroça sua!"
+
+en.n_cant_colour, pt.n_cant_colour = "Another realm already wears a colour too close to that one.", "Outro reino já usa uma cor parecida demais com essa."
+en.n_cant_bridge, pt.n_cant_bridge = "A bridge has to cross water and start at the shore or at another bridge.", "A ponte precisa cruzar a água e sair da margem ou de outra ponte."
+en.n_cant_road, pt.n_cant_road = "There is no room for a road there.", "Não tem espaço para uma estrada aí."
+en.n_cant_market, pt.n_cant_market = "You need a finished market for that.", "Precisa de um mercado pronto para isso."
+en.n_cant_gold, pt.n_cant_gold = "Not enough gold.", "Falta ouro."
+en.n_cant_lot, pt.n_cant_lot = "The market only takes lots of %s.", "O mercado só aceita lotes de %s."
+en.n_cant_field, pt.n_cant_field = "A coop needs a finished farm beside it that has none yet.", "O galinheiro precisa de uma fazenda pronta ao lado que ainda não tenha um."
+en.pl_field, pt.pl_field = "It needs a farm beside it without a coop", "Precisa de uma fazenda ao lado sem galinheiro"
+en.pl_bridge, pt.pl_bridge = "It has to cross water, from the shore", "Precisa cruzar a água, saindo da margem"
+en.pl_road, pt.pl_road = "No room for a road here", "Não tem espaço para uma estrada aqui"
+en.p_bridge_start, pt.p_bridge_start = "Click where the bridge starts", "Clique onde a ponte começa"
+en.p_bridge_end, pt.p_bridge_end = "Click where the bridge ends · Right click: start over", "Clique onde a ponte termina · Botão direito: recomeçar"
+en.p_road_start, pt.p_road_start = "Click where the road starts", "Clique onde a estrada começa"
+en.p_road_end, pt.p_road_end = "Click where the road ends · Right click: start over", "Clique onde a estrada termina · Botão direito: recomeçar"
+en.p_inside, pt.p_inside = "Right click to hide inside", "Clique direito para se esconder dentro"
+en.p_man, pt.p_man = "Right click to go up the wall", "Clique direito para subir na muralha"
+en.p_trade, pt.p_trade = "Right click to trade here", "Clique direito para negociar aqui"
+en.s_inside, pt.s_inside = "%d / %d inside", "%d / %d dentro"
+en.s_onwall, pt.s_onwall = "On the wall: shoots farther, hard to hit", "Na muralha: atira mais longe, difícil de acertar"
+en.s_cart, pt.s_cart = "On the road", "Na estrada"
+en.s_cart_idle, pt.s_cart_idle = "Waiting at a market, or for one to trade with", "Parada num mercado, ou esperando com quem negociar"
+en.s_road, pt.s_road = "Everyone walks %d%% faster here", "Todo mundo anda %d%% mais rápido aqui"
+en.s_bridge, pt.s_bridge = "Whoever breaks it leaves the water in the way again", "Se quebrarem, a água volta a barrar o caminho"
+en.s_coop, pt.s_coop = "%d food every %d s", "%d de comida a cada %d s"
+en.s_fish, pt.s_fish = "The fish never run out", "O peixe nunca acaba"
+en.fish_hands, pt.fish_hands = "Fishing: %d of %d", "Pescando: %d de %d"
+
+-- arms of the realm
+en.ar_button, pt.ar_button = "Arms", "Brasão"
+en.ar_title, pt.ar_title = "Arms of the realm", "Brasão do reino"
+en.ar_name, pt.ar_name = "Name", "Nome"
+en.ar_name_hint, pt.ar_name_hint = "Name of your realm", "Nome do seu reino"
+en.ar_noname, pt.ar_noname = "Your realm", "Seu reino"
+en.ar_colour, pt.ar_colour = "Colour", "Cor"
+en.ar_emblem, pt.ar_emblem = "Emblem", "Emblema"
+en.ar_done, pt.ar_done = "Hang the banner", "Pendurar a bandeira"
+
+en.set_water, pt.set_water = "Rivers and lakes", "Rios e lagos"
+en.set_water_0, pt.set_water_0 = "None", "Nenhum"
+en.set_water_1, pt.set_water_1 = "Some", "Alguns"
+en.set_water_2, pt.set_water_2 = "Many", "Muitos"
+en.set_caravans, pt.set_caravans = "Merchant carts on the roads", "Carroças de mercadores pelo campo"
+en.cls_trade, pt.cls_trade = "vs carts", "contra carroças"
+en.k_line, pt.k_line = "Select a piece of road or bridge (right click attacks an enemy's)", "Seleciona um pedaço de estrada ou ponte (o botão direito ataca a do inimigo)"
+en.man_stats_p, pt.man_stats_p = "Health %s · Armour %s/%s · Speed %s", "Vida %s · Armadura %s/%s · Velocidade %s"
+en.man_cargo, pt.man_cargo = "Carries %s", "Leva %s"
+en.man_trade, pt.man_trade = "Gold and trade", "Ouro e comércio"
+en.man_trade_body = [[Gold can be dug, traded for, carried home, given or stolen.
+
+- The market buys and sells wood, stone, iron and food in lots of a hundred. It keeps a share of every deal. Selling a lot of one thing lowers its price for everybody, and buying raises it.
+- Trade carts go by themselves between your market and the most promising place: an ally's market, a free village or another market of yours. Right-click any market to send a cart there, even an enemy's. The other realm earns something too.
+- The longer the way, the more gold a trip brings, so guard the road. Whoever breaks a cart takes what is on it.
+- Roads make carts, armies and peasants 40% faster. Bridges take them over rivers. Both are open to everyone, so think about what else may come down that road.
+- With the gift button above the minimap you send goods to any realm, friend or enemy. A computer lord who gets enough gold leaves you alone for a while.]]
+pt.man_trade_body = [[Ouro pode ser cavado, trocado, trazido para casa, dado ou roubado.
+
+- O mercado compra e vende madeira, pedra, ferro e comida em lotes de cem. Ele fica com uma parte de cada negócio. Vender muito de uma coisa baixa o preço dela para todos, e comprar aumenta.
+- As carroças vão sozinhas entre o seu mercado e o lugar que mais promete: o mercado de um aliado, uma vila livre ou outro mercado seu. Clique com o botão direito em qualquer mercado para mandar uma carroça lá, até no de um inimigo. O outro reino também ganha um pouco.
+- Quanto mais longo o caminho, mais ouro cada viagem traz, então proteja a estrada. Quem quebrar uma carroça leva o que está nela.
+- Estradas deixam carroças, exércitos e camponeses 40% mais rápidos. Pontes levam todos por cima dos rios. As duas ficam abertas para qualquer um, então pense no que mais pode vir por ali.
+- Com o botão de presente acima do minimapa você envia recursos para qualquer reino, amigo ou inimigo. Um lorde do computador que recebe ouro suficiente deixa você em paz por um tempo.]]
+en.tip_9, pt.tip_9 = "A wooden horse at an open gate is worth more than three rams.", "Um cavalo de madeira num portão aberto vale mais do que três aríetes."
+en.tip_10, pt.tip_10 = "Archers on a stone wall reach farther than any archer below.", "Arqueiros em cima da muralha alcançam mais longe que qualquer arqueiro embaixo."
+en.tip_11, pt.tip_11 = "Gold can buy a few minutes of peace from a computer lord.", "Ouro pode comprar alguns minutos de paz com um lorde do computador."
+
 ---------------------------------------------------------------- lookup
 
-local cvLang = CLIENT and CreateClientConVar("stockade_language", "auto", true, false, "auto, en or pt") or nil
+-- Every language is a file of its own (sh_lang_xx.lua) that fills SK.Lang.xx; what one of them lacks is told in English.
+SK.LANGS = {{"en", "English"}, {"pt", "Português"}, {"es", "Español"}, {"fr", "Français"}, {"de", "Deutsch"}, {"pl", "Polski"},
+    {"tr", "Türkçe"}, {"uk", "Українська"}, {"ru", "Русский"}, {"zh", "简体中文"}}
 
+local cvLang = CLIENT and CreateClientConVar("stockade_language", "auto", true, false, "auto, en, pt, es, fr, de, pl, tr, uk, ru or zh") or nil
+
+-- asked for thousands of times a frame, so the answer is kept for a moment
+local langNow, langAt
+if CLIENT then
+    for _, c in ipairs({"stockade_language", "gmod_language"}) do cvars.AddChangeCallback(c, function() langNow = nil end, "Stockade_Lang") end
+end
 function SK.LangCode()
-    if cvLang then
-        local v = cvLang:GetString()
-        if v == "en" or v == "pt" then return v end
+    local now = RealTime()
+    if langNow and now - langAt < 0.25 and now >= langAt then return langNow end
+    langAt = now
+    local v = cvLang and cvLang:GetString() or "auto"
+    if not SK.Lang[v] then
+        -- the language of the game: "pt-BR", "es-ES", "zh-CN"... only the first two letters matter here
+        local g = GetConVar("gmod_language")
+        v = string.lower(string.sub(g and g:GetString() or "en", 1, 2))
     end
-    local g = GetConVar("gmod_language")
-    local code = g and g:GetString() or "en"
-    if string.sub(code, 1, 2) == "pt" then return "pt" end
-    return "en"
+    langNow = SK.Lang[v] and v or "en"
+    return langNow
 end
 
+local plain = {}
 function SK.T(key, ...)
     local lang = SK.Lang[SK.LangCode()] or en
     local s = lang[key] or en[key]
@@ -1163,5 +1337,21 @@ function SK.T(key, ...)
         local ok, out = pcall(string.format, s, unpack(args))
         return ok and out or s
     end
-    return (string.gsub(s, "%%%%", "%%"))
+    local p = plain[s]
+    if not p then
+        p = string.gsub(s, "%%%%", "%%")
+        plain[s] = p
+    end
+    return p
+end
+
+-- a name in the middle of a sentence: small letters, Cyrillic ones too. German keeps its nouns as they are.
+function SK.Lower(s)
+    if SK.LangCode() == "de" then return s end
+    s = string.lower(s)
+    s = string.gsub(s, "\208([\144-\175])", function(c)
+        local b = string.byte(c)
+        return b < 160 and "\208" .. string.char(b + 32) or "\209" .. string.char(b - 32)
+    end)
+    return (string.gsub(s, "\208([\132\134\135])", function(c) return "\209" .. string.char(string.byte(c) + 16) end))
 end

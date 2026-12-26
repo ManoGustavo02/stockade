@@ -114,7 +114,7 @@ def t_stone_d():
 
 
 def t_stone_top():
-    return masonry(25, (168, 162, 147), (112, 106, 96), 4, 28, 46, 1.6, moss=0.16, var=0.1)
+    return masonry(25, (142, 136, 123), (96, 90, 81), 4, 28, 46, 1.6, moss=0.16, var=0.1)
 
 
 def voronoi(seed, n):
@@ -193,6 +193,18 @@ def t_ore(seed=15):
     rust = col((176, 92, 42), 0.7 + f * 0.6)
     c = lerp(im, rust, np.clip(vein, 0, 1) * 0.92)
     c = lerp(c, col((226, 150, 84), np.ones((T, T))), np.clip(vein - 0.78, 0, 0.6) * 1.6 * (f > 0.6))
+    return out(c)
+
+
+def t_goldore(seed=19):
+    """rocha clara de quartzo com veios de ouro que brilham"""
+    im = np.array(t_rock(seed, (138, 130, 118)), float)[..., :3]
+    v = np.abs(noise(seed + 31, 1.4) - 0.5)
+    v2 = np.abs(noise(seed + 32, 1.1) - 0.5)
+    f = noise(seed + 3, 0.4)
+    vein = np.clip(1 - v * 13, 0, 1) + np.clip(1 - v2 * 20, 0, 1) * 0.7
+    c = lerp(im, col((198, 146, 48), 0.72 + f * 0.6), np.clip(vein * 1.2, 0, 1) * 0.95)
+    c = lerp(c, col((250, 214, 118), np.ones((T, T))), np.clip(vein - 0.72, 0, 0.6) * 1.7 * (f > 0.52))
     return out(c)
 
 
@@ -454,7 +466,12 @@ def t_steel():
 
 
 def weave(base, seed, k=0.1, p=4):
+    """pano. p = 4 é lã ou linho visto a esta distância: fio fino que não chega a desenhar xadrez, manchas de uso e dobras"""
     f, a = noise(seed, 0.4), noise(seed + 1, 1.8)
+    if p == 4:
+        fio = np.random.RandomState(seed).rand(*XX.shape)
+        fio = (fio + np.roll(fio, 1, 0) + np.roll(fio, 1, 1) * 0.5) / 2.5
+        return col(base, 0.8 + (fio - 0.5) * k * 1.5 + (f - 0.5) * 0.07 + noise(seed + 2, 1.7, 1.0, 4.0) * 0.17 + (a - 0.5) * 0.12)
     w = ((XX // (p // 2) + YY // (p // 2)) % 2) * k + (XX % p == 0) * -k * 0.5 + (YY % p == 0) * -k * 0.5
     fold = noise(seed + 2, 1.7, 1.0, 4.0)
     return col(base, 0.82 + w + (f - 0.5) * 0.08 + fold * 0.16 + (a - 0.5) * 0.05)
@@ -524,7 +541,7 @@ def t_mail():
     row = YY // 4
     x = (XX + (row % 2) * 4) % p - 3.5
     y = YY % 4 - 1.5
-    k = 0.84 + 0.2 * np.exp(-((np.sqrt(x ** 2 + (y * 1.5) ** 2) - 2.4) / 0.9) ** 2) - 0.12 * (y > 1)
+    k = 0.52 + 0.62 * np.exp(-((np.sqrt(x ** 2 + (y * 1.5) ** 2) - 2.4) / 0.9) ** 2) - 0.14 * (y > 1)
     a = noise(161, 0.9, 1.0, 1.0)
     return out(col((158, 162, 170), k * (0.9 + a * 0.2)))
 
@@ -1117,6 +1134,21 @@ def sign(kind, S=96):
         E(6.4, 12.4, 15.6, 21.6, W, 1.6)
         E(9.9, 15.9, 12.1, 18.1, M)
         E(19.6, 2.2, 22.4, 5.0, M)
+    elif kind == "coin":
+        # três moedas, a da frente com o castelo cunhado
+        for x, y in ((9.2, 7.2), (15.4, 8.6), (11.4, 14.4)):
+            E(x - 6.2, y - 6.2, x + 6.2, y + 6.2, (120, 84, 30, 255))
+            E(x - 5.6, y - 5.6, x + 5.6, y + 5.6, G)
+            E(x - 4.3, y - 4.3, x + 4.3, y + 4.3, (196, 148, 58, 255), 0.7)
+        P([(8.6, 17.4), (8.6, 11.6), (10, 11.6), (10, 13), (10.8, 13), (10.8, 11.6), (12, 11.6), (12, 13), (12.8, 13), (12.8, 11.6), (14.2, 11.6), (14.2, 17.4)], (120, 84, 30, 255))
+    elif kind == "fish":
+        n = 14
+        up = [(3 + 13.4 * k / n, 12 - 4.6 * math.sin(math.pi * (k / n) ** 0.8)) for k in range(n + 1)]
+        P(up + [(x, 24 - y) for x, y in reversed(up)], M)
+        P([(15.2, 12), (21.6, 6.6), (20.2, 12), (21.6, 17.4)], M)
+        P([(8.4, 7.8), (13, 5.2), (13.4, 8.6)], (170, 178, 190, 255))
+        E(5.4, 9.8, 7.4, 11.8, K)
+        L([(9.4, 8.6), (8.6, 12), (9.4, 15.4)], (120, 128, 140, 255), 0.8)
     elif kind == "anchor":
         L([(12, 5), (12, 20)], M, 1.8)
         E(10, 2, 14, 6, M, 1.2)
@@ -1140,10 +1172,55 @@ def d_shield_back(W=64, H=72):
     return Image.fromarray(a, "RGBA")
 
 
+def d_reed():
+    """touceira de taboa: folhas em lâmina e as espigas marrons"""
+    r = rng(921)
+    S = 96
+    im, d, ss = canvas(S, S)
+    for k in range(34):
+        x = S * (0.16 + 0.68 * r.random())
+        h = S * (0.5 + 0.42 * r.random())
+        dx = (x - S / 2) * 0.35 + (r.random() - 0.5) * 16
+        w = 1.3 + r.random() * 1.3
+        g = 0.62 + r.random() * 0.5
+        c = np.array([(98, 124, 58), (122, 142, 66), (84, 108, 54)][int(r.integers(0, 3))], float) * g
+        p0, p1, p2 = (x, S), (x + dx * 0.35, S - h * 0.6), (x + dx, S - h)
+        d.polygon([((p0[0] - w) * ss, p0[1] * ss), ((p1[0] - w * 0.8) * ss, p1[1] * ss), (p2[0] * ss, p2[1] * ss), ((p1[0] + w * 0.8) * ss, p1[1] * ss), ((p0[0] + w) * ss, p0[1] * ss)], fill=ic(c))
+    for k in range(7):
+        x = S * (0.24 + 0.52 * r.random())
+        h = S * (0.7 + 0.24 * r.random())
+        dx = (x - S / 2) * 0.16
+        d.line([(x * ss, S * ss), ((x + dx) * ss, (S - h) * ss)], fill=ic(np.array((128, 132, 72), float)), width=int(1.3 * ss))
+        y = S - h
+        d.rounded_rectangle([(x + dx - 2.2) * ss, (y + 2) * ss, (x + dx + 2.2) * ss, (y + 15) * ss], radius=2 * ss, fill=ic(np.array((104, 66, 38), float)))
+        d.line([((x + dx) * ss, y * ss), ((x + dx) * ss, (y - 5) * ss)], fill=ic(np.array((150, 128, 84), float)), width=int(1.1 * ss))
+    return down(im, S, S, (98, 120, 58))
+
+
+def d_lily():
+    """folhas de vitória-régia vistas de cima, uma com flor"""
+    S = 96
+    im, d, ss = canvas(S, S)
+    r = rng(922)
+    for x, y, q, a in ((34, 36, 25, 20), (68, 58, 21, 150), (36, 74, 16, 260), (72, 24, 13, 80)):
+        c = np.array((84, 122, 62), float) * (0.9 + r.random() * 0.24)
+        d.pieslice([(x - q) * ss, (y - q) * ss, (x + q) * ss, (y + q) * ss], a + 14, a + 346, fill=ic(c))
+        d.arc([(x - q) * ss, (y - q) * ss, (x + q) * ss, (y + q) * ss], a + 14, a + 346, fill=ic(c * 1.25), width=int(1.6 * ss))
+        for k in range(9):
+            t = math.radians(a + 30 + k * 37)
+            d.line([(x * ss, y * ss), ((x + math.cos(t) * q * 0.9) * ss, (y + math.sin(t) * q * 0.9) * ss)], fill=ic(c * 0.82), width=int(0.8 * ss))
+    for ring, q, c in ((8, 9, (238, 214, 220)), (6, 6, (250, 236, 238))):
+        for k in range(ring):
+            t = k / ring * 2 * math.pi
+            leaf(d, 33, 35, q, 2.4, t, np.array(c, float), ss)
+    d.ellipse([(33 - 2) * ss, (35 - 2) * ss, (33 + 2) * ss, (35 + 2) * ss], fill=(236, 190, 84, 255))
+    return down(im, S, S, (84, 122, 62))
+
+
 DECALS = {k[2:]: v for k, v in list(globals().items()) if k.startswith("d_")}
 del DECALS["face_b"]
 DECALS["logend"] = t_logend
-for _k in ("axe", "pick", "wheat", "anvil", "horse", "bow", "swords", "gear", "anchor", "mortar", "cannon"):
+for _k in ("axe", "pick", "wheat", "anvil", "horse", "bow", "swords", "gear", "anchor", "mortar", "cannon", "coin", "fish"):
     DECALS["sign_" + _k] = (lambda k: (lambda: sign(k)))(_k)
 # as insígnias dos 16 reinos: o jogo troca "em1" pela da cor de quem usa
 for _k in range(1, 17):

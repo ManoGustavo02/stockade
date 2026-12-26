@@ -2,8 +2,14 @@
 -- Positions are in cells (floats). One cell is SK.CELL world units (see sh_grid).
 SK = SK or {}
 
-SK.RES = {"wood", "stone", "iron", "food"}
-SK.RESIDX = {wood = 1, stone = 2, iron = 3, food = 4}
+SK.RES = {"wood", "stone", "iron", "food", "gold"}
+SK.RESIDX = {wood = 1, stone = 2, iron = 3, food = 4, gold = 5}
+-- a purse with nothing in it
+function SK.NoRes()
+    local t = {}
+    for _, r in ipairs(SK.RES) do t[r] = 0 end
+    return t
+end
 
 -- 16 banner colours (r, g, b). Faction colour = index into this list.
 SK.COLORS = {
@@ -69,8 +75,8 @@ SK.Units = {
         bonus = {archer = 4, siege = 8}, bld = 0.3, from = "stable", key = "Z",
     },
     ram = {
-        order = 6, class = "siege", hp = 200, arm = {0, 8}, atk = 45, dmg = "s", cd = 3.0, wind = 1.24, range = 0.35,
-        speed = 0.95, sight = 5, radius = 0.64, pop = 3, time = 30, cost = {wood = 160, iron = 40},
+        order = 6, class = "siege", hp = 320, arm = {2, 9}, atk = 72, dmg = "s", cd = 3.0, wind = 1.24, range = 0.35,
+        speed = 1.15, sight = 5, radius = 0.64, pop = 3, time = 30, cost = {wood = 160, iron = 40},
         bld = 1, onlyBuildings = true, from = "workshop", key = "Z",
     },
     catapult = {
@@ -81,11 +87,11 @@ SK.Units = {
     -- ships sail on water cells only; built at a port
     transport = {
         order = 8, class = "ship", naval = true, passive = true, hp = 260, arm = {0, 3}, atk = 0, dmg = "m", cd = 2,
-        range = 0, speed = 2.3, sight = 7, radius = 0.8, pop = 2, time = 28, cost = {wood = 120}, cargo = 7,
+        range = 0, speed = 2.3, sight = 7, radius = 0.8, pop = 2, time = 28, cost = {wood = 120}, cargo = 14,
         from = "port", key = "Z",
     },
     warship = {
-        order = 9, class = "ship", naval = true, hp = 340, arm = {1, 4}, atk = 8, dmg = "p", cd = 2.0, range = 8,
+        order = 9, class = "ship", naval = true, hp = 340, arm = {1, 4}, atk = 10, dmg = "p", cd = 1.8, range = 8,
         speed = 2.0, sight = 10, radius = 0.85, pop = 3, time = 36, cost = {wood = 180, iron = 40},
         bonus = {ship = 6}, from = "port", key = "X", proj = "arrow",
     },
@@ -108,7 +114,7 @@ SK.Units = {
     },
     -- on the field only when the match is about him
     king = {
-        order = 13, class = "royal", hp = 280, arm = {3, 3}, atk = 13, dmg = "m", cd = 1.5, wind = 0.48, range = 0.35,
+        order = 13, class = "royal", hp = 340, arm = {3, 3}, atk = 22, dmg = "m", cd = 1.35, wind = 0.48, range = 0.4,
         speed = 1.6, sight = 8, radius = 0.32, pop = 0, time = 1, cost = {}, bonus = {infantry = 3}, bld = 0.3,
     },
     -- the wild: nobody's people (faction 0)
@@ -124,15 +130,29 @@ SK.Units = {
         order = 16, class = "beast", beast = true, tame = true, passive = true, hp = 24, arm = {0, 0}, atk = 0, dmg = "m", cd = 2, range = 0,
         speed = 2.5, sight = 6, radius = 0.32, pop = 0, time = 1, cost = {}, meat = 45,
     },
+    -- a gift on wheels: soldiers hide inside, guards open the gate to it, and nobody shoots at it on his own
+    trojan = {
+        order = 17, class = "siege", passive = true, horse = true, hp = 340, arm = {1, 7}, atk = 0, dmg = "m", cd = 2, range = 0,
+        speed = 1.05, sight = 5, radius = 0.66, pop = 3, time = 45, cost = {wood = 260, gold = 40}, cargo = 10,
+        from = "workshop", key = "C",
+    },
+    -- goes from market to market on its own and comes home with gold
+    cart = {
+        order = 18, class = "trade", passive = true, trade = true, hp = 110, arm = {0, 2}, atk = 0, dmg = "m", cd = 2, range = 0,
+        speed = 1.3, sight = 6, radius = 0.46, pop = 1, time = 26, cost = {wood = 90, food = 40},
+        from = "market", key = "Z",
+    },
 }
+-- a warship once the realm's gunsmiths have been at it
+SK.ShipGuns = {atk = 44, dmg = "s", cd = 4.2, range = 9.5, bld = 0.9, splash = 0.7, proj = "ball", bonus = {ship = 26}}
 
 -- Buildings. w/h footprint in cells. "walk" = units walk over it (farms).
 -- drop = resources accepted at this building.
 SK.Buildings = {
     keep = {
         order = 1, w = 6, h = 6, hp = 2400, cost = {wood = 400, stone = 300}, time = 120, pop = 10,
-        drop = {wood = true, stone = true, iron = true, food = true}, trains = {"peasant"},
-        techs = {"wheelbarrow", "masonry"}, shoot = {range = 8.5, atk = 6, cd = 2.2}, sight = 10, key = "K",
+        drop = {wood = true, stone = true, iron = true, food = true, gold = true}, trains = {"peasant"},
+        techs = {"wheelbarrow", "masonry", "levy"}, shoot = {range = 8.5, atk = 6, cd = 2.2}, sight = 10, key = "K",
     },
     house = {order = 2, w = 3, h = 3, hp = 400, cost = {wood = 50}, time = 20, pop = 5, sight = 4, key = "H"},
     lumbercamp = {
@@ -140,7 +160,7 @@ SK.Buildings = {
         techs = {"axe", "saw", "nursery"}, sight = 5, key = "L",
     },
     minecamp = {
-        order = 4, w = 3, h = 3, hp = 500, cost = {wood = 80}, time = 22, drop = {stone = true, iron = true},
+        order = 4, w = 3, h = 3, hp = 500, cost = {wood = 80}, time = 22, drop = {stone = true, iron = true, gold = true},
         techs = {"picks", "shaft", "prospect"}, sight = 5, key = "M",
     },
     mill = {
@@ -152,18 +172,19 @@ SK.Buildings = {
         order = 7, w = 4, h = 4, hp = 1200, cost = {wood = 150}, time = 40, trains = {"spearman", "swordsman"},
         techs = {"shields"}, sight = 5, key = "B",
     },
-    range = {order = 8, w = 4, h = 4, hp = 1000, cost = {wood = 160}, time = 40, trains = {"archer"}, sight = 5, key = "R"},
+    range = {order = 8, w = 4, h = 4, hp = 1000, cost = {wood = 160}, time = 40, trains = {"archer"},
+        techs = {"longbow"}, sight = 5, key = "R"},
     stable = {
         order = 9, w = 4, h = 4, hp = 1100, cost = {wood = 170, stone = 30}, time = 45, trains = {"knight"},
-        sight = 5, key = "T",
+        techs = {"horseshoes"}, sight = 5, key = "T",
     },
     workshop = {
-        order = 10, w = 4, h = 4, hp = 1100, cost = {wood = 200, iron = 40}, time = 50, trains = {"ram", "catapult"},
-        sight = 5, key = "G",
+        order = 10, w = 4, h = 4, hp = 1100, cost = {wood = 200, iron = 40}, time = 50, trains = {"ram", "catapult", "trojan"},
+        techs = {"ironram"}, sight = 5, key = "G",
     },
     smithy = {
         order = 11, w = 3, h = 3, hp = 900, cost = {wood = 120, stone = 40}, time = 40,
-        techs = {"forging", "forging2", "fletching", "mail", "plate", "barding", "arrowslits", "gunpowder"}, sight = 5, key = "J",
+        techs = {"forging", "forging2", "fletching", "mail", "plate", "barding", "arrowslits", "gunpowder", "steel"}, sight = 5, key = "J",
     },
     tower = {
         order = 12, w = 2, h = 2, hp = 800, cost = {wood = 40, stone = 125}, time = 40,
@@ -176,7 +197,7 @@ SK.Buildings = {
     -- on dry land, touching the water
     port = {
         order = 17, w = 4, h = 4, hp = 1200, cost = {wood = 180}, time = 45, trains = {"transport", "warship"},
-        sight = 7, port = true, key = "O",
+        techs = {"holds", "shipguns"}, sight = 7, port = true, key = "O",
     },
     -- the wounded who rest beside it mend on their own; the doctors go out to the others
     infirmary = {
@@ -189,8 +210,29 @@ SK.Buildings = {
     },
     -- the heart of a free village: never built and never broken, only taken
     hall = {order = 20, w = 4, h = 4, hp = 2000, cost = {}, time = 1, pop = 5, sight = 8, hall = true,
-        drop = {wood = true, stone = true, iron = true, food = true}},
+        drop = {wood = true, stone = true, iron = true, food = true, gold = true}},
+    -- goods change hands for gold, and the carts set out from here
+    market = {
+        order = 21, w = 4, h = 4, hp = 900, cost = {wood = 175}, time = 40, trains = {"cart"}, techs = {"coinage", "guild"},
+        drop = {gold = true}, sight = 5, market = true, key = "U",
+    },
+    -- beside the water: like a field that never runs dry, with room for three
+    fishery = {
+        order = 22, w = 3, h = 3, hp = 500, cost = {wood = 110}, time = 24, farm = true, fish = true, hands = 3,
+        drop = {food = true}, techs = {"nets"}, sight = 5, key = "X",
+    },
+    -- one to a field, on its edge: eggs without anybody lifting a finger
+    coop = {order = 23, w = 2, h = 2, hp = 180, cost = {wood = 75, food = 25}, time = 14, coop = true, sight = 2, key = "G"},
+    -- drawn as a line. A bridge turns water into ground (and carries walls); a road is walked faster by everyone
+    bridge = {order = 24, w = 1, h = 1, hp = 420, cost = {wood = 8}, time = 3.5, line = true, deck = true, sight = 2, key = "B"},
+    road = {order = 25, w = 1, h = 1, hp = 60, cost = {stone = 1}, time = 0.8, line = true, road = true, walk = true, sight = 0, key = "Z"},
 }
+SK.FISH_RATE = 0.66
+SK.COOP_FOOD, SK.COOP_EVERY, SK.COOP_NEAR = 7, 30, 3     -- eggs, seconds between two baskets, cells from the field
+SK.ROAD_SPEED, SK.ROAD_COST = 1.4, 0.7
+SK.BRIDGE_MAX = 40
+SK.TALL_WALL = 1.8        -- how much farther an archer reaches from the top of a wall
+SK.WALL_COVER = 0.55      -- and how much of a blow gets through to him there
 
 -- Technologies. eff = list of {modifier, value}
 SK.Techs = {
@@ -198,8 +240,8 @@ SK.Techs = {
     masonry = {at = "keep", cost = {stone = 150, wood = 100}, time = 50, eff = {{"bldhp", 0.2}}},
     axe = {at = "lumbercamp", cost = {food = 100, wood = 50}, time = 30, eff = {{"g_wood", 0.2}}},
     saw = {at = "lumbercamp", cost = {food = 200, wood = 100}, time = 45, eff = {{"g_wood", 0.2}}, req = "axe"},
-    picks = {at = "minecamp", cost = {food = 100, wood = 75}, time = 30, eff = {{"g_stone", 0.2}, {"g_iron", 0.2}}},
-    shaft = {at = "minecamp", cost = {food = 200, wood = 150}, time = 45, eff = {{"g_stone", 0.2}, {"g_iron", 0.2}}, req = "picks"},
+    picks = {at = "minecamp", cost = {food = 100, wood = 75}, time = 30, eff = {{"g_stone", 0.2}, {"g_iron", 0.2}, {"g_gold", 0.2}}},
+    shaft = {at = "minecamp", cost = {food = 200, wood = 150}, time = 45, eff = {{"g_stone", 0.2}, {"g_iron", 0.2}, {"g_gold", 0.2}}, req = "picks"},
     plough = {at = "mill", cost = {food = 100, wood = 75}, time = 35, eff = {{"g_food", 0.25}}},
     -- one more pair of hands on every farm, then one more again
     rotation = {at = "mill", cost = {food = 150, wood = 125}, time = 40, eff = {{"farmhands", 1}}},
@@ -217,7 +259,29 @@ SK.Techs = {
     shields = {at = "barracks", cost = {food = 150, wood = 100}, time = 40, eff = {{"guard", 1}}},
     gunpowder = {at = "smithy", cost = {food = 450, wood = 250, iron = 350}, time = 100, eff = {{"powder", 1}}, req = "forging2"},
     medicine = {at = "infirmary", cost = {food = 180, iron = 60}, time = 40, eff = {{"heal", 0.6}}},
+    -- paid in gold
+    levy = {at = "keep", cost = {food = 300, gold = 150}, time = 50, eff = {{"train", 0.25}}},
+    longbow = {at = "range", cost = {wood = 200, gold = 100}, time = 45, eff = {{"ratk", 1}, {"rrange", 1}}, req = "fletching"},
+    horseshoes = {at = "stable", cost = {food = 150, iron = 80}, time = 35, eff = {{"cavspeed", 0.15}}},
+    ironram = {at = "workshop", cost = {iron = 120, gold = 60}, time = 40, eff = {{"siege", 0.25}}},
+    steel = {at = "smithy", cost = {iron = 250, gold = 200}, time = 70, eff = {{"matk", 3}}, req = "forging2"},
+    holds = {at = "port", cost = {wood = 200, gold = 50}, time = 40, eff = {{"hold", 8}}},
+    shipguns = {at = "port", cost = {iron = 250, gold = 120}, time = 60, eff = {{"shipguns", 1}}, req = "gunpowder"},
+    coinage = {at = "market", cost = {food = 150, wood = 100}, time = 35, eff = {{"fee", 0.15}}},
+    guild = {at = "market", cost = {wood = 150, gold = 100}, time = 45, eff = {{"caravan", 0.4}}},
+    nets = {at = "fishery", cost = {food = 100, wood = 100}, time = 35, eff = {{"g_fish", 0.3}}},
 }
+-- What the market gives and takes: gold for a hundred of each, before its own cut. Every deal moves the price, and
+-- the price finds its way back in time.
+SK.PRICES = {wood = 50, stone = 70, iron = 90, food = 45}
+SK.TRADE_LOT, SK.TRADE_FEE, SK.TRADE_STEP = 100, 0.3, 0.05
+-- gold for one lot at price p (1 = as usual), after the market's cut; off: how much of the cut the coins of the realm save
+function SK.DealGold(res, p, buy, off)
+    local fee = math.max(0, SK.TRADE_FEE - (off or 0))
+    local g = SK.PRICES[res] * p
+    if buy then return math.ceil(g * (1 + fee)) end
+    return math.max(1, math.floor(g * (1 - fee)))
+end
 
 -- Resource nodes. amt = amount per node; rate = base gather per second.
 SK.Nodes = {
@@ -225,6 +289,7 @@ SK.Nodes = {
     stone = {res = "stone", amt = 260, rate = 0.48},
     iron = {res = "iron", amt = 220, rate = 0.42},
     berries = {res = "food", amt = 140, rate = 0.55},
+    gold = {res = "gold", amt = 200, rate = 0.36},
 }
 -- A farm close to a finished mill of its own realm yields more: the grain does not travel far.
 SK.MILL_NEAR, SK.MILL_BONUS = 7, 0.3
@@ -232,7 +297,7 @@ SK.MILL_NEAR, SK.MILL_BONUS = 7, 0.3
 -- one every "every" seconds, ready after "grow" seconds, never more than "cap" of its own standing at once.
 SK.Groves = {
     lumbercamp = {kinds = {"tree"}, every = 24, grow = 70, cap = 8, amt = 100, near = 2, far = 6},
-    minecamp = {kinds = {"stone", "iron"}, every = 38, grow = 45, cap = 5, amt = 130, near = 2, far = 5},
+    minecamp = {kinds = {"stone", "iron"}, deep = "gold", every = 38, grow = 45, cap = 5, amt = 130, near = 2, far = 5},
 }
 -- A house grows two times, floor by floor: what each step costs and what it adds.
 SK.HouseUp = {
@@ -250,9 +315,9 @@ SK.REPAIR_RATE = 3       -- hp per second per builder (costs nothing)
 SK.TICK = 0.1
 
 SK.START_RES = {
-    low = {wood = 150, stone = 50, iron = 0, food = 100},
-    standard = {wood = 250, stone = 150, iron = 60, food = 200},
-    high = {wood = 1000, stone = 600, iron = 400, food = 1000},
+    low = {wood = 150, stone = 50, iron = 0, food = 100, gold = 0},
+    standard = {wood = 250, stone = 150, iron = 60, food = 200, gold = 30},
+    high = {wood = 1000, stone = 600, iron = 400, food = 1000, gold = 300},
 }
 
 SK.AI_LEVELS = {"easy", "normal", "hard", "brutal"}
@@ -261,8 +326,8 @@ SK.AI_LEVELS = {"easy", "normal", "hard", "brutal"}
 function SK.DefaultSettings()
     return {
         startRes = "standard",
-        popCap = 150,
-        towers = 8,             -- how many towers a realm may have at once; 0 = as many as it can pay for
+        popCap = 200,
+        towers = 12,            -- how many towers a realm may have at once; 0 = as many as it can pay for
         fog = true,
         victory = "conquest",   -- conquest | keep | king | dom | time | colony
         minutes = 30,           -- how long a match against the clock lasts
@@ -272,6 +337,8 @@ function SK.DefaultSettings()
         voice = "all",          -- all: everyone hears everyone | allies: only your own side
         reveal = false,
         mountains = 1,          -- 0 none, 1 some, 2 many (raised maps only; drawn maps bring their own)
+        water = 1,              -- 0 none, 1 a river or a lake, 2 plenty (raised maps only, and only where the map is dry)
+        caravans = true,        -- merchants on the road between villages and markets
         chests = true,          -- old chests with materials scattered over the field
         resources = 1,          -- 0 scarce, 1 normal, 2 plenty
         villages = true,        -- free villages to take
@@ -286,8 +353,9 @@ end
 
 -- rules a drawn map may carry with it
 SK.MAP_RULES = {"startRes", "popCap", "victory", "speed", "peace", "fog", "refog", "reveal", "chests",
-    "minutes", "resources", "villages", "wild", "night", "missions", "autodef", "pace", "towers"}
-SK.TOWER_CAPS = {3, 5, 8, 12, 20, 0}
+    "minutes", "resources", "villages", "wild", "night", "missions", "autodef", "pace", "towers", "caravans"}
+SK.TOWER_CAPS = {3, 6, 9, 12, 16, 24, 0}
+SK.POP_CAPS = {50, 75, 100, 150, 200, 250, 300, 400}
 SK.MODES = {"conquest", "keep", "king", "dom", "time", "colony"}
 SK.VILLAGE_R = 7.5          -- how close soldiers have to stand to take a village, in cells
 SK.DOM_GOAL = 900           -- points that end a match over the villages
@@ -307,15 +375,15 @@ function SK.NightAt(t)
 end
 
 -- who fights on foot, on horse or behind an engine (not workers, healers, animals or ships)
-function SK.IsSoldier(d) return d.class ~= "worker" and d.class ~= "healer" and d.class ~= "beast" and d.class ~= "ship" end
+function SK.IsSoldier(d) return d.class ~= "worker" and d.class ~= "healer" and d.class ~= "beast" and d.class ~= "ship" and d.class ~= "trade" end
 SK.MISSION_IDX = {}
-SK.MISSION_KINDS = {"train", "build", "house", "farm", "tower", "wood", "stone", "iron", "food", "hunt", "beast", "chest", "tech", "village", "kill", "raze"}
+SK.MISSION_KINDS = {"train", "build", "house", "farm", "tower", "wood", "stone", "iron", "food", "hunt", "beast", "chest", "tech", "village", "kill", "raze", "gold", "raid"}
 
 for i, k in ipairs(SK.MISSION_KINDS) do SK.MISSION_IDX[k] = i end
 
 -- how tall each building stands, in world units: indoors it must fit under the ceiling
 for t, z in pairs({keep = 340, house = 126, lumbercamp = 88, minecamp = 86, mill = 176, farm = 60, barracks = 149, range = 118, stable = 124, workshop = 155, smithy = 133, tower = 297, port = 141, pgate = 170, sgate = 157, palisade = 105, wall = 130,
-    infirmary = 130, foundry = 150, hall = 190}) do
+    infirmary = 130, foundry = 150, hall = 190, market = 150, fishery = 120, coop = 60, bridge = 0, road = 0}) do
     SK.Buildings[t].tall = z
 end
 
@@ -329,8 +397,12 @@ end
 SK.UnitList = sortedKeys(SK.Units)
 SK.BuildingList = sortedKeys(SK.Buildings)
 SK.TechList = {"wheelbarrow", "masonry", "axe", "saw", "picks", "shaft", "plough", "forging", "forging2",
-    "fletching", "mail", "plate", "barding", "arrowslits", "shields", "rotation", "openfield", "nursery", "prospect", "gunpowder", "medicine"}
+    "fletching", "mail", "plate", "barding", "arrowslits", "shields", "rotation", "openfield", "nursery", "prospect", "gunpowder", "medicine",
+    "levy", "longbow", "horseshoes", "ironram", "steel", "holds", "shipguns", "coinage", "guild", "nets"}
 
 for id, d in pairs(SK.Units) do d.id = id end
+-- the same warship, read with its guns on
+SK.ShipGuns.id = "warship"
+setmetatable(SK.ShipGuns, {__index = SK.Units.warship})
 for id, d in pairs(SK.Buildings) do d.id = id end
 for id, d in pairs(SK.Techs) do d.id = id end

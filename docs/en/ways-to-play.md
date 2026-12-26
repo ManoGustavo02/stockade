@@ -22,12 +22,15 @@ The table is laid for eight realms; whoever hosts may ask for as few as two or a
 - Fill the banners however you like, even with nobody but computers, and watch.
 - Easy builds slowly, attacks late and leaves long pauses between attacks. Normal plays a fair game. Hard expands, walls itself in and attacks in waves. Brutal gathers faster, builds in stone and mixes siege into every army.
 - If a player leaves, a computer lord can take over.
+- The feather on your banner changes the name, the colour and the emblem of your realm. They are remembered for the next match.
+- The host can ask for rivers and lakes on maps that have none.
 
 ## Villages and wilds
 
 <img src="../img/village.jpg" alt="Taking a free village at night" width="100%">
 
 - Free villages stand between the realms, with a hall, houses and guards. Beat the guards and keep soldiers in the square: the village becomes yours, sends you a little of every resource and houses more people. Anyone can take it back the same way.
+- Merchant carts travel from village to village and from market to market with a couple of guards. They pay gold to the realm whose market they reach. Rob one and the gold is yours, if you can get past the guards.
 - Deer run, wolves hunt in packs, bears only get angry when you come close. All of them become food.
 - When night falls everyone sees less far, and wolves come for realms with full stores. Soldiers, towers and a wall keep them away.
 - Three missions are always open, on the left of the screen: easy, medium and hard. The harder, the richer the reward.

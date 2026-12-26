@@ -14,15 +14,16 @@ SK.AIParams = {
     easy = {rest = 420, long = 130, most = 12, share = 1, think = 2.5, gmul = 0.85, peasants = 16, wave = 6, first = 1020, farms = 4, towers = 1, walls = "palisade", wallAt = 540, arc = 0.5,
         builds = 1, wit = 0, techs = 4, medics = 0, mix = {spearman = 4, swordsman = 2, archer = 3, knight = 0, ram = 0, catapult = 0}, reserve = 150},
     normal = {rest = 260, long = 240, most = 26, share = 1, think = 1.4, gmul = 1.0, peasants = 26, wave = 11, first = 600, farms = 7, towers = 3, walls = "palisade", wallAt = 270, arc = 1,
-        builds = 1, wit = 1, techs = 12, medics = 1, mix = {spearman = 3, swordsman = 3, archer = 3, knight = 1, ram = 1, catapult = 1}, reserve = 90},
+        builds = 1, wit = 1, techs = 15, medics = 1, mix = {spearman = 3, swordsman = 3, archer = 3, knight = 1, ram = 1, catapult = 1}, reserve = 90},
     hard = {rest = 130, long = 420, most = 60, share = 2, think = 1.0, gmul = 1.0, peasants = 32, wave = 15, first = 480, farms = 9, towers = 4, walls = "palisade", wallAt = 220, arc = 1, stone = 900,
-        builds = 2, wit = 2, techs = 21, medics = 2, mix = {spearman = 3, swordsman = 3, archer = 3, knight = 2, ram = 1, catapult = 1, musketeer = 2, cannon = 1}, reserve = 80},
+        builds = 2, wit = 2, techs = 31, medics = 2, mix = {spearman = 3, swordsman = 3, archer = 3, knight = 2, ram = 1, catapult = 1, musketeer = 2, cannon = 1}, reserve = 80},
     brutal = {rest = 45, long = 900, most = 200, share = 4, think = 0.8, gmul = 1.25, peasants = 38, wave = 18, first = 420, farms = 11, towers = 6, walls = "wall", wallAt = 200, arc = 1,
-        builds = 3, wit = 3, techs = 21, medics = 3, mix = {spearman = 3, swordsman = 4, archer = 3, knight = 3, ram = 1, catapult = 1, musketeer = 3, cannon = 1}, reserve = 60},
+        builds = 3, wit = 3, techs = 31, medics = 3, mix = {spearman = 3, swordsman = 4, archer = 3, knight = 3, ram = 1, catapult = 1, musketeer = 3, cannon = 1}, reserve = 60},
 }
 
 local TECH_ORDER = {"wheelbarrow", "axe", "plough", "picks", "forging", "fletching", "mail", "saw", "shaft", "barding",
-    "rotation", "forging2", "shields", "nursery", "plate", "prospect", "masonry", "openfield", "medicine", "gunpowder", "arrowslits"}
+    "rotation", "forging2", "shields", "nursery", "plate", "prospect", "masonry", "openfield", "medicine", "gunpowder", "arrowslits",
+    "nets", "coinage", "levy", "longbow", "horseshoes", "ironram", "guild", "steel"}
 
 local function dist(ax, ay, bx, by) return sqrt((ax - bx) ^ 2 + (ay - by) ^ 2) end
 
@@ -53,7 +54,7 @@ end
 
 function Match:AICensus(F)
     local c = {peasants = {}, army = {}, byType = {}, bld = {}, bldAll = {}, building = 0, jobs = {}, idle = {},
-        wood = {}, stone = {}, iron = {}, food = {}, builders = {}, medics = {}, keep = nil}
+        wood = {}, stone = {}, iron = {}, food = {}, gold = {}, wallmen = {}, carts = {}, builders = {}, medics = {}, keep = nil}
     for _, u in pairs(self.units) do
         if u.f == F.i then
             c.byType[u.t] = (c.byType[u.t] or 0) + 1
@@ -76,6 +77,8 @@ function Match:AICensus(F)
                 if c[job] then local l = c[job] l[#l + 1] = u end
 
             elseif u.def.heal then c.medics[#c.medics + 1] = u
+            elseif u.def.trade then c.carts[#c.carts + 1] = u
+            elseif u.wall or (u.ord[1] and u.ord[1].t == "mount") then c.wallmen[#c.wallmen + 1] = u
             elseif u.def.class ~= "royal" then c.army[#c.army + 1] = u end
         end
     end
@@ -236,11 +239,13 @@ function Match:AIWants(F, c, B)
     if F.res.stone > 350 then w.stone = min(w.stone, 1) end
     if F.res.iron > 400 then w.iron = min(w.iron, 1) end
     if F.res.food > 700 and t > 300 then w.food = min(w.food, (c.bld.farm or 0)) end
-    w.wood = max(0, rest - w.food - w.stone - w.iron)
+    -- gold for the better crafts, once there are hands to spare
+    w.gold = (n >= 16 and t > 480 and F.ai ~= "easy" and F.res.gold < 350) and max(1, floor(rest * 0.08 + 0.5)) or 0
+    w.wood = max(0, rest - w.food - w.stone - w.iron - w.gold)
     return w
 end
 
-local JOBS = {"wood", "food", "stone", "iron"}
+local JOBS = {"wood", "food", "stone", "iron", "gold"}
 
 function Match:AIEconomy(F, c, B)
     local wants = self:AIWants(F, c, B)
@@ -348,9 +353,9 @@ function Match:AIBuildPlan(F, c, B)
     end
     -- houses before we are capped
     local room = self:PopRoom(F)
-    local cap = min(F.cap, self.set.popCap or 150)
+    local cap = min(F.cap, self.set.popCap or 200)
     local houseBuilding = (c.bldAll.house or 0) - (c.bld.house or 0)
-    if room < 4 + floor(n / 10) and cap < (self.set.popCap or 150) and houseBuilding < 1 + floor(n / 20) then
+    if room < 4 + floor(n / 10) and cap < (self.set.popCap or 200) and houseBuilding < 1 + floor(n / 20) then
         -- with houses standing and wood to spare, a floor on top is quicker than a new roof
         local up
         if F.ai ~= "easy" and F.res.wood > 170 then
@@ -374,10 +379,10 @@ function Match:AIBuildPlan(F, c, B)
     end
     local farOut = min(75, 28 + t / 22)
     local berriesHome = self:NearestNode("berries", bx, by, 20)
-    for _, res in ipairs({"wood", "food", "stone", "iron"}) do
-        local want = (res == "wood") or (res == "food" and berriesHome and n >= 5) or (res == "stone" and n >= 9) or (res == "iron" and n >= 12)
+    for _, res in ipairs({"wood", "food", "stone", "iron", "gold"}) do
+        local want = (res == "gold" and n >= 16 and t > 480 and F.ai ~= "easy") or (res == "wood") or (res == "food" and berriesHome and n >= 5) or (res == "stone" and n >= 9) or (res == "iron" and n >= 12)
         local campT = (res == "wood" and "lumbercamp") or (res == "food" and "mill") or "minecamp"
-        local limit = (campT == "lumbercamp" and 1 + floor(t / 420)) or (campT == "minecamp" and 3) or 1
+        local limit = (campT == "lumbercamp" and 1 + floor(t / 420)) or (campT == "minecamp" and 4) or 1
         if want and camps[campT] < limit then
             local nd = self:AICluster(nodeType(res), bx, by, farOut)
             if nd then
@@ -406,10 +411,30 @@ function Match:AIBuildPlan(F, c, B)
         for _, b in pairs(self.blds) do if b.f == F.i and b.t == "mill" then mill = b break end end
         if mill then try("farm", 2, 8, 0, 1, mill.x + 1.5, mill.y + 1.5) end
     end
+    -- hens beside the fields, and a hut on the bank if there is water near home
+    if F.ai ~= "easy" and t > 260 and (c.bld.farm or 0) > (c.bldAll.coop or 0) and (c.bldAll.coop or 0) < 5 and F.res.wood > 160 and t > (B.coopAt or 0) then
+        B.coopAt = t + 25
+        for _, b in pairs(self.blds) do
+            if b.f == F.i and b.t == "farm" and b.done and not b.village then
+                if try("coop", 1, 5, 0, 1, b.x + b.w / 2, b.y + b.h / 2) then break end
+            end
+        end
+    end
+    if t > 200 and n >= 10 and (c.bldAll.fishery or 0) < 2 and t > (B.fishAt or 0) and F.res.wood > 150 then
+        B.fishAt = t + 70
+        local _, _, shores = self.G:Waters()
+        local best, bd
+        for k = 1, #shores, 3 do
+            local s = shores[k]
+            local d = dist(s[1], s[2], bx, by)
+            if s[7] <= 1.5 and d < 30 and d > 6 and (not bd or d < bd) then best, bd = s, d end
+        end
+        if best then try("fishery", 0, 4, 0, 1, best[1] + 0.5, best[2] + 0.5) end
+    end
     -- military buildings
     local order = {
         {"barracks", 10, 0}, {"range", 14, 200}, {"smithy", 16, 300}, {"stable", 18, 420},
-        {"infirmary", 18, 500}, {"workshop", 20, 540}, {"foundry", 22, 900},
+        {"infirmary", 18, 500}, {"workshop", 20, 540}, {"market", 18, 620}, {"foundry", 22, 900},
     }
     for _, o in ipairs(order) do
         if (c.bldAll[o[1]] or 0) == 0 and n >= o[2] and t >= o[3] then
@@ -682,10 +707,10 @@ function Match:AIPickTarget(F)
     end
     local function spared(v)
         local V = self.factions[v]
-        return not V or (V.spareUntil or 0) > self.t or (at[v] or 0) >= (F.brain.P.share or 1)
+        return not V or (V.spareUntil or 0) > self.t or self:PaidOff(F, v) or (at[v] or 0) >= (F.brain.P.share or 1)
     end
     for _, b in pairs(self.blds) do
-        if b.f ~= 0 and self:Enemy(F.i, b.f) and not b.def.wall and not b.def.hall and not spared(b.f) then
+        if b.f ~= 0 and self:Enemy(F.i, b.f) and not b.def.wall and not b.def.hall and not b.def.line and not spared(b.f) then
             local d = dist(bx, by, b.x + b.w / 2, b.y + b.h / 2)
             if b.t == "keep" then d = d - 6 end
             d = d + min(40, (might[b.f] or 0) * 0.8)
@@ -810,7 +835,7 @@ function Match:AIArmy(F, c, B)
         end
         if tgt and tgt.f ~= 0 then B.victim = tgt.f end
         -- at the population limit there is no reason to come home: what falls is replaced at once
-        local full = F.pop >= min(F.cap, self.set.popCap or 150) - 3
+        local full = F.pop >= min(F.cap, self.set.popCap or 200) - 3
         if armyPop < B.startPop * 0.3 or not tgt or (self.t - (B.since or 0) > P.long and not (full and (P.wit or 0) >= 2)) then
             -- fall back home, try again later with more; and whoever stood it gets time to breathe
             B.attacking = false
@@ -838,7 +863,7 @@ function Match:AIArmy(F, c, B)
         return
     end
     -- the ranks are full: standing about would be a waste of them, whatever the size of the wave
-    local full = F.pop >= min(self.set.popCap or 150, F.cap) - 3 and F.cap >= (self.set.popCap or 150) - 6
+    local full = F.pop >= min(self.set.popCap or 200, F.cap) - 3 and F.cap >= (self.set.popCap or 200) - 6
     if self:AIVillages(F, c, B, armyPop) then return end
     if (armyPop >= B.waveSize or (full and armyPop >= 12)) and self.t >= B.nextWave then
         local tgt = self:AIPickTarget(F)
@@ -919,7 +944,7 @@ end
 -- full to the brim with peasants and purses: some of them make room for soldiers
 function Match:AITrim(F, c, B)
     if (B.P.wit or 0) < 2 then return end
-    local cap = self.set.popCap or 150
+    local cap = self.set.popCap or 200
     if F.pop < cap - 2 or #c.peasants <= max(18, cap * 0.24) then return end
     for _, r in ipairs({"wood", "food", "iron"}) do if F.res[r] < 450 then return end end
     local u = c.idle[1] or c.wood[#c.wood]
@@ -968,6 +993,55 @@ function Match:AIChests(F, c, B)
     if pick then self:Give(pick, {t = "open", id = best.id}) end
 end
 
+-- what there is too much of is sold, what is missing is bought; and carts go out while the roads are quiet
+function Match:AIMarket(F, c, B)
+    if (c.bld.market or 0) == 0 or self.t < (B.dealAt or 0) then return end
+    B.dealAt = self.t + 9
+    local rich, poor
+    for _, r in ipairs({"wood", "food", "stone", "iron"}) do
+        if F.res[r] > 750 and (not rich or F.res[r] > F.res[rich]) then rich = r end
+        if F.res[r] < 90 and (not poor or F.res[r] < F.res[poor]) then poor = r end
+    end
+    if rich and F.res.gold < 500 then self:Deal(F.i, rich, false, 1) end
+    if poor and F.res.gold > 220 then self:Deal(F.i, poor, true, 1) end
+    if #c.carts < (F.ai == "normal" and 1 or 3) and not B.defending and F.res.wood > 200 then
+        for _, b in pairs(self.blds) do
+            if b.f == F.i and b.t == "market" and b.done and #b.q == 0 then
+                if self:CartPartner({f = F.i, x = b.x, y = b.y}) then self:Train(F.i, b.id, "cart", 1) end
+                break
+            end
+        end
+    end
+end
+
+-- a few archers live on the wall, on the side the enemy comes from
+function Match:AIManWalls(F, c, B)
+    if (B.P.wit or 0) < 1 or B.attacking or (c.bld.wall or 0) < 6 or #c.wallmen >= min(6, floor(#c.army / 4)) or self.t < (B.manAt or 0) then return end
+    B.manAt = self.t + 12
+    local man
+    for _, u in ipairs(c.army) do if SK.MansWalls(u.def) and #u.ord == 0 then man = u break end end
+    if not man then return end
+    local taken = {}
+    for _, u in ipairs(c.wallmen) do
+        if u.wall then taken[u.wall] = true end
+        for _, o in ipairs(u.ord) do if o.t == "mount" then taken[o.id] = true end end
+    end
+    local cx, cy = self.G.W / 2, self.G.H / 2
+    local best, bs
+    for _, b in pairs(self.blds) do
+        if b.f == F.i and b.t == "wall" and b.done and not taken[b.id] then
+            local s = dist(b.x, b.y, cx, cy)
+            -- not all of them on one spot
+            for id in pairs(taken) do
+                local o = self.blds[id]
+                if o and max(abs(o.x - b.x), abs(o.y - b.y)) < 3 then s = s + 12 end
+            end
+            if not bs or s < bs then best, bs = b, s end
+        end
+    end
+    if best then self:ManWall(F.i, {man.id}, best) end
+end
+
 function Match:AIRepair(F, c, B)
     if F.ai == "easy" then return end
     for _, b in pairs(self.blds) do
@@ -996,9 +1070,17 @@ function Match:AIFinish(F, c, B)
     for _, b in pairs(self.blds) do
         if b.f == F.i and not b.done then
             local busy = false
-            for _, u in ipairs(c.builders) do
+            -- whoever has it on his list counts, even if just now he is hiding or carrying something home
+            for _, u in ipairs(c.peasants) do
                 for _, o in ipairs(u.ord) do if o.t == "build" and o.id == b.id then busy = true break end end
                 if busy then break end
+            end
+            -- a plot nobody could get a hammer to in two minutes (somebody's spears stand there) is given up
+            if b.prog <= 0 then b.since = b.since or self.t end
+            if b.prog <= 0 and self.t - b.since > 120 and b.t ~= "keep" then
+                self:Refund(F, b.def.cost)
+                self:RemoveBuilding(b, true)
+                return
             end
             if not busy then
                 local ids = self:AIBuilders(F, c, b.def.wall and 1 or 2, b.x, b.y)
@@ -1041,6 +1123,8 @@ function Match:AIThink(F, B)
     self:AIMicro(F, c, B)
     self:AIRaid(F, c, B)
     self:AIChests(F, c, B)
+    self:AIMarket(F, c, B)
+    self:AIManWalls(F, c, B)
     self:AIRepair(F, c, B)
     self:AIMedics(F, c, B)
     self:AITrim(F, c, B)

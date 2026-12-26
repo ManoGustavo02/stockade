@@ -32,6 +32,8 @@ end
 function UI.Icon(name, x, y, size, col, ci)
     if name == "seal" then
         ci = ci or (col and col.ci)
+        local own = ci and SK.COLORS[ci]
+        ci = own and own.em or ci
         if ci and SK.UIR["seal" .. ci] then name = "seal" .. ci end
     end
     local r = SK.UIR[name]
@@ -39,38 +41,67 @@ function UI.Icon(name, x, y, size, col, ci)
     UI.Part(name, x, y, size or r[3] * 0.5, size or r[4] * 0.5, nil, nil, nil, nil, col)
 end
 
--- nine-slice: corner size in sheet pixels (b), drawn k times that size on screen
-function UI.Nine(name, x, y, w, h, b, k, skipCenter, col)
+-- nine-slice: corner size in sheet pixels (b), drawn k times that size on screen. The same panels come back every
+-- frame, so how one is cut is worked out once for each size and kept.
+local cuts, cutsN = {}, 0
+local function cutOf(name, w, h, b, k, skipCenter)
     local r = SK.UIR[name]
     if not r then return end
-    k = k or 0.5 * SK.UIScale()
+    local L = {b = b, k = k, skip = skipCenter}
+    local function part(x, y, pw, ph, sx, sy, sw, sh)
+        if pw <= 0 or ph <= 0 then return end
+        local n = #L
+        L[n + 1], L[n + 2], L[n + 3], L[n + 4] = floor(x), floor(y), floor(pw), floor(ph)
+        L[n + 5], L[n + 6], L[n + 7], L[n + 8] = (r[1] + sx) / UW, (r[2] + sy) / UH, (r[1] + sx + sw) / UW, (r[2] + sy + sh) / UH
+    end
     local rw, rh = r[3], r[4]
-    x, y, w, h = floor(x), floor(y), floor(w), floor(h)
     -- a panel smaller than its own corners gets smaller corners
     local B = max(1, min(floor(b * k + 0.5), floor(w / 2), floor(h / 2)))
     k = B / b
-    UI.Part(name, x, y, B, B, 0, 0, b, b, col)
-    UI.Part(name, x + w - B, y, B, B, rw - b, 0, b, b, col)
-    UI.Part(name, x, y + h - B, B, B, 0, rh - b, b, b, col)
-    UI.Part(name, x + w - B, y + h - B, B, B, rw - b, rh - b, b, b, col)
+    part(0, 0, B, B, 0, 0, b, b)
+    part(w - B, 0, B, B, rw - b, 0, b, b)
+    part(0, h - B, B, B, 0, rh - b, b, b)
+    part(w - B, h - B, B, B, rw - b, rh - b, b, b)
     -- edges: laid piece after piece at their own scale, never stretched (stretching smears the grain)
     local ew, eh = rw - 2 * b, rh - 2 * b
     local sw, sh = max(1, floor(ew * k)), max(1, floor(eh * k))
-    local xx = x + B
-    while xx < x + w - B do
-        local cw = min(sw, x + w - B - xx)
-        UI.Part(name, xx, y, cw, B, b, 0, cw / sw * ew, b, col)
-        UI.Part(name, xx, y + h - B, cw, B, b, rh - b, cw / sw * ew, b, col)
+    local xx = B
+    while xx < w - B do
+        local cw = min(sw, w - B - xx)
+        part(xx, 0, cw, B, b, 0, cw / sw * ew, b)
+        part(xx, h - B, cw, B, b, rh - b, cw / sw * ew, b)
         xx = xx + cw
     end
-    local yy = y + B
-    while yy < y + h - B do
-        local ch = min(sh, y + h - B - yy)
-        UI.Part(name, x, yy, B, ch, 0, b, b, ch / sh * eh, col)
-        UI.Part(name, x + w - B, yy, B, ch, rw - b, b, b, ch / sh * eh, col)
+    local yy = B
+    while yy < h - B do
+        local ch = min(sh, h - B - yy)
+        part(0, yy, B, ch, 0, b, b, ch / sh * eh)
+        part(w - B, yy, B, ch, rw - b, b, b, ch / sh * eh)
         yy = yy + ch
     end
-    if not skipCenter then UI.Part(name, x + B, y + B, w - 2 * B, h - 2 * B, b, b, ew, eh, col) end
+    if not skipCenter then part(B, B, w - 2 * B, h - 2 * B, b, b, ew, eh) end
+    return L
+end
+function UI.Nine(name, x, y, w, h, b, k, skipCenter, col)
+    k = k or 0.5 * SK.UIScale()
+    x, y, w, h = floor(x), floor(y), floor(w), floor(h)
+    if w <= 0 or h <= 0 then return end
+    local T = cuts[name]
+    if not T then T = {} cuts[name] = T end
+    local at = w * 8192 + h
+    local L = T[at]
+    if not L or L.b ~= b or L.k ~= k or L.skip ~= skipCenter then
+        L = cutOf(name, w, h, b, k, skipCenter)
+        if not L then return end
+        -- things that grow and shrink leave many sizes behind
+        cutsN = cutsN + 1
+        if cutsN > 800 then cuts, cutsN = {[name] = {}}, 1 T = cuts[name] end
+        T[at] = L
+    end
+    surface.SetMaterial(UI.Mat())
+    if col then surface.SetDrawColor(col) else surface.SetDrawColor(255, 255, 255, 255) end
+    local draw = surface.DrawTexturedRectUV
+    for n = 1, #L, 8 do draw(x + L[n], y + L[n + 1], L[n + 2], L[n + 3], L[n + 4], L[n + 5], L[n + 6], L[n + 7]) end
 end
 
 -- parchment: one big sheet laid under the whole panel at screen scale, so nothing visibly repeats;

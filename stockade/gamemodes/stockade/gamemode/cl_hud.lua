@@ -42,6 +42,41 @@ local function facCol(f, a)
 end
 HUD.FacCol = facCol
 
+-- Chinese has no spaces to break a line at: there a line may end after any letter (but no line begins with a comma)
+local plainWrap = UI.Wrap
+local NOSTART = {["，"] = true, ["。"] = true, ["、"] = true, ["！"] = true, ["？"] = true, ["："] = true, ["；"] = true, ["）"] = true, ["”"] = true, ["》"] = true}
+function UI.Wrap(text, font, width)
+    text = tostring(text or "")
+    if not string.find(text, "[\228-\233][\128-\191][\128-\191]") then return plainWrap(text, font, width) end
+    surface.SetFont(font)
+    local out = {}
+    for para in string.gmatch(text .. "\n", "(.-)\n") do
+        local line = ""
+        -- a word in our letters stays whole, a Chinese one stands alone
+        local i, pieces = 1, {}
+        while i <= #para do
+            local c = string.byte(para, i)
+            if c >= 0xE0 then
+                local s = string.sub(para, i, i + (c >= 0xF0 and 3 or 2))
+                if NOSTART[s] and #pieces > 0 then pieces[#pieces] = pieces[#pieces] .. s else pieces[#pieces + 1] = s end
+                i = i + #s
+            else
+                local s = string.match(para, "^[^\224-\255%s]+%s*", i) or string.match(para, "^%s+", i) or string.sub(para, i, i)
+                pieces[#pieces + 1] = s
+                i = i + #s
+            end
+        end
+        for _, s in ipairs(pieces) do
+            if line ~= "" and surface.GetTextSize(string.TrimRight(line .. s)) > width then
+                out[#out + 1] = string.TrimRight(line)
+                line = string.TrimLeft(s)
+            else line = line .. s end
+        end
+        out[#out + 1] = string.TrimRight(line)
+    end
+    return out
+end
+
 ---------------------------------------------------------------- clicks from the catcher
 
 function HUD.Click(mx, my, mc)
@@ -89,7 +124,7 @@ local PAL = {
     grass = {Color(74, 98, 50), Color(86, 110, 56), Color(100, 122, 62), Color(118, 132, 74)},
     block = Color(66, 62, 58), tall = Color(46, 44, 42), nobuild = Color(124, 112, 82), steep = Color(110, 98, 78),
     tree = Color(34, 64, 32), stone = Color(176, 174, 166), iron = Color(176, 100, 60), berries = Color(176, 50, 70),
-    water = Color(46, 86, 118), rock = {},
+    water = Color(46, 86, 118), gold = Color(232, 184, 58), ford = Color(92, 128, 134), road = Color(166, 150, 116), bridge = Color(148, 104, 62), rock = {},
 }
 -- mountains by height, lit from the upper left like on a drawn map
 for k = 0, 7 do
@@ -109,6 +144,8 @@ end
 
 -- the plain colour of a cell of the land (shared tables, so equal neighbours can be drawn in one go)
 function HUD.LandColor(G, i, lo, span)
+    if G.under and G.under[i] then return PAL.bridge end
+    if G.road and G.road[i] then return PAL.road end
     local v = G.mt and G.mt[i]
     if v and v > SK.ROCK_MAX then
         local up = (G.mt[i - 1] or 0) + (G.mt[i + G.W] or 0)
@@ -118,7 +155,7 @@ function HUD.LandColor(G, i, lo, span)
     local t = G.ter[i]
     if t == 1 then return (G.tall and G.tall[i] or v) and PAL.tall or PAL.block end
     if t == 3 then return PAL.water end
-    if t == 2 then return PAL.nobuild end
+    if t == 2 then return G.gw and G.gw[i] and PAL.ford or PAL.nobuild end
     if t == 4 then return PAL.steep end
     return PAL.grass[min(4, floor((G.hz[i] - lo) / span * 4) + 1)]
 end
@@ -149,17 +186,28 @@ local function stepMinimap()
     ensureRT()
     if MM.G ~= G then
         MM.G, MM.row, MM.lo, MM.span = G, 0, HUD.LandSpan(G)
-        MM.fresh = true
+        MM.fresh, MM.base = true, {}
     end
     local Wd, Ht = G.W, G.H
     local kx, ky = 512 / Wd, 512 / Ht
     local nodeAt = C.nodeAt or {}
     local lo, span = MM.lo, MM.span
+    -- the land itself never changes, only what is laid over it
+    local base, under, road, nodes = MM.base, G.under or {}, G.road or {}, C.nodes
+    local vis, stamp, explored = C.visible, C.visStamp, C.explored
+    local all, once = C.fogOff, not C.set.refog
     local function cellCol(i)
-        local nid = nodeAt[i]
-        local n = nid and C.nodes[nid]
-        local col = n and PAL[n.t] or HUD.LandColor(G, i, lo, span)
-        return SK.CellVisible(i) and col or fogged(col)
+        local n = nodeAt[i] and nodes[nodeAt[i]]
+        local col = n and PAL[n.t]
+        if not col then
+            if under[i] or road[i] then col = HUD.LandColor(G, i, lo, span)
+            else
+                col = base[i]
+                if not col then col = HUD.LandColor(G, i, lo, span) base[i] = col end
+            end
+        end
+        if all or vis[i] == stamp or (once and explored[i] == true) then return col end
+        return fogShade[col] or fogged(col)
     end
     render.PushRenderTarget(MM.rt)
     if MM.fresh then render.Clear(18, 14, 10, 255, true, true) end
@@ -182,7 +230,7 @@ local function stepMinimap()
             end
         end
         MM.row = (y + 1) % Ht
-        if not MM.fresh and SysTime() - t0 > 0.0015 then break end
+        if not MM.fresh and SysTime() - t0 > 0.001 then break end
     end
     MM.fresh = false
     cam.End2D()
@@ -269,14 +317,17 @@ local function drawMinimap(x, y, side)
     surface.DrawTexturedRectRotated(F.cx, F.cy, G.W * F.scale, G.H * F.scale, F.rot)
     -- buildings; what we saw once and the fog took back stays marked here, fainter
     for _, b in pairs(C.blds or {}) do
-        local x0, y0 = mmPoint(F, b.x, b.y)
-        local x1, y1 = mmPoint(F, b.x + b.w, b.y + b.h)
-        local col = facCol(b.f)
-        if SK.Hidden(b) then col = Color(col.r * 0.55, col.g * 0.55, col.b * 0.55) end
-        surface.SetDrawColor(20, 14, 10)
-        surface.DrawRect(min(x0, x1) - 1, min(y0, y1) - 1, max(2, abs(x1 - x0)) + 2, max(2, abs(y1 - y0)) + 2)
-        surface.SetDrawColor(col)
-        surface.DrawRect(min(x0, x1), min(y0, y1), max(2, abs(x1 - x0)), max(2, abs(y1 - y0)))
+        -- roads and bridges are part of the land: they are painted with it
+        if not b.def.line then
+            local x0, y0 = mmPoint(F, b.x, b.y)
+            local x1, y1 = mmPoint(F, b.x + b.w, b.y + b.h)
+            local col = facCol(b.f)
+            if SK.Hidden(b) then col = Color(col.r * 0.55, col.g * 0.55, col.b * 0.55) end
+            surface.SetDrawColor(20, 14, 10)
+            surface.DrawRect(min(x0, x1) - 1, min(y0, y1) - 1, max(2, abs(x1 - x0)) + 2, max(2, abs(y1 - y0)) + 2)
+            surface.SetDrawColor(col)
+            surface.DrawRect(min(x0, x1), min(y0, y1), max(2, abs(x1 - x0)), max(2, abs(y1 - y0)))
+        end
     end
     -- chests: small gold diamonds with a dark edge, gently pulsing so they catch the eye
     local cs = max(3, S(4))
@@ -410,7 +461,7 @@ local function stripCell(x, y, w, h, icon, text, col, last, beat)
 end
 
 -- each load handed over tells what it brought, right where it was set down
-local GAIN_COL = {wood = Color(240, 202, 142), stone = Color(232, 230, 220), iron = Color(206, 216, 228), food = Color(250, 170, 150)}
+local GAIN_COL = {wood = Color(240, 202, 142), stone = Color(232, 230, 220), iron = Color(206, 216, 228), food = Color(250, 170, 150), gold = Color(255, 214, 96)}
 local GAIN_LIFE = 2.3
 local function drawGains()
     local G = C.G
@@ -622,8 +673,8 @@ local function drawTopBar()
     local h, y = S(54), S(8)
     local bx = topMenu(S(12))
     if watching() then return end
-    local cell, popW, clockW = S(108), S(128), S(118)
-    local w = cell * 4 + popW + clockW + S(16)
+    local cell, popW, clockW = S(104), S(126), S(112)
+    local w = cell * #SK.RES + popW + clockW + S(16)
     local x = floor(ScrW() / 2 - w / 2)
     -- narrow screens: the strip moves aside before it touches the buttons
     if x + w > bx then x = max(S(8), floor(bx - w)) end
@@ -645,7 +696,7 @@ local function drawTopBar()
         xx = xx + cell
     end
     local full = (C.pop or 0) >= (C.cap or 0)
-    local capMax = C.set and C.set.popCap or 150
+    local capMax = C.set and C.set.popCap or 200
     if stripCell(xx, y, popW, h, "i_pop", string.format("%d/%d", C.pop or 0, min(C.cap or 0, capMax)), full and UI.ROSE or nil) then
         UI.SetTip({{T("hud_pop"), SK.F(18, "B")}, {T("hud_pop_tip", capMax), SK.F(16), UI.INK2}})
     end
@@ -662,8 +713,8 @@ end
 
 ---------------------------------------------------------------- the command card
 
-local TECH_KEYS = {"C", "V", "B", "N", "M", "G", "H"}
-local ECO = {"keep", "house", "lumbercamp", "minecamp", "mill", "farm", "palisade", "pgate", "infirmary"}
+local TECH_KEYS = {"C", "V", "B", "N", "M", "G", "H", "J", "K"}
+local ECO = {"keep", "house", "lumbercamp", "minecamp", "mill", "farm", "coop", "fishery", "market", "infirmary", "palisade", "pgate", "road", "bridge"}
 local MIL = {"barracks", "range", "stable", "workshop", "smithy", "tower", "wall", "sgate", "port", "foundry"}
 HUD.ECO, HUD.MIL = ECO, MIL
 
@@ -728,7 +779,7 @@ local function buildCard()
         for _, id in ipairs(units) do
             local u = C.units[id]
             local d = u and SK.Units[u.t]
-            if d and d.class ~= "worker" and d.class ~= "healer" then army = true end
+            if d and d.class ~= "worker" and d.class ~= "healer" and not d.trade then army = true end
             if d and d.cargo and (u.carry or 0) > 0 then loaded = true end
         end
         if army then
@@ -789,7 +840,7 @@ local function buildCard()
                 local d = SK.Units[ut]
                 local tgt = trainTarget(same, ut)
                 local afford = SK.CanAfford(d.cost)
-                local popOk = (C.pop or 0) + d.pop <= min(C.cap or 0, C.set and C.set.popCap or 150)
+                local popOk = (C.pop or 0) + d.pop <= min(C.cap or 0, C.set and C.set.popCap or 200)
                 local queued = 0
                 for _, o in ipairs(same) do for _, it in ipairs(o.q or {}) do if it.id == ut then queued = queued + 1 end end end
                 card[#card + 1] = {icon = "p_" .. ut, key = d.key, portrait = true, disabled = not afford or not tgt,
@@ -808,6 +859,10 @@ local function buildCard()
                         {T("s_train_keys"), SK.F(14), UI.INK3}}}
             end
             while #card < 5 do card[#card + 1] = false end
+            -- the letters that train somebody here are taken
+            local keys, taken = {}, {}
+            for _, ut in ipairs(def.trains or {}) do taken[SK.Units[ut].key or ""] = true end
+            for _, l in ipairs(TECH_KEYS) do if not taken[l] then keys[#keys + 1] = l end end
             for k, t in ipairs(def.techs or {}) do
                 local d = SK.Techs[t]
                 local st = techState(t)
@@ -817,7 +872,7 @@ local function buildCard()
                 if st == "done" then tip[#tip + 1] = {T("s_researched"), SK.F(15), UI.GREEN}
                 elseif st == "busy" then tip[#tip + 1] = {T("s_researching"), SK.F(15), UI.INK}
                 elseif st == "locked" then tip[#tip + 1] = {T("s_req", T("t_" .. d.req)), SK.F(15), UI.RED} end
-                card[5 + k] = {icon = "t_" .. t, key = TECH_KEYS[k], portrait = true,
+                card[5 + k] = {icon = "t_" .. t, key = keys[k], portrait = true,
                     done = st == "done", disabled = st ~= "ok" or not SK.CanAfford(d.cost),
                     fn = function() I.Research(b, t) end, tip = tip}
             end
@@ -996,24 +1051,30 @@ local function drawUnitInfo(u, x, y, w, h)
     titleAndLife(T("u_" .. u.t), u.f, floor(d.hp * (u.hp or 100) / 100 + 0.5), d.hp, tx, y, right)
     local list = {}
     if d.heal then list[#list + 1] = {"i_heal", tostring(d.heal), T("st_heal"), T("st_heal_d")} end
-    if d.atk > 0 then list[#list + 1] = {"i_attack", tostring(d.atk), T("st_attack"), T("st_attack_d")} end
-    if d.range >= 1 then list[#list + 1] = {"i_range", tostring(d.range), T("st_range"), T("st_range_d")} end
-    if d.range >= 1 and d.atk > 0 then list[#list + 1] = reloadStat(u.id, d.cd) end
+    -- a galley with guns fights with those; an archer on a wall reaches farther
+    local arms = u.t == "warship" and u.f == C.myF and C.techs.shipguns and SK.ShipGuns or d
+    local reach = arms.range + (u.up and SK.TALL_WALL or 0)
+    if arms.atk > 0 then list[#list + 1] = {"i_attack", tostring(arms.atk), T("st_attack"), T("st_attack_d")} end
+    if d.range >= 1 then list[#list + 1] = {"i_range", string.format("%g", reach), T("st_range"), T("st_range_d")} end
+    if d.range >= 1 and d.atk > 0 then list[#list + 1] = reloadStat(u.id, arms.cd) end
     list[#list + 1] = {"i_shield", d.arm[1] .. " / " .. d.arm[2], T("st_armour"), T("st_armour_d")}
     if u.t == "peasant" and u.carry and u.carry > 0 then
-        list[#list + 1] = {"i_" .. SK.RES[u.carry], tostring(u.load or 0), T("s_carrying"), T("s_carrying_d", u.load or 0, T("r_" .. SK.RES[u.carry]):lower())}
+        list[#list + 1] = {"i_" .. SK.RES[u.carry], tostring(u.load or 0), T("s_carrying"), T("s_carrying_d", u.load or 0, SK.Lower(T("r_" .. SK.RES[u.carry])))}
     elseif d.cargo then
-        list[#list + 1] = {"i_pop", (u.carry or 0) .. " / " .. d.cargo, T("s_aboard", u.carry or 0, d.cargo)}
+        local room = I.CargoRoom(u)
+        list[#list + 1] = {"i_pop", (u.carry or 0) .. " / " .. room, T(d.horse and "s_inside" or "s_aboard", u.carry or 0, room)}
     end
     statRow(tx, y + S(74), list, right)
     local state = ANIM_STATE[u.anim or 0] or "s_idle"
     if d.heal and state == "s_fighting" then state = "s_healing" end
     if d.beast then state = d.tame and "s_tame" or "s_wild" end
     if u.idle and u.f == C.myF then state = "s_idle" end
+    if u.up then state = "s_onwall" end
+    if d.trade then state = (u.anim or 0) == 0 and "s_cart_idle" or "s_cart" end
     local line = T(state)
-    if d.bonus then
+    if arms.bonus and not u.up then
         local parts = {}
-        for cls, v in SortedPairs(d.bonus) do parts[#parts + 1] = "+" .. v .. " " .. T("cls_" .. cls) end
+        for cls, v in SortedPairs(arms.bonus) do parts[#parts + 1] = "+" .. v .. " " .. T("cls_" .. cls) end
         line = line .. "   ·   " .. T("s_bonus") .. " " .. table.concat(parts, ", ")
     end
     UI.Text(UI.Fit(line, SK.F(16), right - tx), SK.F(16), tx, y + S(112), UI.SAND)
@@ -1101,7 +1162,16 @@ local function drawBuildingInfo(b, x, y, w, h)
     end
     if def.wall or def.gate then info[#info + 1] = T(b.linked and "s_wall_linked" or "s_wall_alone") end
     if def.gate then info[#info + 1] = T("s_gate_mode", T("c_gate_" .. (b.mode or "auto"))) end
-    if def.farm then
+    if def.road then info[#info + 1] = T("s_road", floor((SK.ROAD_SPEED - 1) * 100 + 0.5)) end
+    if def.deck then info[#info + 1] = T("s_bridge") end
+    if def.coop then info[#info + 1] = T("s_coop", SK.COOP_FOOD, SK.COOP_EVERY) end
+    if def.fish then
+        info[#info + 1] = T("s_fish")
+        if b.own or b.f == C.myF then
+            local n, room = SK.FarmHands(b)
+            info[#info + 1] = T("fish_hands", min(n, room), room)
+        end
+    elseif def.farm then
         info[#info + 1] = T("s_farm")
         if b.own or b.f == C.myF then
             local n, room = SK.FarmHands(b)
@@ -1160,6 +1230,84 @@ local function drawNodeInfo(n, x, y, w)
     for k, l in ipairs(UI.Wrap(T("d_node"), SK.F(16), right - tx)) do UI.Text(l, SK.F(16), tx, y + S(84) + (k - 1) * S(21), UI.SAND2) end
 end
 
+---------------------------------------------------------------- the market: goods for gold
+
+-- one button of the market: what it does, for how much gold
+local function dealButton(x, y, w, h, word, wf, amount, ok, tip, fn)
+    local mx, my = mouse()
+    local hov = mx >= x and my >= y and mx < x + w and my < y + h
+    UI.Btn(x, y, w, h, not ok and "d" or (hov and (input.IsMouseDown(MOUSE_LEFT) and "p" or "h") or "n"))
+    local f, is = SK.F(15, "B"), S(19)
+    local dim = Color(168, 158, 146)
+    surface.SetFont(f)
+    local ax = x + w - S(9) - is
+    UI.Icon("i_gold", ax, y + (h - is) / 2, is, not ok and Color(150, 144, 136) or nil)
+    UI.Text(amount, f, ax - S(4), y + h / 2, ok and UI.PAPER or dim, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER, true)
+    if wf then UI.Text(word, wf, x + S(9), y + h / 2, ok and UI.SAND or dim, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER, true) end
+    hit(x, y, w, h, {fn = fn, disabled = not ok})
+    if hov then UI.SetTip(tip) end
+end
+
+HUD.MARKET_H = 172
+local function drawMarket(x, bottom, w)
+    local h = S(HUD.MARKET_H)
+    local y = bottom - h
+    UI.Leather(x, y, w, h)
+    area(x, y, w, h)
+    local pad, gap = S(24), S(8)
+    UI.Icon("i_trade", x + pad, y + S(17), S(24))
+    UI.Text(T("b_market"), SK.F(20, "t"), x + pad + S(32), y + S(29), UI.GOLD, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER, true)
+    surface.SetFont(SK.F(20, "t"))
+    local tw = surface.GetTextSize(T("b_market"))
+    UI.Text(UI.Fit(T("mk_lot", SK.TRADE_LOT, SK.TRADE_LOT * 5), SK.F(15), w - pad * 2 - tw - S(48)), SK.F(15), x + w - pad, y + S(29), UI.SAND, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
+    local goods = {}
+    for _, r in ipairs(SK.RES) do if SK.PRICES[r] then goods[#goods + 1] = r end end
+    local cw = floor((w - pad * 2 - gap * (#goods - 1)) / #goods)
+    local off = C.techs and C.techs.coinage and 0.15 or 0
+    local lots = shiftDown() and 5 or 1
+    local mx, my = mouse()
+    -- one size of word for the eight buttons, the largest that fits beside a price of three digits; on a
+    -- table too narrow for that, the two words stand once each, at the head of their rows
+    surface.SetFont(SK.F(15, "B"))
+    local room, wf = cw - S(9) - S(19) - S(4) - surface.GetTextSize(lots > 1 and "+0000" or "+000") - S(13), nil
+    for fs = 15, 12, -1 do
+        surface.SetFont(SK.F(fs, "B"))
+        if max(surface.GetTextSize(T("mk_sell")), (surface.GetTextSize(T("mk_buy")))) <= room then wf = SK.F(fs, "B") break end
+    end
+    local gx = x + pad
+    if not wf then
+        local f = SK.F(15, "B")
+        surface.SetFont(f)
+        local head = max(surface.GetTextSize(T("mk_sell")), (surface.GetTextSize(T("mk_buy")))) + S(12)
+        UI.Text(T("mk_sell"), f, gx, y + S(96), UI.SAND, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER, true)
+        UI.Text(T("mk_buy"), f, gx, y + S(132), UI.SAND, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER, true)
+        gx = gx + head
+        cw = floor((w - pad * 2 - head - gap * (#goods - 1)) / #goods)
+    end
+    for k, r in ipairs(goods) do
+        local cx, cy = gx + (k - 1) * (cw + gap), y + S(50)
+        local p = C.prices and C.prices[r] or 1
+        -- every lot moves the price: the sum is what really changes hands
+        local sell, buy, ps, pb = 0, 0, p, p
+        for _ = 1, lots do
+            sell, ps = sell + SK.DealGold(r, ps, false, off), max(0.35, ps * (1 - SK.TRADE_STEP))
+            buy, pb = buy + SK.DealGold(r, pb, true, off), min(3, pb * (1 + SK.TRADE_STEP))
+        end
+        local n, have, gold = SK.TRADE_LOT * lots, C.res and C.res[r] or 0, C.res and C.res.gold or 0
+        UI.Icon("i_" .. r, cx + S(2), cy, S(24))
+        local pc = floor(p * 100 + 0.5)
+        UI.Text(pc .. "%", SK.F(16, "B"), cx + S(32), cy + S(12), pc > 103 and UI.MINT or (pc < 97 and UI.ROSE or UI.SAND), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+        if mx >= cx and mx < cx + cw and my >= cy and my < cy + S(26) then
+            UI.SetTip({{T("r_" .. r), SK.F(18, "B")}, {T("mk_price", pc), SK.F(15), UI.INK2}})
+        end
+        local name = SK.Lower(T("r_" .. r))
+        dealButton(cx, cy + S(30), cw, S(32), T("mk_sell"), wf, "+" .. sell, have >= n,
+            {{T("mk_sell_d", n, name, sell), SK.F(17, "B")}, {T("mk_keys", SK.TRADE_LOT * 5), SK.F(14), UI.INK3}}, function() I.Deal(r, false, lots) end)
+        dealButton(cx, cy + S(66), cw, S(32), T("mk_buy"), wf, "-" .. buy, gold >= buy,
+            {{T("mk_buy_d", n, name, buy), SK.F(17, "B")}, {T("mk_keys", SK.TRADE_LOT * 5), SK.F(14), UI.INK3}}, function() I.Deal(r, true, lots) end)
+    end
+end
+
 local function drawSelection(x, y, w, h)
     local units, blds = I.SelList()
     local inner = S(26)
@@ -1198,8 +1346,8 @@ local function lifeBar(sx, sy, bw, bh, frac, col)
     surface.DrawRect(sx - bw / 2, sy, max(1, bw * frac), max(1, floor(bh * 0.35)))
 end
 
-local HEADZ = {peasant = 54, spearman = 64, swordsman = 56, archer = 56, knight = 84, ram = 92, catapult = 104, cannon = 74, doctor = 62, musketeer = 64, king = 70, wolf = 40, bear = 62, deer = 82, transport = 150, warship = 160}
-local BARW = {knight = 38, ram = 54, catapult = 54, cannon = 54, bear = 42, wolf = 24, deer = 24, transport = 64, warship = 70}
+local HEADZ = {peasant = 54, spearman = 64, swordsman = 56, archer = 56, knight = 84, ram = 92, catapult = 104, cannon = 74, doctor = 62, musketeer = 64, king = 70, wolf = 40, bear = 62, deer = 82, transport = 150, warship = 160, trojan = 190, cart = 74}
+local BARW = {trojan = 54, cart = 42, knight = 38, ram = 54, catapult = 54, cannon = 54, bear = 42, wolf = 24, deer = 24, transport = 64, warship = 70}
 
 local function drawFieldBars()
     local hov = I.hover
@@ -1227,11 +1375,13 @@ local function drawFieldBars()
     end
     for _, b in pairs(C.blds or {}) do
         local show = not b.def.hall and not SK.World.Waiting(b) and (C.sel[b.id] or hov == b or b.hp < b.maxhp * 0.98 or not b.done) and not SK.Hidden(b)
-        if show and not (b.def.wall and b.done and not C.sel[b.id] and hov ~= b and b.hp >= b.maxhp * 0.5) then
+        -- a long road under way would be a forest of little bars: only the pieces somebody is working on
+        if b.def.line and not b.done and b.prog <= 0 and not C.sel[b.id] and hov ~= b then show = false end
+        if show and not ((b.def.wall or b.def.line) and b.done and not C.sel[b.id] and hov ~= b and b.hp >= b.maxhp * 0.5) then
             local cx, cy = b.x + b.w / 2, b.y + b.h / 2
             local sx, sy, ok = Cam.ToScreen(Vector(G.ox + cx * CS, G.oy + cy * CS, G:Height(cx, cy) + (b.def.tall or 100) + 16))
             if ok and sx > -80 and sy > -50 and sx < sw + 80 and sy < sh + 50 then
-                local bw = S(b.def.wall and 32 or (b.t == "keep" and 96 or 66))
+                local bw = S(b.def.line and 24 or b.def.wall and 32 or (b.t == "keep" and 96 or 66))
                 local frac = b.hp / max(1, b.maxhp)
                 lifeBar(sx, sy, bw, S(6), frac, lifeColor(b.f, frac))
                 if not b.done then lifeBar(sx, sy + S(9), bw, S(4), b.prog, UI.GOLD) end
@@ -1396,12 +1546,13 @@ local function drawCursorHint()
     if C.placing then
         local t = C.placing.t
         local d = SK.Buildings[t]
-        if d.wall then
+        if d.wall or d.line then
             local n = C.placing.wallFrom and (C.placing.wallCount or 1) or 1
+            local kind = d.wall and "p_wall_" or "p_" .. t .. "_"
             local cost = {}
             for r, v in pairs(d.cost) do cost[r] = v * n end
             text = T("b_" .. t) .. (C.placing.wallFrom and (" x" .. n) or "")
-            sub = T(C.placing.wallFrom and "p_wall_end" or "p_wall_start")
+            sub = T(kind .. (C.placing.wallFrom and "end" or "start"))
             local tip = {{text, SK.F(18, "B")}, {"", SK.F(15), icons = UI.CostIcons(cost, C.res)}, {sub, SK.F(15), UI.INK2}}
             if C.placing.why then tip[#tip + 1] = {T("pl_" .. C.placing.why), SK.F(16, "B"), UI.RED} end
             if C.placing.wallFrom and C.placing.wallLinks then tip[#tip + 1] = {T("p_wall_link"), SK.F(14, "B"), UI.GREEN} end
@@ -1410,7 +1561,7 @@ local function drawCursorHint()
             local why = C.placing.why
             local tip = {{T("b_" .. t), SK.F(18, "B")}, {"", SK.F(15), icons = UI.CostIcons(d.cost, C.res)},
                 why and {T("pl_" .. why), SK.F(17, "B"), UI.RED} or {T("pl_ok"), SK.F(17, "B"), UI.GREEN}}
-            if d.farm then
+            if d.farm and not d.fish then
                 local pc = floor(SK.MILL_BONUS * 100 + 0.5)
                 tip[#tip + 1] = C.placing.mill and {T("farm_mill", pc), SK.F(15, "B"), UI.GREEN} or {T("farm_nomill", pc), SK.F(15), UI.INK2}
             end
@@ -1437,11 +1588,11 @@ local function drawCursorHint()
                 return
             end
             -- our transport with people picked: what the right button does, and how much room is left
-            local cargo = d and d.cargo and e.f == C.myF and d.cargo
+            local cargo = d and d.cargo and e.f == C.myF and I.CargoRoom(e)
             if cargo and I.hoverFerry then
                 local full = (e.carry or 0) >= cargo
-                UI.SetTip({{T("u_" .. e.t), SK.F(16, "B")}, {T("s_aboard", e.carry or 0, cargo), SK.F(15, "B"), full and UI.RED or UI.INK2},
-                    {T(full and "p_board_full" or "p_board"), SK.F(14), UI.INK2}})
+                UI.SetTip({{T("u_" .. e.t), SK.F(16, "B")}, {T(d.horse and "s_inside" or "s_aboard", e.carry or 0, cargo), SK.F(15, "B"), full and UI.RED or UI.INK2},
+                    {T(full and "p_board_full" or (d.horse and "p_inside" or "p_board")), SK.F(14), UI.INK2}})
                 return
             end
             UI.SetTip({{T("u_" .. e.t), SK.F(16, "B")}, {F and (F.realm or F.name) or "", SK.F(15, "B"), relColor(e.f)}})
@@ -1452,7 +1603,10 @@ local function drawCursorHint()
                     not SK.Allied(e.f) and {T("vl_click"), SK.F(14), UI.INK2} or nil})
                 return
             end
-            UI.SetTip({{T("b_" .. e.t), SK.F(16, "B")}, {F and (F.realm or F.name) or "", SK.F(15, "B"), relColor(e.f)}})
+            -- a stone wall of ours with archers picked, somebody's market with a cart picked: what the click does there
+            local use = I.hoverUse
+            UI.SetTip({{T("b_" .. e.t), SK.F(16, "B")}, {F and (F.realm or F.name) or "", SK.F(15, "B"), relColor(e.f)},
+                use and {T("p_" .. use), SK.F(14), UI.INK2} or nil})
         elseif k == "n" then
             local d = SK.Nodes[e.t]
             local grown = SK.Growth(e)
@@ -1532,24 +1686,29 @@ local function banner(title, sub, col, alpha)
     local f = SK.F(40, "t")
     surface.SetFont(f)
     local w = max(S(520), surface.GetTextSize(title) + S(160))
-    local x, y = ScrW() / 2 - w / 2, floor(ScrH() * 0.2)
+    local sf = SK.F(18)
+    surface.SetFont(sf)
+    local pw = sub and surface.GetTextSize(sub) + S(60) or 0
+    local cx, y = ScrW() / 2, floor(ScrH() * 0.2)
+    -- a long ledger of realms on the left: beside it, not over it
+    local L, half = HUD.ledger, max(w, pw) / 2
+    if L and L.at == FrameNumber() and L.b > y and L.r > cx - half then cx = min(L.r + S(12) + half, ScrW() - half) end
+    local x = cx - w / 2
     if alpha then surface.SetAlphaMultiplier(alpha) end
     if sub then
-        local sf = SK.F(18)
-        surface.SetFont(sf)
-        local pw = surface.GetTextSize(sub) + S(60)
-        UI.Plate(ScrW() / 2 - pw / 2, y + S(58), pw, S(52))
-        UI.Text(sub, sf, ScrW() / 2, y + S(90), UI.SAND, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        UI.Plate(cx - pw / 2, y + S(58), pw, S(52))
+        UI.Text(sub, sf, cx, y + S(90), UI.SAND, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     end
     UI.Ribbon(x, y, w, S(72), col)
-    UI.Text(title, f, ScrW() / 2, y + S(35), UI.PAPER, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER, true)
+    UI.Text(title, f, cx, y + S(35), UI.PAPER, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER, true)
     surface.SetAlphaMultiplier(1)
 end
 
 ---------------------------------------------------------------- loading screen
 
 local STEPS = {"st_finding", "st_survey", "st_building"}
-local tipN = math.random(1, 8)
+local TIPS = 11
+local tipN = math.random(1, TIPS)
 local function drawLoading()
     local sw, sh = ScrW(), ScrH()
     UI.Cover("stockade/table.jpg", 0, 0, sw, sh, 1536, 1024)
@@ -1575,7 +1734,7 @@ local function drawLoading()
         UI.Text(l, SK.F(18), sw / 2, y + S(292) + (k - 1) * S(25), UI.INK2, TEXT_ALIGN_CENTER)
     end
 end
-hook.Add("StockadeLobby", "Stockade_Tips", function(L, old) if old and old.phase ~= L.phase then tipN = math.random(1, 8) end end)
+hook.Add("StockadeLobby", "Stockade_Tips", function(L, old) if old and old.phase ~= L.phase then tipN = math.random(1, TIPS) end end)
 
 ---------------------------------------------------------------- watching a match
 
@@ -1597,7 +1756,7 @@ local function drawSpectator()
     local N = #C.factions
     -- the ledger of the realms
     local wide = sw > S(1500)
-    local cols = wide and {{"pop", "i_pop", 84}, {"army", "i_attack", 62}, {"wood", "i_wood", 74}, {"stone", "i_stone", 74}, {"iron", "i_iron", 74}, {"food", "i_food", 74}}
+    local cols = wide and {{"pop", "i_pop", 78}, {"army", "i_attack", 54}, {"wood", "i_wood", 64}, {"stone", "i_stone", 64}, {"iron", "i_iron", 64}, {"food", "i_food", 64}, {"gold", "i_gold", 64}}
         or {{"pop", "i_pop", 84}, {"army", "i_attack", 62}}
     local nameW = S(212)
     local w = nameW + S(36)
@@ -1609,6 +1768,7 @@ local function drawSpectator()
     local x, y = S(14), S(8)
     UI.Leather(x, y, w, h)
     area(x, y, w, h)
+    HUD.ledger = {at = FrameNumber(), r = x + w, b = y + h}
     UI.Text(T("sp_realms"), SK.F(21, "t"), x + S(24), y + S(14), UI.GOLD)
     local cx = x + nameW + S(18)
     for _, c in ipairs(cols) do
@@ -1633,7 +1793,7 @@ local function drawSpectator()
         local R = C.realms and C.realms[i]
         cx = x + nameW + S(18)
         for _, c in ipairs(cols) do
-            local v = R and (c[1] == "pop" and (R.pop .. "/" .. R.cap) or tostring(R[c[1]])) or "-"
+            local v = R and (c[1] == "pop" and (R.pop .. "/" .. R.cap) or tostring(R[c[1]] or 0)) or "-"
             UI.Text(v, SK.F(17, "B"), cx + S(c[3]) / 2, yy + rowH / 2, dead and UI.SAND2 or UI.SAND, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
             cx = cx + S(c[3])
         end
@@ -1732,6 +1892,7 @@ local function roundButtons(Ly)
         {"i_idle", T("hud_idle", idle), ".", function() I.NextIdle() end, idle > 0 and "n" or "d", idle > 0 and tostring(idle)},
         {"i_home", T("hud_keep"), "Home", function() I.GoKeep() end, "n"},
         {"i_attack", T("hud_alert"), T("k_space"), function() local a = C.alerts[1] if a then Cam.LookAtCell(a.x, a.y) end end, alarm and "n" or "d"},
+        {"i_gift", T("tb_title"), nil, function() SK.Arms.Tribute() end, "n", tip = T("tb_tip")},
     }
     local s = S(44)
     local top = (HUD.mmF and HUD.mmF.y or Ly.mmY) - S(12) - s - S(6)
@@ -1749,7 +1910,7 @@ local function roundButtons(Ly)
             UI.Text(b[6], f, x + s - w / 2 + S(4), top + S(4), UI.PAPER, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
         end
         hit(x, top, s, s, {fn = b[4]})
-        if hov then UI.SetTip({{b[2], SK.F(17, "B")}, {T("s_hotkey", b[3]), SK.F(15), UI.INK3}}) end
+        if hov then UI.SetTip({{b[2], SK.F(17, "B")}, b.tip and {b.tip, SK.F(15), UI.INK2} or {T("s_hotkey", b[3]), SK.F(15), UI.INK3}}) end
     end
 end
 
@@ -1804,6 +1965,8 @@ function HUD.Paint()
         UI.Leather(selX, Ly.selY, selW, Ly.selH)
         area(selX, Ly.selY, selW, Ly.selH)
         drawSelection(selX, Ly.selY, selW, Ly.selH)
+        local mk = not watching() and I.OwnSelectedUnits()[1] == nil and I.OwnSelectedBuildings()[1]
+        if mk and mk.def.market and mk.done then drawMarket(selX, Ly.selY - S(6), selW) end
     end
     if not watching() then
         local card = buildCard()

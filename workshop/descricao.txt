@@ -5,16 +5,17 @@ You start with a castle and a few peasants. Send them to chop wood and pick berr
 
 [h2]What you get to do[/h2][list]
 [*]Build a whole town: farms, mill, barracks, stables, smithy, towers, walls and gates.
-[*]Lead spearmen, archers, knights and catapults. Discover gunpowder and roll out a cannon.
+[*]Lead spearmen, archers, knights and catapults. Put archers on your walls, or hide soldiers in a wooden horse and hope they fall for it.
 [*]Take over free villages, and send a plague doctor to patch up your wounded.
-[*]Got water on the map? Build a harbour, load your troops on a ship and land where nobody is looking.
-[*]Pick one of 16 colours. Each has its own crest, painted on your shields, flags and banners.
+[*]Dig for gold, trade at the market and rob the caravans of whoever is getting too rich.
+[*]Throw a bridge over the river, or load your troops on a ship and land where nobody is looking.
+[*]Name your kingdom and make its coat of arms. It goes on your shields, flags and banners.
 [*]Hunt deer, find old chests, and keep an eye on your food at night: wolves can smell it.
 [*]Press F2 and walk through your own town as the king. Call the soldiers around you and lead them yourself.
 [/list]
 
 [h2]No two matches are the same[/h2]
-Every match raises new mountains, forests and quarries over the map, and the realms start far apart. Hold a mountain pass with a good gate and the enemy will hate you.
+Every match raises new mountains, rivers, forests and quarries over the map, and the realms start far apart. Hold a mountain pass with a good gate and the enemy will hate you.
 
 Fight to the last keep, hunt the enemy king, race for villages or play against the clock. Not in the mood for war? In the peaceful colony nobody attacks anybody: you just build.
 
@@ -27,7 +28,7 @@ Play against each other, in teams or against the computer, from 2 to 16 realms. 
 It works with Praetor, SAM and ULX. No admin addon? Superadmins control everything, admins start matches and make maps, and everyone else plays.
 
 [h2]How to start[/h2]
-Pick Stockade in the gamemode menu, load a big open map and press F1. If you get lost, there is a full guide inside the game. Available in English and Portuguese.
+Pick Stockade in the gamemode menu, load a big open map and press F1. If you get lost, there is a full guide inside the game. It speaks English, Portuguese, Spanish, French, German, Polish, Russian, Ukrainian, Turkish and Chinese.
 
 Big armies use a lot of memory, so the [b]64-bit version[/b] of Garry's Mod is recommended (Steam > Properties > Betas > x86-64).
 
@@ -43,16 +44,17 @@ Você começa com um castelo e uns poucos camponeses. Manda eles cortarem lenha 
 
 [h2]O que dá para fazer[/h2][list]
 [*]Construir uma cidade inteira: fazendas, moinho, quartel, estábulo, ferraria, torres, muralhas e portões.
-[*]Comandar lanceiros, arqueiros, cavaleiros e catapultas. Descubra a pólvora e apareça com um canhão.
+[*]Comandar lanceiros, arqueiros, cavaleiros e catapultas. Ponha arqueiros nas muralhas, ou esconda soldados num cavalo de madeira e torça para alguém cair nessa.
 [*]Tomar vilas livres e mandar o médico da peste cuidar dos seus feridos.
-[*]O mapa tem água? Faça um porto, encha um navio de soldados e desembarque onde ninguém está olhando.
-[*]Escolher uma entre 16 cores. Cada uma tem a sua insígnia, pintada nos seus escudos, bandeiras e estandartes.
+[*]Cavar ouro, negociar no mercado e assaltar as caravanas de quem está ficando rico demais.
+[*]Jogar uma ponte sobre o rio, ou encher um navio de soldados e desembarcar onde ninguém está olhando.
+[*]Dar nome ao seu reino e montar o brasão dele, que vai nos escudos, bandeiras e estandartes.
 [*]Caçar cervos, achar baús antigos e ficar de olho na comida à noite: os lobos sentem o cheiro.
 [*]Apertar F2 e andar pela sua cidade como o rei. Chame os soldados em volta e lidere você mesmo.
 [/list]
 
 [h2]Nenhuma partida é igual à outra[/h2]
-Cada partida cria montanhas, florestas e pedreiras novas no mapa, e os reinos começam longe uns dos outros. Feche uma passagem entre as montanhas com um bom portão e o inimigo vai te odiar.
+Cada partida cria montanhas, rios, florestas e pedreiras novas no mapa, e os reinos começam longe uns dos outros. Feche uma passagem entre as montanhas com um bom portão e o inimigo vai te odiar.
 
 Lute até o último castelo, cace o rei inimigo, dispute as vilas ou jogue contra o relógio. Não está a fim de guerra? Na colônia em paz ninguém ataca ninguém: é só construir.
 
@@ -65,7 +67,7 @@ Jogue uns contra os outros, em times ou contra o computador, de 2 a 16 reinos. O
 Funciona com Praetor, SAM e ULX. Não usa addon de admin? O superadmin controla tudo, o admin começa as partidas e cria mapas, e o resto do pessoal joga.
 
 [h2]Como começar[/h2]
-Escolha Stockade no menu de gamemodes, abra um mapa grande e aberto e aperte F1. Se você se perder, tem um guia completo dentro do jogo. Disponível em português e inglês.
+Escolha Stockade no menu de gamemodes, abra um mapa grande e aberto e aperte F1. Se você se perder, tem um guia completo dentro do jogo. Está em português, inglês e mais oito línguas.
 
 Exércitos grandes usam bastante memória, então a [b]versão de 64 bits[/b] do Garry's Mod é a recomendada (Steam > Propriedades > Betas > x86-64).
 

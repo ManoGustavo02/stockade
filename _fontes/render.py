@@ -36,7 +36,8 @@ def render(tris, cam, atlas, bg=(112, 124, 92)):
     zc = rel @ cam.f
     sxa = W / 2 + cam.k * (rel @ cam.r) / np.maximum(zc, 1e-3)
     sya = H / 2 - cam.k * (rel @ cam.u) / np.maximum(zc, 1e-3)
-    for i in range(len(tris)):
+    # da frente para trás: o que está escondido sai no teste de profundidade, antes de ler a textura
+    for i in np.argsort(zc.min(1), kind="stable"):
         z = zc[i]
         if (z < 1).any():
             continue

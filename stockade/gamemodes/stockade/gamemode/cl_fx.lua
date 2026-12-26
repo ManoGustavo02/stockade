@@ -10,21 +10,23 @@ local UP = Vector(0, 0, 1)
 FX.flying = FX.flying or {}
 FX.corpses = FX.corpses or {}
 FX.debris = FX.debris or {}
-FX.foam = FX.foam or {}
 FX.ships = FX.ships or {}
 FX.loot = FX.loot or {}
 FX.stuck = FX.stuck or {}
 FX.falls = FX.falls or {}
 FX.stumps = FX.stumps or {}
 FX.pins = FX.pins or {}
-FX.chunks = FX.chunks or {}
 FX.marks = FX.marks or {}
 
 function FX.Reset()
-    FX.flying, FX.corpses, FX.debris, FX.foam, FX.ships, FX.loot = {}, {}, {}, {}, {}, {}
+    FX.flying, FX.corpses, FX.debris, FX.ships, FX.loot = {}, {}, {}, {}, {}
     FX.stuck, FX.falls, FX.stumps = {}, {}, {}
-    FX.pins, FX.chunks, FX.marks = {}, {}, {}
+    FX.pins, FX.marks = {}, {}
+    FX.NoFoam()
 end
+
+-- lists are gone through in place: what is still wanted moves up, and the rest is dropped from the end
+local function trim(l, n) for k = #l, n + 1, -1 do l[k] = nil end end
 
 local function cellToWorld(x, y, lift)
     local g = C.G
@@ -33,60 +35,8 @@ local function cellToWorld(x, y, lift)
 end
 FX.CellToWorld = cellToWorld
 
-local function emitter(pos)
-    if not FX.em or not FX.em:IsValid() then FX.em = ParticleEmitter(pos, false) end
-    FX.em:SetPos(pos)
-    return FX.em
-end
-
-local function dust(pos, n, size, col, life)
-    local em = emitter(pos)
-    col = col or {150, 132, 108}
-    for k = 1, n do
-        local p = em:Add("particle/particle_smokegrenade", pos + VectorRand() * size * 0.4)
-        if p then
-            p:SetVelocity(VectorRand() * size * 0.8 + Vector(0, 0, size * 0.5))
-            p:SetDieTime((life or 1.6) * (0.7 + math.random() * 0.6))
-            p:SetStartAlpha(110)
-            p:SetEndAlpha(0)
-            p:SetStartSize(size * 0.35)
-            p:SetEndSize(size * (0.9 + math.random() * 0.5))
-            p:SetRoll(math.random() * 360)
-            p:SetRollDelta((math.random() - 0.5) * 0.8)
-            p:SetColor(col[1], col[2], col[3])
-            p:SetAirResistance(80)
-            p:SetGravity(Vector(0, 0, 12))
-            p:SetLighting(false)
-        end
-    end
-end
-FX.Dust = dust
-
-local FLECK = {wood = "effects/fleck_wood1", stone = "effects/fleck_cement1", leaf = "effects/fleck_wood1", straw = "effects/fleck_wood1"}
-local FLECK_COL = {wood = {176, 134, 88}, stone = {172, 168, 158}, leaf = {96, 128, 56}, straw = {214, 178, 100}, iron = {188, 112, 66}}
-local function flecks(pos, n, kind, force)
-    local em = emitter(pos)
-    for k = 1, n do
-        local p = em:Add(FLECK[kind] or FLECK.stone, pos + VectorRand() * 6)
-        if p then
-            p:SetVelocity(VectorRand() * force + Vector(0, 0, force * 1.2))
-            p:SetDieTime(1.2 + math.random())
-            p:SetStartAlpha(255)
-            p:SetEndAlpha(255)
-            local s = 2 + math.random() * 3
-            p:SetStartSize(s)
-            p:SetEndSize(s)
-            p:SetRoll(math.random() * 360)
-            p:SetRollDelta((math.random() - 0.5) * 12)
-            p:SetGravity(Vector(0, 0, -600))
-            p:SetCollide(true)
-            p:SetBounce(0.3)
-            local c = FLECK_COL[kind] or FLECK_COL.stone
-            p:SetColor(c[1], c[2], c[3])
-        end
-    end
-end
-FX.Flecks = flecks
+-- smoke, chips, sparks, water and fire are made in cl_smoke.lua
+local dust, flecks = FX.Dust, FX.Flecks
 
 ---------------------------------------------------------------- missiles
 
@@ -97,17 +47,22 @@ local function entPos(id)
     if b then return cellToWorld(b.x + b.w / 2, b.y + b.h / 2, 40), nil, b end
     return nil
 end
+-- the wounds, the blows and the water ask for the plain numbers of a place, not for another vector
+local function heightAt(x, y)
+    local g = C.G
+    return g:Height(math.Clamp((x - g.ox) / SK.CELL, 0, g.W - 1), math.Clamp((y - g.oy) / SK.CELL, 0, g.H - 1))
+end
 
 -- where the shots of a building leave from
 local LOOSE = {keep = 206, tower = 188}
 -- how many arrows are seen for one shot: battlements and decks hold more than one bow
 local VOLLEY = {keep = 3, tower = 2, warship = 3}
 -- the middle of a body and how thick it is: that is where an arrow stops
-local BODY = {knight = {44, 8}, ram = {52, 20}, catapult = {30, 16}, cannon = {30, 18}, warship = {26, 18}, transport = {26, 20}, king = {40, 6},
+local BODY = {knight = {44, 8}, ram = {52, 20}, catapult = {30, 16}, cannon = {30, 18}, warship = {26, 18}, transport = {26, 20}, trojan = {50, 20}, cart = {26, 14}, king = {40, 6},
     wolf = {20, 8}, bear = {32, 14}, deer = {34, 7}}
 local STONY = {wall = true, sgate = true, tower = true, keep = true, smithy = true, infirmary = true, foundry = true}
 local METAL = {spearman = true, swordsman = true, knight = true, king = true}
-local SIEGE = {ram = true, catapult = true, cannon = true, warship = true, transport = true}
+local SIEGE = {ram = true, catapult = true, cannon = true, warship = true, transport = true, trojan = true, cart = true}
 local BEAST = {wolf = true, bear = true, deer = true}
 FX.Beast = BEAST
 
@@ -134,59 +89,33 @@ function FX.Flinch(u, dx, dy, power)
     u.struck = {t = CurTime(), x = dx / l, y = dy / l, p = power or 1}
 end
 
--- powder: a tongue of fire, a hard white cloud pushed out of the mouth and a haze that hangs where they stand
-function FX.Muzzle(p, dir, big)
-    local em = emitter(p)
-    local fl = em:Add("effects/fire_cloud1", p + dir * (big and 10 or 4))
-    if fl then
-        fl:SetVelocity(dir * (big and 260 or 120))
-        fl:SetDieTime(0.09)
-        fl:SetStartAlpha(255) fl:SetEndAlpha(0)
-        fl:SetStartSize(big and 16 or 6) fl:SetEndSize(big and 30 or 11)
-        fl:SetRoll(math.random() * 360)
-    end
-    for k = 1, big and 16 or 6 do
-        local q = em:Add("particle/particle_smokegrenade", p + dir * (k * (big and 3 or 1.5)))
-        if q then
-            local sp = (big and 210 or 90) * (0.25 + math.random() * 0.9)
-            q:SetVelocity(dir * sp + VectorRand() * (big and 26 or 11))
-            q:SetAirResistance(big and 150 or 130)
-            q:SetDieTime((big and 2.2 or 1.3) * (0.6 + math.random() * 0.8))
-            q:SetStartAlpha(big and 170 or 130) q:SetEndAlpha(0)
-            q:SetStartSize(big and 9 or 3.5) q:SetEndSize((big and 42 or 17) * (0.7 + math.random() * 0.6))
-            q:SetRoll(math.random() * 360) q:SetRollDelta((math.random() - 0.5) * 1.2)
-            local c = 206 + math.random(0, 30)
-            q:SetColor(c, c, c)
-            q:SetGravity(Vector(6, 3, big and 14 or 10))
-        end
-    end
-    if p:DistToSqr(EyePos()) < 1800 * 1800 then
-        local dl = DynamicLight(28100 + math.random(1, 4))
-        if dl then
-            dl.pos = p + dir * 8
-            dl.r, dl.g, dl.b = 255, 190, 110
-            dl.brightness = big and 4 or 2
-            dl.Decay, dl.Size, dl.DieTime = 2400, big and 340 or 150, CurTime() + 0.12
-        end
-    end
-    if big then util.ScreenShake(p, 2.4, 10, 0.35, 700) end
-end
+-- the gun ports of a warship: how far along the hull, how far out, how high
+local PORTS, PORT_Y, PORT_Z = {-6, 20, -32}, 31, 10
 
 function FX.Projectile(ev)
     local now = CurTime()
     local from, u, b = entPos(ev.src)
     local ball, lead = ev.what == "ball", ev.what == "shot"
     local stone = ev.what == "stone" or ball
-    local shots, spread = 1, 0
+    local shots, spread, broad = 1, 0, nil
     if u then
         -- this is the moment the string (or the arm) lets go: the swing is timed around it
         u.hitAt = now
         local a = math.rad(u.ryaw or u.yaw)
         local fx, fy = cos(a), sin(a)
         -- out of the bucket; off the deck; off the string, right where the arrow was lying
-        if ball then
+        if ball and u.def and u.def.naval then
+            -- a broadside, from the side that looks at the target: the ports speak one after the other
+            local F = C.factions[u.f]
+            if F then F.gunned = true end
+            local to = cellToWorld(ev.tx, ev.ty)
+            local side = (to.x - from.x) * -fy + (to.y - from.y) * fx > 0 and 1 or -1
+            broad = {x = from.x, y = from.y, z = from.z + PORT_Z, fx = fx, fy = fy, rx = -fy * side, ry = fx * side}
+            shots = 3
+            u.recoil = {t = now, side = side}
+        elseif ball then
             from = from + Vector(fx * 42, fy * 42, 33)
-            FX.Muzzle(from, Vector(fx, fy, 0.06), true)
+            FX.Muzzle(from, Vector(fx, fy, 0.06), true, from.z - 33)
         elseif lead then
             from = from + Vector(fx * 37 + fy * 4, fy * 37 - fx * 4, 47)
             FX.Muzzle(from, Vector(fx, fy, 0.04), false)
@@ -210,12 +139,15 @@ function FX.Projectile(ev)
         local g = C.G
         local x0, y0 = g.ox + tb.x * SK.CELL + 8, g.oy + tb.y * SK.CELL + 8
         local x1, y1 = x0 + tb.w * SK.CELL - 16, y0 + tb.h * SK.CELL - 16
-        if stone then to.z = to.z + (tb.def.farm and 0 or tb.def.wall and 52 or 44) end
+        local low = tb.def.line or SK.World.IsField(tb.def)
+        if stone then to.z = to.z + (low and 0 or tb.def.wall and 52 or 44) end
         local d = to - from
         local k = 0
         if from.x < x0 then k = max(k, (x0 - from.x) / d.x) elseif from.x > x1 then k = max(k, (x1 - from.x) / d.x) end
         if from.y < y0 then k = max(k, (y0 - from.y) / d.y) elseif from.y > y1 then k = max(k, (y1 - from.y) / d.y) end
-        if not tb.def.farm then to = from + d * math.Clamp(k, 0.1, 1) + Vector(0, 0, math.random(-14, stone and 8 or 22)) end
+        if low then tb = nil
+            if not stone then to.z = to.z - 30 end
+        else to = from + d * math.Clamp(k, 0.1, 1) + Vector(0, 0, math.random(-14, stone and 8 or 22)) end
     end
     local dur = max(0.15, ev.dur / ((C.set and C.set.speed) or 1))
     local side = (to - from):Cross(Vector(0, 0, 1)):GetNormalized()
@@ -228,10 +160,18 @@ function FX.Projectile(ev)
             if tb then t = to + side * spread * (k == 2 and 1 or -1) * 0.8 + Vector(0, 0, math.random(-10, 14)) end
             late = 0.05 + math.random() * 0.11
         end
+        local gun
+        if broad then
+            local px = PORTS[k] or 0
+            f = Vector(broad.x + broad.fx * px + broad.rx * PORT_Y, broad.y + broad.fy * px + broad.ry * PORT_Y, broad.z)
+            late = (k - 1) * (0.13 + math.random() * 0.05)
+            gun = Vector(broad.rx, broad.ry, 0.05)
+        end
         FX.flying[#FX.flying + 1] = {what = ev.what, from = f, to = t, tid = k == 1 and ev.tid or nil, bld = tb, t0 = now + late,
             ball = ball, lead = lead, off = Vector((math.random() - 0.5) * 7, (math.random() - 0.5) * 7, math.random(-7, 8)),
-            loose = k > 1, dur = dur, h = lob(f, t, stone, (ball and 0.05) or (lead and 0.012) or nil), roll = math.random() * 360, spin = (stone and 260 or 1080) * (math.random() < 0.5 and 1 or -1)}
+            loose = k > 1, gun = gun, dur = dur, h = lob(f, t, stone, (ball and 0.05) or (lead and 0.012) or nil), roll = math.random() * 360, spin = (stone and 260 or 1080) * (math.random() < 0.5 and 1 or -1)}
     end
+    if broad then return end
     SK.Snd.Play3D(ball and "cannon" or (lead and "musket" or (stone and "catapult" or "bow")), from, ball and 1 or 0.8)
     if stone and not ball then dust(from - Vector(0, 0, 30), 3, 26, {160, 146, 120}, 0.9) end
 end
@@ -255,27 +195,12 @@ local function pin(u, f, dir)
         p = ang.p, dy = ang.y - yaw, r = ang.r, t0 = CurTime()}
     if #FX.pins > 140 then table.remove(FX.pins, 1) end
     local at = SK.World.UnitPos(u) + Vector(wx, wy, body[1])
+    local fx, fy = dir.x / l, dir.y / l
     SK.Snd.Play3D(SIEGE[u.t] and "hitwood" or "arrowhit", at, SIEGE[u.t] and 0.3 or 0.45)
-    if SIEGE[u.t] then flecks(at, 2, "wood", 50)
-    elseif METAL[u.t] then FX.Sparks(at, 2)
-    else dust(at, 1, 7, {150, 128, 104}, 0.4) end
+    if SIEGE[u.t] or (u.block and CurTime() - u.block < 0.45) then FX.Spray(at.x, at.y, at.z, fx, fy, 3, "wood", 60, 0.6)
+    elseif METAL[u.t] then FX.Sparks(at, 3, -fx, -fy)
+    else FX.Blood(at.x, at.y, at.z, fx, fy, 2) end
     FX.Flinch(u, dir.x, dir.y, 0.7)
-end
-
-function FX.Sparks(p, n)
-    local em = emitter(p)
-    for _ = 1, n do
-        local q = em:Add("effects/spark", p)
-        if q then
-            q:SetVelocity(VectorRand() * 90 + Vector(0, 0, 60))
-            q:SetDieTime(0.18 + math.random() * 0.14)
-            q:SetStartAlpha(230) q:SetEndAlpha(0)
-            q:SetStartSize(1.4) q:SetEndSize(0)
-            q:SetStartLength(7) q:SetEndLength(1)
-            q:SetColor(255, 214, 150)
-            q:SetGravity(Vector(0, 0, -400))
-        end
-    end
 end
 
 -- the shield took it: steel rings (or the boards do), a few sparks, and nobody is hurt
@@ -289,8 +214,8 @@ function FX.Block(v, s)
         FX.Flinch(v, w.x - q.x, w.y - q.y, 0.45)
     end
     local p = SK.World.UnitPos(v) + Vector(cos(a) * 17, sin(a) * 17, 39)
-    FX.Sparks(p, v.t == "swordsman" and 7 or 3)
-    if v.t == "spearman" then flecks(p, 3, "wood", 70) end
+    FX.Sparks(p, v.t == "swordsman" and 7 or 3, cos(a), sin(a))
+    if v.t == "spearman" then FX.Spray(p.x, p.y, p.z, -cos(a), -sin(a), 3, "wood", 70, 0.6) end
     SK.Snd.Play3D(v.t == "spearman" and "hitwood" or "shield", p, 0.75)
 end
 
@@ -317,9 +242,12 @@ function FX.Hit(ev)
         end
         local heavy = ev.dmg == 2
         local kind = STONY[b.t] and "stone" or "wood"
-        flecks(p, heavy and 16 or 4, kind, heavy and 190 or 110)
-        if heavy then
-            dust(p, 6, 36, kind == "stone" and {160, 156, 148} or {150, 128, 100}, 1.3)
+        local dx, dy = a and cos(a) or 0, a and sin(a) or 0
+        if not heavy then
+            FX.Spray(p.x, p.y, p.z, dx, dy, 4, kind, 105, 0.8)
+            if kind == "stone" and s and METAL[s.t] then FX.Sparks(p, 2, -dx, -dy) end
+        else
+            FX.Breach(p.x, p.y, p.z, dx, dy, kind == "stone", false)
             util.ScreenShake(p, 2, 9, 0.3, 600)
         end
         SK.Snd.Play3D(heavy and "ram" or "hitwood", p, heavy and 1 or 0.7)
@@ -327,77 +255,142 @@ function FX.Hit(ev)
     end
     -- between the two, at the height of the chest
     local lift = v and v.t == "knight" and 46 or 35
+    local hx, hy = 0, 0
     if s then
         local q = SK.World.UnitPos(s)
         local dx, dy = p.x - q.x, p.y - q.y
         local l = max(1, math.sqrt(dx * dx + dy * dy))
-        p = p - Vector(dx / l * 7, dy / l * 7, 0)
+        hx, hy = dx / l, dy / l
+        p = p - Vector(hx * 7, hy * 7, 0)
         FX.Flinch(v, dx, dy, s.t == "knight" and 1.5 or 1)
     end
     p = p + Vector(0, 0, lift)
     if v and SIEGE[v.t] then
-        flecks(p, 4, "wood", 100)
+        FX.Spray(p.x, p.y, p.z, hx, hy, 5, "wood", 100, 0.8)
         SK.Snd.Play3D("hitwood", p, 0.6)
     elseif s and BEAST[s.t] then
         -- teeth and claws
-        dust(p, 1, 9, {150, 130, 106}, 0.4)
+        FX.Blood(p.x, p.y, p.z, hx, hy, 3)
         SK.Snd.Play3D(s.t == "bear" and "bear" or "wolf", p, 0.6)
     elseif s and s.t ~= "peasant" and v and METAL[v.t] then
         -- steel on steel: a few quick sparks
-        FX.Sparks(p, 5)
+        FX.Sparks(p, 6, -hx, -hy)
         SK.Snd.Play3D("sword", p, 0.7)
     else
-        dust(p, 2, 9, {150, 130, 106}, 0.45)
+        FX.Blood(p.x, p.y, p.z, hx, hy, 3)
         SK.Snd.Play3D("blow", p, 0.6)
     end
 end
 
--- the stone comes down: the ground jumps, pieces fly, and whoever stood close is thrown back
-local function crash(p, b)
-    local stone = b and STONY[b.t]
-    local low = C.G:Height(math.Clamp((p.x - C.G.ox) / SK.CELL, 0, C.G.W - 1), math.Clamp((p.y - C.G.oy) / SK.CELL, 0, C.G.H - 1))
-    dust(p, 9, 60, {140, 126, 104}, 2)
-    -- a low ring of dust rolling outward
-    local em = emitter(p)
-    for k = 1, 14 do
-        local a = k / 14 * math.pi * 2 + math.random() * 0.3
-        local q = em:Add("particle/particle_smokegrenade", Vector(p.x, p.y, low + 8))
-        if q then
-            q:SetVelocity(Vector(cos(a) * 170, sin(a) * 170, 14))
-            q:SetAirResistance(170)
-            q:SetDieTime(0.9 + math.random() * 0.5)
-            q:SetStartAlpha(120) q:SetEndAlpha(0)
-            q:SetStartSize(8) q:SetEndSize(34 + math.random() * 14)
-            q:SetRoll(math.random() * 360)
-            q:SetColor(150, 136, 112)
+-- what a wall is made of when it breaks: blocks, and lengths of beam
+SK.Props._beam = SK.Props._beam or {{t = "cyl", c = {-15, 0, 0}, a = {30, 0, 0}, r = {2.8, 2.4}, n = 5, side = "timber"}}
+
+-- the pieces that fly are a fixed handful too, used in turn
+local CHUNKS = A.small and 36 or 72
+local chunks, chunkAt, chunkN = {}, 0, 0
+for k = 1, CHUNKS do chunks[k] = {p = Vector(), v = Vector(), a = Angle(), t0 = -99, s = 1, w = 0} end
+function FX.Chunk(prop, x, y, z, vx, vy, vz, s)
+    if FX.Share(x, y, z, 1) < 1 then return end
+    chunkAt = chunkAt % CHUNKS + 1
+    local q = chunks[chunkAt]
+    q.prop, q.s, q.t0, q.rest = prop, s, CurTime(), nil
+    q.p:SetUnpacked(x, y, z)
+    q.v:SetUnpacked(vx, vy, vz)
+    q.a.p, q.a.y, q.w = math.random(0, 360), math.random(0, 360), math.random(-500, 500)
+    chunkN = CHUNKS
+end
+function FX.Chunks()
+    local n, now = 0, CurTime()
+    for k = 1, CHUNKS do if now - chunks[k].t0 < 5 then n = n + 1 end end
+    return n
+end
+local chunkM, chunkS, chunkP = Matrix(), Vector(), Vector()
+local function drawChunks(now, dt)
+    if chunkN == 0 then return end
+    local st, some = min(dt, 0.05), false
+    for k = 1, CHUNKS do
+        local q = chunks[k]
+        local age = now - q.t0
+        if age >= 0 and age < 5 then
+            some = true
+            local p, v = q.p, q.v
+            if not q.rest then
+                v.z = v.z - 640 * st
+                p:SetUnpacked(p.x + v.x * st, p.y + v.y * st, p.z + v.z * st)
+                q.a.p, q.a.y = q.a.p + q.w * st, q.a.y + q.w * 0.6 * st
+                local gz = heightAt(p.x, p.y) + (q.prop == "shot" and 7 or 2.5) * q.s
+                if p.z < gz and v.z < 0 then
+                    p.z = gz
+                    if FX.Under(p.x, p.y) == "water" then
+                        FX.Drops(p, 4, 70)
+                        SK.World.Ripple(p.x, p.y, gz, 22, 1.3, 170)
+                        q.t0 = -99
+                    elseif v.z > -70 then
+                        q.rest = true
+                        if q.prop ~= "shot" then q.a.p = 0 end
+                    else
+                        v:SetUnpacked(v.x * 0.5, v.y * 0.5, -v.z * 0.34)
+                        q.w = q.w * 0.5
+                    end
+                end
+            end
+            chunkM:Identity()
+            chunkP:SetUnpacked(p.x, p.y, p.z - max(0, age - 4) * 8)
+            chunkM:SetTranslation(chunkP)
+            chunkM:SetAngles(q.a)
+            chunkS:SetUnpacked(q.s, q.s, q.s)
+            chunkM:Scale(chunkS)
+            cam.PushModelMatrix(chunkM)
+            A.DrawMeshes(A.Prop(q.prop, 1))
+            cam.PopModelMatrix()
         end
     end
-    flecks(p, 16, (not b or stone) and "stone" or "wood", 240)
-    for k = 1, 7 do
-        local a, sp = math.random() * math.pi * 2, 60 + math.random() * 130
-        FX.chunks[#FX.chunks + 1] = {p = p + VectorRand() * 5, v = Vector(cos(a) * sp, sin(a) * sp, 130 + math.random() * 190), t0 = CurTime(),
-            s = 0.22 + math.random() * 0.3, a = Angle(math.random(0, 360), math.random(0, 360), 0), w = math.random(-500, 500)}
+    if not some then chunkN = 0 end
+end
+
+-- the stone comes down: the ground jumps, pieces fly, and whoever stood close is thrown back.
+-- b: the building it hit, u: the ship it hit, few: one of the other balls of the same broadside
+local function crash(p, b, dx, dy, u, few)
+    local stone = b and STONY[b.t]
+    local l = max(0.001, math.sqrt(dx * dx + dy * dy))
+    dx, dy = dx / l, dy / l
+    local low = heightAt(p.x, p.y)
+    if b or u then
+        FX.Breach(p.x, p.y, u and low + 20 or p.z, dx, dy, stone, not few)
+        if u then
+            p = Vector(p.x + dy * 34, p.y - dx * 34, low)
+            FX.Splash(p, 5, false)
+        end
+        SK.Snd.Play3D("impact", p, few and 0.5 or 1)
+        SK.Snd.Play3D(stone and "lootstone" or "breakwood", p, 0.7)
+    elseif not FX.Crater(p.x, p.y, low) then
+        SK.Snd.Play3D("splash", p, few and 0.5 or 0.9)
+        util.ScreenShake(p, 1.2, 8, 0.25, 500)
+        return
+    else
+        if FX.Under(p.x, p.y) ~= "wood" then
+            for _ = 1, few and 2 or 6 do
+                local a, sp = math.random() * 6.283, 50 + math.random() * 110
+                FX.Chunk("shot", p.x, p.y, low + 6, dx * 40 + cos(a) * sp, dy * 40 + sin(a) * sp, 120 + math.random() * 170, 0.14 + math.random() ^ 2 * 0.34)
+            end
+            FX.marks[#FX.marks + 1] = {p = Vector(p.x, p.y, low + 1.8), t0 = CurTime(), r = 34 + math.random() * 10}
+            if #FX.marks > 30 then table.remove(FX.marks, 1) end
+        end
+        SK.Snd.Play3D("impact", p, few and 0.5 or 1)
     end
-    while #FX.chunks > 80 do table.remove(FX.chunks, 1) end
-    if not b then
-        FX.marks[#FX.marks + 1] = {p = Vector(p.x, p.y, low + 1.8), t0 = CurTime(), r = 34 + math.random() * 10}
-        if #FX.marks > 30 then table.remove(FX.marks, 1) end
+    for _, v in pairs(C.units) do
+        local q = SK.World.UnitPos(v)
+        local ex, ey = q.x - p.x, q.y - p.y
+        if ex * ex + ey * ey < 62 * 62 then FX.Flinch(v, ex, ey, 2) end
     end
-    for _, u in pairs(C.units) do
-        local q = SK.World.UnitPos(u)
-        local dx, dy = q.x - p.x, q.y - p.y
-        if dx * dx + dy * dy < 62 * 62 then FX.Flinch(u, dx, dy, 2) end
-    end
-    SK.Snd.Play3D("impact", p, 1)
-    if b then SK.Snd.Play3D(stone and "lootstone" or "breakwood", p, 0.7) end
-    util.ScreenShake(p, 3, 8, 0.4, 900)
+    util.ScreenShake(p, few and 1.4 or 3, 8, 0.4, 900)
 end
 
 -- the server says a stone has landed: usually the one we are watching, and then it tells its own story
 function FX.Land(ev)
     local p = cellToWorld(ev.x, ev.y, 4)
     for _, f in ipairs(FX.flying) do
-        if (f.what == "stone" or f.ball) and not f.told then
+        if (f.what == "stone" or f.ball) and not f.told and not f.loose then
             local d = f.to - p
             if d.x * d.x + d.y * d.y < (f.bld and 260 or 60) ^ 2 then
                 f.told = true
@@ -405,145 +398,217 @@ function FX.Land(ev)
             end
         end
     end
-    crash(p)
+    crash(p, nil, 0, 0)
 end
 
 ---------------------------------------------------------------- water
 
-local FOAM
-local function addFoam(pos, vel, life, s0, s1, a0)
-    if #FX.foam > 500 then table.remove(FX.foam, 1) end
-    FX.foam[#FX.foam + 1] = {p = pos, v = vel, t0 = CurTime(), life = life, s0 = s0, s1 = s1, a0 = a0,
-        rot = math.random() * 360, spin = (math.random() - 0.5) * 30}
+-- patches of foam lie flat on the water: a fixed number of them, all sent in one go
+local FOAMS = A.small and 180 or 420
+local foam, foamAt, foamTill = {}, 0, 0
+for k = 1, FOAMS do foam[k] = {x = 0, y = 0, z = 0, vx = 0, vy = 0, t0 = -99, life = 1, s0 = 1, s1 = 1, a0 = 0, rot = 0, spin = 0} end
+function FX.Foam(x, y, z, vx, vy, life, s0, s1, a0)
+    foamAt = foamAt % FOAMS + 1
+    local f, now = foam[foamAt], CurTime()
+    f.x, f.y, f.z, f.vx, f.vy, f.t0, f.life, f.s0, f.s1, f.a0 = x, y, z, vx, vy, now, life, s0, s1, a0
+    f.rot, f.spin = math.random() * 6.283, (math.random() - 0.5) * 0.5
+    foamTill = max(foamTill, now + life)
 end
-
-function FX.Splash(pos, n, big)
-    for k = 1, n do
-        local a = math.random() * math.pi * 2
-        local sp = (big and 70 or 35) * (0.4 + math.random() * 0.8)
-        addFoam(pos + Vector(cos(a), sin(a), 0) * math.random() * 10, Vector(cos(a) * sp, sin(a) * sp, 0),
-            1.4 + math.random() * 1.2, big and 18 or 10, big and 70 or 36, 200)
-    end
-    local em = emitter(pos)
-    for k = 1, big and 14 or 6 do
-        local p = em:Add("effects/splash2", pos + VectorRand() * 6)
-        if p then
-            p:SetVelocity(VectorRand() * 40 + Vector(0, 0, 90 + math.random() * 90))
-            p:SetDieTime(0.6 + math.random() * 0.4)
-            p:SetStartAlpha(200)
-            p:SetEndAlpha(0)
-            p:SetStartSize(4)
-            p:SetEndSize(14)
-            p:SetGravity(Vector(0, 0, -500))
-            p:SetColor(220, 230, 240)
+function FX.NoFoam()
+    for k = 1, FOAMS do foam[k].t0 = -99 end
+    foamTill = 0
+end
+local FOAM
+local corner = Vector()
+local live = {}
+local function drawFoam(now)
+    if foamTill <= now then return end
+    local n = 0
+    for k = 1, FOAMS do
+        local f = foam[k]
+        local age = now - f.t0
+        if age >= 0 and age < f.life and SK.World.InView(f.x, f.y, f.z, 120) then
+            n = n + 1
+            live[n] = f
         end
     end
+    if n == 0 then return end
+    FOAM = FOAM or A.Image("sk_foam_2", "stockade/foam.png")
+    render.SetMaterial(FOAM)
+    render.OverrideDepthEnable(true, false)
+    mesh.Begin(MATERIAL_QUADS, n)
+    for k = 1, n do
+        local f = live[k]
+        local age = now - f.t0
+        local q = age / f.life
+        local go = age * (1 - min(0.85, age * 0.45))
+        local x, y = f.x + f.vx * go, f.y + f.vy * go
+        local s = (f.s0 + (f.s1 - f.s0) * (1 - (1 - q) * (1 - q))) * 0.7071
+        local a = f.a0 * (1 - q) * (1 - q * 0.3)
+        local r = f.rot + f.spin * age
+        local c, d = cos(r) * s, sin(r) * s
+        for j = 1, 4 do
+            corner:SetUnpacked(x + (j == 1 and c or j == 2 and -d or j == 3 and -c or d), y + (j == 1 and d or j == 2 and c or j == 3 and -d or -c), f.z + k * 0.002)
+            mesh.Position(corner)
+            mesh.TexCoord(0, (j == 1 or j == 4) and 1 or 0, j < 3 and 1 or 0)
+            mesh.Color(236, 244, 250, a)
+            mesh.AdvanceVertex()
+        end
+    end
+    mesh.End()
+    render.OverrideDepthEnable(false)
+    render.SetMaterial(A.mat)
 end
 
+local spray = Vector()
 function FX.Ships(now, dt)
     if dt <= 0 then return end
-    local seen = {}
+    local eye = EyePos()
     for id, u in pairs(C.units) do
-        local d = SK.Units[u.t]
-        if d and d.naval then
-            seen[id] = true
+        if u.def and u.def.naval and u.rz then
             local p = SK.World.UnitPos(u)
             local st = FX.ships[id]
-            if not st then st = {p = p, spd = 0, next = 0, ring = now + math.random() * 2} FX.ships[id] = st end
-            local sp = (p - st.p):Length2D() / dt
-            st.spd = Lerp(math.min(1, dt * 4), st.spd, sp)
-            st.p = p
+            if not st then st = {x = p.x, y = p.y, spd = 0, next = 0, ring = now + math.random() * 2, spray = 0} FX.ships[id] = st end
+            local sp = math.sqrt((p.x - st.x) ^ 2 + (p.y - st.y) ^ 2) / dt
+            st.spd = Lerp(min(1, dt * 4), st.spd, min(sp, 400))
+            st.x, st.y, st.at = p.x, p.y, now
+            local far = (p.x - eye.x) ^ 2 + (p.y - eye.y) ^ 2
             local yaw = math.rad(u.ryaw or u.yaw or 0)
             local fx, fy = cos(yaw), sin(yaw)
             local rx, ry = -fy, fx
-            local len = d.cargo and 46 or 54
+            local len = u.def.cargo and 46 or 54
             local z = p.z + 1.5
-            if st.spd > 8 and now >= st.next then
-                st.next = now + 0.05
+            if st.spd > 8 and now >= st.next and far < 7000 * 7000 then
+                st.next = now + (far < 2500 * 2500 and 0.06 or 0.13)
                 local k = math.Clamp(st.spd / 110, 0.3, 1)
                 -- stern: two arms of a V spreading outward, and the churned line between them
-                for side = -1, 1, 2 do
-                    local sp0 = Vector(p.x - fx * len * 0.55 + rx * side * 12, p.y - fy * len * 0.55 + ry * side * 12, z)
-                    addFoam(sp0, Vector(rx * side * 26 * k - fx * 8, ry * side * 26 * k - fy * 8, 0), 3.2, 12, 40 + 20 * k, 150 * k + 40)
-                end
-                addFoam(Vector(p.x - fx * len * 0.6, p.y - fy * len * 0.6, z), Vector(-fx * 10, -fy * 10, 0), 2.4, 16, 34, 120 * k)
+                FX.Foam(p.x - fx * len * 0.55 + rx * 12, p.y - fy * len * 0.55 + ry * 12, z, rx * 26 * k - fx * 8, ry * 26 * k - fy * 8, 3.2, 12, 40 + 20 * k, 150 * k + 40)
+                FX.Foam(p.x - fx * len * 0.55 - rx * 12, p.y - fy * len * 0.55 - ry * 12, z, -rx * 26 * k - fx * 8, -ry * 26 * k - fy * 8, 3.2, 12, 40 + 20 * k, 150 * k + 40)
+                FX.Foam(p.x - fx * len * 0.6, p.y - fy * len * 0.6, z, -fx * 10, -fy * 10, 2.4, 16, 34, 120 * k)
                 -- bow wave
-                for side = -1, 1, 2 do
-                    local bp = Vector(p.x + fx * len * 0.5 + rx * side * 8, p.y + fy * len * 0.5 + ry * side * 8, z)
-                    addFoam(bp, Vector(rx * side * 40 * k, ry * side * 40 * k, 0), 1.1, 6, 22, 170 * k)
+                FX.Foam(p.x + fx * len * 0.5 + rx * 8, p.y + fy * len * 0.5 + ry * 8, z, rx * 40 * k, ry * 40 * k, 1.1, 6, 22, 170 * k)
+                FX.Foam(p.x + fx * len * 0.5 - rx * 8, p.y + fy * len * 0.5 - ry * 8, z, -rx * 40 * k, -ry * 40 * k, 1.1, 6, 22, 170 * k)
+                -- each time the bow dips a little water is thrown up
+                if now >= st.spray and k > 0.5 and far < 2600 * 2600 then
+                    st.spray = now + 0.55 + math.random() * 0.5
+                    spray:SetUnpacked(p.x + fx * len * 0.62, p.y + fy * len * 0.62, z + 2)
+                    FX.Drops(spray, 5, 62)
                 end
             elseif st.spd <= 8 and now >= st.ring then
                 -- at anchor: a slow ring now and then as the hull rocks
                 st.ring = now + 1.8 + math.random() * 1.2
-                addFoam(Vector(p.x, p.y, z), Vector(0, 0, 0), 3, len * 0.9, len * 1.9, 46)
+                if far < 5000 * 5000 then SK.World.Ripple(p.x, p.y, z, len * 1.5, 3, 60) end
             end
         end
     end
-    for id in pairs(FX.ships) do
-        if not seen[id] then
-            -- gone from the snapshot: sunk (or hidden by fog); only splash if we watched it go down
-            local st = FX.ships[id]
-            FX.ships[id] = nil
-            if st.dead then FX.Splash(st.p, 12, true) end
-        end
+    for id, st in pairs(FX.ships) do
+        if st.at ~= now then FX.ships[id] = nil end
     end
-    -- draw the foam flat on the water
-    if #FX.foam == 0 then return end
-    FOAM = FOAM or Material("stockade/foam.png", "smooth")
-    render.SetMaterial(FOAM)
-    local keep = {}
-    for _, f in ipairs(FX.foam) do
-        local age = now - f.t0
-        local k = age / f.life
-        if k < 1 then
-            keep[#keep + 1] = f
-            local drag = 1 - math.min(0.85, age * 0.45)
-            local pos = f.p + f.v * age * drag
-            local size = f.s0 + (f.s1 - f.s0) * (1 - (1 - k) * (1 - k))
-            local a = f.a0 * (1 - k) * (1 - k * 0.3)
-            render.DrawQuadEasy(pos, UP, size, size, Color(236, 244, 250, a), f.rot + f.spin * age)
-        end
-    end
-    FX.foam = keep
+    drawFoam(now)
 end
 
 ---------------------------------------------------------------- the fallen
 
 function FX.Corpse(ev, u)
     local F = C.factions[ev.f]
-    FX.corpses[#FX.corpses + 1] = {t = ev.t, x = ev.x, y = ev.y, yaw = ev.yaw, ci = F and F.col or 1, t0 = CurTime(), z = u and u.rz}
+    local rig = u and u.rig or SK.World.RigName({id = ev.id or 0, t = ev.t, f = ev.f, carry = u and u.carry})
+    FX.corpses[#FX.corpses + 1] = {t = ev.t, rig = rig, x = ev.x, y = ev.y, yaw = ev.yaw, ci = F and F.col or 1, t0 = CurTime(), z = u and u.rz,
+        soft = not SIEGE[ev.t]}
     if #FX.corpses > 120 then table.remove(FX.corpses, 1) end
     local p = cellToWorld(ev.x, ev.y, 10)
     if SK.Units[ev.t] and SK.Units[ev.t].naval then
-        FX.Splash(p, 16, true)
-        flecks(p, 12, "wood", 160)
+        -- she breaks up: planks in the air, and the water closes over her with a ring that runs far out
+        FX.Splash(p, 10, true)
+        for k = 1, 4 do
+            local a = math.rad(ev.yaw)
+            local o = (k - 2.5) * 22
+            FX.Breach(p.x + cos(a) * o, p.y + sin(a) * o, p.z + 14, cos(k * 2.4), sin(k * 2.4), false, k == 2)
+        end
+        SK.World.Ripple(p.x, p.y, p.z - 9, 190, 3.6, 170)
         SK.Snd.Play3D("breakwood", p, 1)
     elseif BEAST[ev.t] then
         dust(p, 2, 20, {150, 134, 108}, 0.9)
         SK.Snd.Play3D(ev.t == "bear" and "bear" or (ev.t == "wolf" and "yelp" or "blow"), p, 0.7)
-    elseif ev.t == "ram" or ev.t == "catapult" or ev.t == "cannon" then
-        flecks(p, 14, "wood", 180)
+    elseif SIEGE[ev.t] then
+        flecks(p, 12, "wood", 180)
         dust(p, 5, 50)
+        for _ = 1, 4 do FX.Chunk("_beam", p.x, p.y, p.z + 14, math.random(-110, 110), math.random(-110, 110), math.random(110, 210), 0.35 + math.random() * 0.4) end
         SK.Snd.Play3D("breakwood", p, 1)
     else
         SK.Snd.Play3D("death", p, 0.7)
     end
 end
 
+-- it does not vanish: it cracks, leans a little and goes down into its own dust, and the heap is there when that clears
+local FALL = 1.25
 function FX.Collapse(b)
-    local g = C.G
-    local stone = STONY[b.t]
+    local g, CS = C.G, SK.CELL
     local c = cellToWorld(b.x + b.w / 2, b.y + b.h / 2, 20)
-    local size = max(b.w, b.h) * SK.CELL
-    dust(c, 6 + b.w * b.h, size * 0.7, stone and {150, 146, 138} or {140, 120, 96}, 3)
+    if b.def.line then
+        -- a plank or a few paving stones
+        local wet = b.t == "bridge" and FX.Under(c.x, c.y) == "water"
+        flecks(c, 5, b.t == "bridge" and "wood" or "stone", 90)
+        if wet then
+            c.z = c.z - 20
+            FX.Splash(c, 3, false)
+            SK.Snd.Play3D("splash", c, 0.5)
+        else dust(c, 2, 24, nil, 1) end
+        if b.t == "bridge" then SK.Snd.Play3D("breakwood", c, 0.5) end
+        return
+    end
+    local stone = STONY[b.t]
+    local size = max(b.w, b.h) * CS
+    dust(c, 3 + b.w * b.h * 0.5, size * 0.6, stone and {150, 146, 138} or {140, 120, 96}, 2.6)
     flecks(c, 10 + b.w * 4, stone and "stone" or "wood", 160 + size * 0.5)
+    for _ = 1, 3 + b.w do
+        FX.Chunk(stone and "shot" or "_beam", c.x + math.random(-size, size) * 0.3, c.y + math.random(-size, size) * 0.3, c.z + 30, math.random(-120, 120), math.random(-120, 120),
+            math.random(60, 220), stone and 0.25 + math.random() * 0.4 or 0.5 + math.random() * 0.5)
+    end
     SK.Snd.Play3D(stone and "collapse_stone" or "collapse_wood", c, 1)
+    util.ScreenShake(c, 1.6, 7, 0.9, 700)
     -- rubble stays a while
-    FX.debris[#FX.debris + 1] = {x = b.x, y = b.y, w = b.w, h = b.h, stone = stone, t0 = CurTime(), bz = b.bz or c.z - 20}
+    local d = {x = b.x, y = b.y, w = b.w, h = b.h, stone = stone, t0 = CurTime(), bz = b.bz or c.z - 20, next = 0}
+    if b.done and not b.def.wall and not b.def.gate and not b.def.port and not SK.World.IsField(b.def) then
+        local F = C.factions[b.f]
+        d.look, d.ci, d.rot, d.lum = SK.World.Look(b), F and F.col or 1, SK.World.RotOf(b), b.lum
+        d.tall = A.Height(d.look)
+        d.lx, d.ly = (b.id % 5 - 2) * 2.2, (b.id % 7 - 3) * 1.7
+    end
+    FX.debris[#FX.debris + 1] = d
+    if #FX.debris > 40 then table.remove(FX.debris, 1) end
+end
+
+local fallM, fallP, fallA = Matrix(), Vector(), Angle()
+local function drawFalling(d, age, now)
+    local g, CS = C.G, SK.CELL
+    local k = age / FALL
+    local X, Y = d.w * CS, d.h * CS
+    if now >= d.next then
+        d.next = now + 0.07
+        FX.Crumble(g.ox + d.x * CS, g.oy + d.y * CS, X, Y, d.bz, d.stone, k)
+    end
+    if not d.look then return end
+    -- a crack first, then faster and faster; it turns about the middle of its floor
+    local q = max(0, k - 0.12) / 0.88
+    local shake = (1 - q) * 0.9
+    fallM:Identity()
+    fallP:SetUnpacked(g.ox + d.x * CS + X / 2 + sin(now * 61) * shake, g.oy + d.y * CS + Y / 2 + sin(now * 53) * shake, d.bz - d.tall * 1.05 * q * q)
+    fallM:SetTranslation(fallP)
+    fallA.p, fallA.y, fallA.r = d.lx * q, 0, d.ly * q
+    fallM:SetAngles(fallA)
+    fallP:SetUnpacked(-X / 2, -Y / 2, 0)
+    fallM:Translate(fallP)
+    cam.PushModelMatrix(fallM)
+    A.DrawMeshes(A.BuildingProp(d.look, d.ci, d.rot, d.lum))
+    cam.PopModelMatrix()
 end
 
 function FX.Finished(b)
     local c = cellToWorld(b.x + b.w / 2, b.y + b.h / 2, 6)
+    if b.def.line then
+        if b.t == "bridge" then flecks(c, 2, "wood", 40) else dust(c, 1, 16, nil, 0.8) end
+        return
+    end
     dust(c, 4 + b.w * 2, b.w * SK.CELL * 0.6, {160, 146, 120}, 1.4)
 end
 
@@ -570,7 +635,8 @@ function FX.NodeGone(n)
         flecks(c, 12, "leaf", 70)
     else
         dust(c, 4, 40)
-        flecks(c, 10, n.t == "iron" and "iron" or "stone", 110)
+        flecks(c, 10, (n.t == "iron" or n.t == "gold") and n.t or "stone", 110)
+        if n.t == "gold" then FX.Glint(x, y, z + 14, 6, 6) end
     end
 end
 
@@ -610,8 +676,8 @@ end
 ---------------------------------------------------------------- chests
 
 local CHEST_PIECES = {wood = {"loot_wood", "loot_wood2"}, stone = {"loot_stone", "loot_stone2"},
-    iron = {"loot_iron", "loot_iron2"}, food = {"loot_food", "loot_food2"}}
-local RES_COL = {wood = Color(232, 190, 128), stone = Color(222, 220, 210), iron = Color(236, 164, 120), food = Color(236, 140, 150)}
+    iron = {"loot_iron", "loot_iron2"}, food = {"loot_food", "loot_food2"}, gold = {"loot_gold", "loot_gold2"}}
+local RES_COL = {wood = Color(232, 190, 128), stone = Color(222, 220, 210), iron = Color(236, 164, 120), food = Color(236, 140, 150), gold = Color(250, 206, 92)}
 local GLOW = Material("sprites/light_glow02_add")
 
 local function chestBase(c)
@@ -634,7 +700,7 @@ function FX.ChestOpen(c)
                 k = k + 1
                 local a = math.rad(yaw) + (math.random() - 0.5) * 2.6
                 local sp = 50 + math.random() * 70
-                pieces[#pieces + 1] = {r = r, prop = CHEST_PIECES[r][(j % 2) + 1],
+                pieces[#pieces + 1] = {r = r, prop = (CHEST_PIECES[r] or CHEST_PIECES.wood)[(j % 2) + 1],
                     t0 = now + 0.18 + k * 0.05, pos = pos + Vector(0, 0, 12),
                     vel = Vector(math.cos(a) * sp, math.sin(a) * sp, 190 + math.random() * 90),
                     spin = Angle(math.random(-400, 400), math.random(-400, 400), math.random(-300, 300)),
@@ -645,7 +711,7 @@ function FX.ChestOpen(c)
     -- floating counts, one line per material
     local lines = {}
     for _, r in ipairs(SK.RES) do
-        if c.got and c.got[r] > 0 then lines[#lines + 1] = {"+" .. c.got[r] .. " " .. SK.T("r_" .. r), RES_COL[r]} end
+        if c.got and c.got[r] > 0 then lines[#lines + 1] = {"+" .. c.got[r] .. " " .. SK.T("r_" .. r), RES_COL[r] or color_white} end
     end
     FX.loot[#FX.loot + 1] = {c = c, pieces = pieces, t0 = now, pos = pos, lines = lines, by = c.by}
     FX.Dust(pos + Vector(0, 0, 10), 4, 26, {170, 150, 110}, 1.2)
@@ -695,11 +761,14 @@ function FX.Chests(now, dt)
         elseif not SK.Hidden(c) then drawChest(c, now) end
     end
     -- loot in the air, on the ground, then off to whoever opened the chest
-    local keep = {}
-    for _, L in ipairs(FX.loot) do
+    if #FX.loot == 0 then return end
+    local kept = 0
+    for i = 1, #FX.loot do
+        local L = FX.loot[i]
         local age = now - L.t0
         if age < 4.2 then
-            keep[#keep + 1] = L
+            kept = kept + 1
+            FX.loot[kept] = L
             if age < 0.9 then
                 render.SetMaterial(GLOW)
                 local a = (1 - age / 0.9)
@@ -719,7 +788,7 @@ function FX.Chests(now, dt)
                             p.pos.z = gz
                             p.bounces = p.bounces + 1
                             if p.bounces == 1 then
-                                SK.Snd.Play3D(p.r == "iron" and "lootiron" or "lootwood", p.pos, 0.35)
+                                SK.Snd.Play3D((p.r == "iron" or p.r == "gold") and "lootiron" or "lootwood", p.pos, 0.35)
                                 FX.Dust(p.pos, 1, 10, {150, 132, 108}, 0.8)
                             end
                             if p.bounces >= 2 then
@@ -767,12 +836,19 @@ function FX.Chests(now, dt)
             end
         end
     end
-    FX.loot = keep
+    trim(FX.loot, kept)
 end
 
 ---------------------------------------------------------------- drawing
 
 local mat = Matrix()
+-- used again and again while drawing; nobody keeps them
+local spot, turn = Vector(), Angle()
+-- close enough to be made out, and in the picture
+local function near(x, y, z, far)
+    local e = SK.FX.eye
+    return (x - e.x) ^ 2 + (y - e.y) ^ 2 + (z - e.z) ^ 2 < far * far and SK.World.InView(x, y, z, 30)
+end
 local function push(pos, ang)
     mat:Identity()
     mat:SetTranslation(pos)
@@ -796,19 +872,7 @@ local function mend(u, now)
     local p = SK.World.UnitPos(u)
     if p:DistToSqr(EyePos()) > 2200 * 2200 then return end
     local a = math.rad(u.ryaw or u.yaw)
-    local at = p + Vector(cos(a) * 24, sin(a) * 24, 20)
-    local em = emitter(at)
-    for _ = 1, 4 do
-        local q = em:Add("sprites/light_glow02_add", at + VectorRand() * 9)
-        if q then
-            q:SetVelocity(Vector(math.random(-8, 8), math.random(-8, 8), 22 + math.random() * 16))
-            q:SetDieTime(0.9 + math.random() * 0.5)
-            q:SetStartAlpha(170) q:SetEndAlpha(0)
-            q:SetStartSize(4.5) q:SetEndSize(1)
-            q:SetColor(150, 220, 110)
-        end
-    end
-    flecks(at, 1, "leaf", 24)
+    FX.Herbs(p.x + cos(a) * 24, p.y + sin(a) * 24, p.z + 20)
 end
 local lastWork = {}
 
@@ -818,7 +882,8 @@ local function work(now)
         if u.t == "doctor" and u.anim == 2 then mend(u, now) end
         local name = u.t == "peasant" and u.was
         local w = name and TOOL[name]
-        local an = w and A.Anim(u.t, name)
+        FX.Tread(u)
+        local an = w and A.Anim(u.rig or u.t, name)
         if an then
             local t = ((now + u.phase * 3) / an.dur) % 1
             local was = lastWork[id] or t
@@ -828,10 +893,17 @@ local function work(now)
                     local a = math.rad(u.ryaw or u.yaw)
                     if w[1] then SK.Snd.Play3D(w[1], p, 0.55) end
                     local kind = w[2]
-                    if name == "mine" and (u.carry or 0) == 3 then kind = "iron" end
+                    if name == "mine" then
+                        local got = u.node and u.node.t or SK.RES[u.carry or 0]
+                        if got == "iron" or got == "gold" then kind = got end
+                    end
                     local at = p + Vector(cos(a) * w[3], sin(a) * w[3], w[4])
-                    flecks(at, w[1] and 4 or 2, kind, w[1] and 60 or 34)
-                    if name == "mine" then dust(at, 1, 14, {166, 160, 148}, 0.7) end
+                    FX.Spray(at.x, at.y, at.z, cos(a), sin(a), w[1] and 4 or 2, kind, w[1] and 62 or 34, 0.8)
+                    if name == "mine" then
+                        dust(at, 1, 13, {166, 160, 148}, 0.7)
+                        -- iron rings under the pick, gold shines where it was opened
+                        if kind == "gold" then FX.Glint(at.x, at.y, at.z + 4, 3, 5) else FX.Sparks(at, 2, -cos(a), -sin(a)) end
+                    end
                 end
             end
             lastWork[id] = t
@@ -842,8 +914,8 @@ local function work(now)
 end
 
 -- a load set down at the door of a store: a soft knock and a little of what was carried
-local THUD = {wood = "lootwood", food = "lootwood", stone = "lootstone", iron = "lootiron"}
-local CRUMBS = {wood = "wood", stone = "stone", iron = "iron", food = "leaf"}
+local THUD = {wood = "lootwood", food = "lootwood", stone = "lootstone", iron = "lootiron", gold = "lootiron"}
+local CRUMBS = {wood = "wood", stone = "stone", iron = "iron", food = "leaf", gold = "gold"}
 function FX.Deliver(res, x, y)
     local p = cellToWorld(x, y, 22)
     if p:DistToSqr(EyePos()) > 2400 * 2400 then return end
@@ -852,7 +924,7 @@ function FX.Deliver(res, x, y)
 end
 
 -- smoke from the hearths, thin and slow; the smithy works hard
-local HEARTH = {house = {96, 48, 128}, house_l2 = {94, 50, 165}, house_l3 = {90, 50, 203}, smithy = {97, 45, 134}, infirmary = {92, 36, 125}, foundry = {54, 62, 154}}
+local HEARTH = {house = {96, 48, 128}, house_l2 = {94, 50, 165}, house_l3 = {90, 50, 203}, smithy = {97, 45, 134}, infirmary = {92, 36, 125}, foundry = {54, 62, 154}, market = {118, 24, 150}}
 local BUSY = {smithy = true, foundry = true}
 local function hearths(now)
     if (FX.nextHearth or 0) > now then return end
@@ -865,24 +937,13 @@ local function hearths(now)
             local lx, ly = h[1], h[2]
             lx, ly = A.Turn(lx, ly, b.def.w, b.def.h, b.rot)
             local p = Vector(g.ox + b.x * SK.CELL + lx, g.oy + b.y * SK.CELL + ly, (b.bz or g.oz) + h[3])
-            if p:DistToSqr(eye) < 3000 * 3000 then
-                local q = emitter(p):Add("particle/particle_smokegrenade", p)
-                if q then
-                    q:SetVelocity(Vector(8 + math.random() * 8, 4, 26 + math.random() * 8))
-                    q:SetDieTime(4.5 + math.random() * 2)
-                    q:SetStartAlpha(BUSY[b.t] and 90 or 54) q:SetEndAlpha(0)
-                    q:SetStartSize(5) q:SetEndSize(34)
-                    q:SetRoll(math.random() * 360) q:SetRollDelta(0.2)
-                    local c = BUSY[b.t] and 78 or 168
-                    q:SetColor(c, c, c + 4)
-                    q:SetAirResistance(12)
-                end
-            end
+            if p:DistToSqr(eye) < 3400 * 3400 then FX.Chimney(p.x, p.y, p.z, BUSY[b.t]) end
         end
     end
 end
 
 local TRAIL
+local trailCol = Color(236, 240, 246, 115)
 -- the thin wake an arrow draws in the air, along the curve it has just flown
 local function wake(f, k, alpha)
     if not TRAIL then TRAIL = A.Image("sk_trail_1", "stockade/trail.png") end
@@ -890,23 +951,28 @@ local function wake(f, k, alpha)
     local span = math.min(k, 0.2)
     local d, h = f.to - f.from, f.h
     local n = 7
+    trailCol.a = 115 * alpha
     render.StartBeam(n)
     for i = 0, n - 1 do
         local q = k - span * (1 - i / (n - 1))
         local p = f.from + d * q + Vector(0, 0, h * 4 * q * (1 - q))
-        render.AddBeam(p, 2.2, i / (n - 1), Color(236, 240, 246, 115 * alpha))
+        render.AddBeam(p, 2.2, i / (n - 1), trailCol)
     end
     render.EndBeam()
 end
 
+local scar = Color(255, 255, 255, 96)
 function FX.Draw(now, dt)
     local g = C.G
     if not g then return end
+    FX.eye = EyePos()
+    FX.Air(now, FX.eye)
     render.SetMaterial(A.mat)
     render.SetColorModulation(1, 1, 1)
     -- missiles
-    local keep = {}
-    for _, f in ipairs(FX.flying) do
+    local flying, kept = FX.flying, 0
+    for i = 1, #flying do
+        local f = flying[i]
         local k = (now - f.t0) / f.dur
         local arrow = f.what ~= "stone" and not f.ball
         local u = f.tid and C.units[f.tid]
@@ -924,10 +990,18 @@ function FX.Draw(now, dt)
             if f.lost then f.to = LerpVector(1 - math.exp(-dt * 14), f.to, f.lost) end
         end
         local d = f.to - f.from
+        if k >= 0 and f.gun then
+            -- its port speaks now
+            FX.Muzzle(f.from, f.gun, true, f.from.z - PORT_Z)
+            SK.Snd.Play3D("cannon", f.from, f.loose and 0.6 or 1)
+            f.gun = nil
+        end
         if k < 0 then
-            keep[#keep + 1] = f
+            kept = kept + 1
+            flying[kept] = f
         elseif k < 1 then
-            keep[#keep + 1] = f
+            kept = kept + 1
+            flying[kept] = f
             local p = f.from + d * k + Vector(0, 0, f.h * 4 * k * (1 - k))
             local ang = (d + Vector(0, 0, f.h * 4 * (1 - 2 * k))):Angle()
             -- an arrow turns on its own shaft all the way; a stone tumbles
@@ -948,21 +1022,34 @@ function FX.Draw(now, dt)
             cam.PopModelMatrix()
         elseif not arrow then
             -- kept a moment longer, so the word from the server finds it
-            if not f.boom then f.boom = true crash(f.to, f.bld and not f.bld.def.farm and f.bld or nil) end
-            if k < 1 + 0.6 / f.dur and not f.told then keep[#keep + 1] = f end
+            if not f.boom then
+                f.boom = true
+                crash(f.to, f.bld, d.x, d.y, u and u.def and u.def.naval and u or nil, f.loose)
+            end
+            if k < 1 + 0.6 / f.dur and not f.told then
+                kept = kept + 1
+                flying[kept] = f
+            end
         else
             local dir = (d + Vector(0, 0, -f.h * 4)):GetNormalized()
             if f.lead then
                 -- lead does not stay sticking out of anybody
                 if u and not f.bld then
                     FX.Flinch(u, dir.x, dir.y, 1.3)
-                    if METAL[u.t] then FX.Sparks(f.to, 4) else dust(f.to, 2, 10, {150, 124, 104}, 0.5) end
+                    if SIEGE[u.t] then FX.Struck("wood", f.to.x, f.to.y, f.to.z, dir.x, dir.y, 1.6)
+                    else
+                        if METAL[u.t] then FX.Sparks(f.to, 4, -dir.x, -dir.y) end
+                        FX.Blood(f.to.x, f.to.y, f.to.z, dir.x, dir.y, 3)
+                    end
                     SK.Snd.Play3D(SIEGE[u.t] and "hitwood" or "blow", f.to, 0.6)
                 else
-                    flecks(f.to, 5, f.bld and not STONY[f.bld.t] and "wood" or "stone", 110)
-                    dust(f.to, 2, 12, {168, 156, 136}, 0.7)
+                    FX.Struck(f.bld and (STONY[f.bld.t] and "stone" or "wood") or FX.Under(f.to.x, f.to.y), f.to.x, f.to.y, f.to.z, dir.x, dir.y, 2)
                 end
             elseif u and not f.bld then pin(u, f, dir)
+            elseif not f.bld and FX.Under(f.to.x, f.to.y) == "water" then
+                -- straight in, and it is gone
+                FX.Struck("water", f.to.x, f.to.y, f.to.z, dir.x, dir.y, 0.6)
+                if not f.loose then SK.Snd.Play3D("plop", f.to, 0.4) end
             else
                 -- it stays where it struck for a while: in the wall, or aslant in the turf
                 local ang = dir:Angle()
@@ -970,97 +1057,87 @@ function FX.Draw(now, dt)
                 ang:RotateAroundAxis(ang:Forward(), f.roll)
                 FX.stuck[#FX.stuck + 1] = {pos = f.to, ang = ang, t0 = now}
                 if #FX.stuck > 120 then table.remove(FX.stuck, 1) end
+                FX.Struck(f.bld and (STONY[f.bld.t] and "stone" or "wood") or FX.Under(f.to.x, f.to.y), f.to.x, f.to.y, f.to.z, dir.x, dir.y, 0.6)
                 if f.bld then
-                    flecks(f.to, 2, STONY[f.bld.t] and "stone" or "wood", 60)
                     if not f.loose then SK.Snd.Play3D(STONY[f.bld.t] and "lootstone" or "hitwood", f.to, 0.3) end
-                else dust(f.to, 1, 9, {146, 130, 104}, 0.5) end
+                end
             end
         end
     end
-    FX.flying = keep
-    local pk = {}
-    for _, q in ipairs(FX.pins) do
+    trim(flying, kept)
+    kept = 0
+    for i = 1, #FX.pins do
+        local q = FX.pins[i]
         local age = now - q.t0
         local u = C.units[q.id]
         if u and age < 7 then
-            pk[#pk + 1] = q
+            kept = kept + 1
+            FX.pins[kept] = q
             local yaw = u.ryaw or u.yaw or 0
             local a = math.rad(yaw)
-            local at = SK.World.UnitPos(u) + Vector(q.x * cos(a) - q.y * sin(a), q.x * sin(a) + q.y * cos(a), q.z)
-            local ang = Angle(q.p + (age < 0.4 and sin(age * 80) * 5 * (1 - age / 0.4) or 0), q.dy + yaw, q.r)
-            local fw = ang:Forward()
-            if at:DistToSqr(EyePos()) < 2600 * 2600 then
+            local x, y = g.ox + (u.rx or u.x) * SK.CELL + (u.wx or 0) + q.x * cos(a) - q.y * sin(a), g.oy + (u.ry or u.y) * SK.CELL + (u.wy or 0) + q.x * sin(a) + q.y * cos(a)
+            local z = (u.rz or g.oz) + q.z
+            if near(x, y, z, 2600) then
                 -- at the end it slides out and is gone
-                push(at - fw * (11 + max(0, age - 6.6) * 14), ang)
+                turn.p, turn.y, turn.r = q.p + (age < 0.4 and sin(age * 80) * 5 * (1 - age / 0.4) or 0), q.dy + yaw, q.r
+                local back = 11 + max(0, age - 6.6) * 14
+                local pr, yr = math.rad(turn.p), math.rad(turn.y)
+                spot:SetUnpacked(x - cos(pr) * cos(yr) * back, y - cos(pr) * sin(yr) * back, z + sin(pr) * back)
+                push(spot, turn)
                 A.DrawMeshes(A.Prop("arrow", 1))
                 cam.PopModelMatrix()
             end
         end
     end
-    FX.pins = pk
-    local sk = {}
-    for _, f in ipairs(FX.stuck) do
+    trim(FX.pins, kept)
+    kept = 0
+    for i = 1, #FX.stuck do
+        local f = FX.stuck[i]
         local age = now - f.t0
         if age < 11 then
-            sk[#sk + 1] = f
+            kept = kept + 1
+            FX.stuck[kept] = f
             -- the shaft still shivers right after the hit; in the end it sinks away instead of vanishing
-            local a = Angle(f.ang.p, f.ang.y, f.ang.r)
-            if age < 0.5 then a.p = a.p + sin(age * 70) * 5 * (1 - age * 2) end
-            push(f.pos - a:Forward() * 10 - Vector(0, 0, max(0, age - 9.5) * 12), a)
-            A.DrawMeshes(A.Prop("arrow", 1))
-            cam.PopModelMatrix()
-        end
-    end
-    FX.stuck = sk
-    -- pieces of a stone that burst: they bounce, roll out and sink
-    local ch = {}
-    for _, q in ipairs(FX.chunks) do
-        local age = now - q.t0
-        if age < 5 then
-            ch[#ch + 1] = q
-            local st = min(dt, 0.05)
-            if not q.rest then
-                q.v.z = q.v.z - 640 * st
-                q.p = q.p + q.v * st
-                q.a = Angle(q.a.p + q.w * st, q.a.y + q.w * 0.6 * st, 0)
-                local gz = g:Height(math.Clamp((q.p.x - g.ox) / SK.CELL, 0, g.W - 1), math.Clamp((q.p.y - g.oy) / SK.CELL, 0, g.H - 1)) + 7 * q.s
-                if q.p.z < gz and q.v.z < 0 then
-                    q.p.z = gz
-                    if q.v.z > -70 then q.rest = true else q.v = Vector(q.v.x * 0.5, q.v.y * 0.5, -q.v.z * 0.34) q.w = q.w * 0.5 end
-                end
+            if near(f.pos.x, f.pos.y, f.pos.z, 2800) then
+                turn.p, turn.y, turn.r = f.ang.p + (age < 0.5 and sin(age * 70) * 5 * (1 - age * 2) or 0), f.ang.y, f.ang.r
+                local pr, yr = math.rad(turn.p), math.rad(turn.y)
+                spot:SetUnpacked(f.pos.x - cos(pr) * cos(yr) * 10, f.pos.y - cos(pr) * sin(yr) * 10, f.pos.z + sin(pr) * 10 - max(0, age - 9.5) * 12)
+                push(spot, turn)
+                A.DrawMeshes(A.Prop("arrow", 1))
+                cam.PopModelMatrix()
             end
-            local m = Matrix()
-            m:Translate(q.p - Vector(0, 0, max(0, age - 4) * 8))
-            m:Rotate(q.a)
-            m:Scale(Vector(q.s, q.s, q.s))
-            cam.PushModelMatrix(m)
-            A.DrawMeshes(A.Prop("shot", 1))
-            cam.PopModelMatrix()
         end
     end
-    FX.chunks = ch
+    trim(FX.stuck, kept)
+    -- pieces of whatever burst: they bounce, roll out and sink
+    drawChunks(now, dt)
     -- and the bruise it leaves in the ground
     if #FX.marks > 0 then
-        local mk = {}
+        kept = 0
         render.SetMaterial(A.shadow)
         render.OverrideDepthEnable(true, false)
-        for _, q in ipairs(FX.marks) do
+        for i = 1, #FX.marks do
+            local q = FX.marks[i]
             local age = now - q.t0
             if age < 25 then
-                mk[#mk + 1] = q
-                render.DrawQuadEasy(q.p, UP, q.r * 2, q.r * 2, Color(255, 255, 255, 96 * math.Clamp((25 - age) / 6, 0, 1)), 0)
+                kept = kept + 1
+                FX.marks[kept] = q
+                scar.a = 96 * math.Clamp((25 - age) / 6, 0, 1)
+                render.DrawQuadEasy(q.p, UP, q.r * 2, q.r * 2, scar, 0)
             end
         end
         render.OverrideDepthEnable(false)
         render.SetMaterial(A.mat)
-        FX.marks = mk
+        trim(FX.marks, kept)
     end
     -- trees on their way down, and the stumps they leave
-    local fk = {}
-    for _, f in ipairs(FX.falls) do
+    kept = 0
+    for i = 1, #FX.falls do
+        local f = FX.falls[i]
         local age = now - f.t0
         if age < 5.5 then
-            fk[#fk + 1] = f
+            kept = kept + 1
+            FX.falls[kept] = f
             local t = min(1, age / 1.25)
             local tilt = 87 * t * t * t
             if age > 1.25 then
@@ -1086,90 +1163,89 @@ function FX.Draw(now, dt)
             cam.PopModelMatrix()
         end
     end
-    FX.falls = fk
-    local st = {}
-    for _, f in ipairs(FX.stumps) do
+    trim(FX.falls, kept)
+    kept = 0
+    for i = 1, #FX.stumps do
+        local f = FX.stumps[i]
         local age = now - f.t0
         if age < 90 then
-            st[#st + 1] = f
-            push(f.pos - Vector(0, 0, age > 84 and (age - 84) * 3 or 0), Angle(0, f.yaw, 0))
-            A.DrawMeshes(A.Prop("stump", 1))
-            cam.PopModelMatrix()
+            kept = kept + 1
+            FX.stumps[kept] = f
+            if near(f.pos.x, f.pos.y, f.pos.z, 5000) then
+                spot:SetUnpacked(f.pos.x, f.pos.y, f.pos.z - (age > 84 and (age - 84) * 3 or 0))
+                turn.p, turn.y, turn.r = 0, f.yaw, 0
+                push(spot, turn)
+                A.DrawMeshes(A.Prop("stump", 1))
+                cam.PopModelMatrix()
+            end
         end
     end
-    FX.stumps = st
+    trim(FX.stumps, kept)
     -- the fallen: they drop, lie a while, then the ground takes them
-    local ck = {}
-    for _, c in ipairs(FX.corpses) do
+    kept = 0
+    for i = 1, #FX.corpses do
+        local c = FX.corpses[i]
         local age = now - c.t0
         if age < 14 then
-            ck[#ck + 1] = c
-            local p = cellToWorld(c.x, c.y, 0)
-            if c.z then p.z = c.z end
-            if age > 11 then p.z = p.z - (age - 11) * 9 end
-            local r = A.RigOf(c.t)
+            kept = kept + 1
+            FX.corpses[kept] = c
+            if not c.pos then
+                c.pos = cellToWorld(c.x, c.y, 0)
+                c.z = c.z or c.pos.z
+            end
+            local p = c.pos
+            p.z = c.z - max(0, age - 11) * 9
+            local r = near(p.x, p.y, p.z, 6000) and A.RigOf(c.rig)
             local an = r and r.anims.dead
             if an then
                 local f = min(an.n - 1, floor(age / an.dur * (an.n - 1)))
-                push(p, Angle(0, c.yaw, 0))
-                local plain, tint = A.RigFrame(c.t, "dead", f, c.ci)
+                if c.soft and not c.down and age > an.dur * 0.62 then
+                    -- the weight of a body: a breath of dust all along it, or rings if it was wading
+                    c.down = true
+                    local a = math.rad(c.yaw)
+                    if FX.Under(p.x, p.y) == "water" then
+                        FX.Drops(p, 7, 60)
+                        SK.World.Ripple(p.x, p.y, p.z + 3, 46, 1.8, 170)
+                    else
+                        for q = -1, 1 do dust(Vector(p.x - cos(a) * q * 18, p.y - sin(a) * q * 18, p.z + 3), 1, 17, nil, 0.9) end
+                    end
+                end
+                turn.p, turn.y, turn.r = 0, c.yaw, 0
+                push(p, turn)
+                local plain, tint = A.RigFrame(c.rig, "dead", f, c.ci)
                 if plain then A.DrawMeshes(plain) A.DrawMeshes(tint) end
                 cam.PopModelMatrix()
             end
         end
     end
-    FX.corpses = ck
+    trim(FX.corpses, kept)
     -- rubble
-    local dk = {}
-    for _, d in ipairs(FX.debris) do
+    kept = 0
+    for i = 1, #FX.debris do
+        local d = FX.debris[i]
         local age = now - d.t0
         if age < 60 then
-            dk[#dk + 1] = d
+            kept = kept + 1
+            FX.debris[kept] = d
+            if age < FALL then drawFalling(d, age, now) end
             -- comes up out of the dust, sinks away at the end
-            local z = d.bz - max(0, 0.6 - age) * 30 - max(0, age - 50) * 3
-            push(Vector(g.ox + d.x * SK.CELL, g.oy + d.y * SK.CELL, z), Angle(0, 0, 0))
+            local z = d.bz - max(0, FALL - age) * 26 - max(0, age - 50) * 3
+            spot:SetUnpacked(g.ox + d.x * SK.CELL, g.oy + d.y * SK.CELL, z)
+            turn.p, turn.y, turn.r = 0, 0, 0
+            push(spot, turn)
             A.DrawMeshes(rubble(d.w, d.h, d.stone))
             cam.PopModelMatrix()
         end
     end
-    FX.debris = dk
+    trim(FX.debris, kept)
     -- chests on the field and what jumps out of them
     FX.Chests(now, dt)
     render.SetMaterial(A.mat)
     -- ships: a foam wake opening behind the stern, a curl of spray at the bow, slow rings at rest
     FX.Ships(now, dt)
-    -- burning buildings: smoke when badly hurt
-    if (FX.nextSmoke or 0) < now then
-        FX.nextSmoke = now + 0.35
-        for _, b in pairs(C.blds) do
-            if b.done and b.hp < b.maxhp * 0.5 and not b.def.wall and not SK.Hidden(b) then
-                local c = cellToWorld(b.x + b.w / 2 + (math.random() - 0.5) * b.w * 0.6, b.y + b.h / 2 + (math.random() - 0.5) * b.h * 0.6, 40 + b.w * 10)
-                local em = emitter(c)
-                local p = em:Add("particle/particle_smokegrenade", c)
-                if p then
-                    p:SetVelocity(Vector(math.random(-10, 10), math.random(-10, 10), 50))
-                    p:SetDieTime(3)
-                    p:SetStartAlpha(b.hp < b.maxhp * 0.25 and 160 or 90)
-                    p:SetEndAlpha(0)
-                    p:SetStartSize(20)
-                    p:SetEndSize(70)
-                    p:SetColor(50, 46, 42)
-                    p:SetRollDelta(0.3)
-                end
-                if b.hp < b.maxhp * 0.25 then
-                    local fp = em:Add("effects/fire_cloud1", c - Vector(0, 0, 20))
-                    if fp then
-                        fp:SetVelocity(Vector(0, 0, 40))
-                        fp:SetDieTime(0.6)
-                        fp:SetStartAlpha(220)
-                        fp:SetEndAlpha(0)
-                        fp:SetStartSize(14)
-                        fp:SetEndSize(4)
-                    end
-                end
-            end
-        end
-    end
+    -- burning buildings, and gold that catches the light
+    FX.Fires(now)
+    FX.Seams(now)
     work(now)
     hearths(now)
 end

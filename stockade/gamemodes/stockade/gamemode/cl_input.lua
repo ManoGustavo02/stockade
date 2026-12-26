@@ -8,6 +8,7 @@ local W = SK.World
 local floor, min, max, abs, sqrt = math.floor, math.min, math.max, math.abs, math.sqrt
 local PS = SK.POS_SCALE
 
+
 I.marks = I.marks or {}
 I.cmd = nil          -- "amove" | "rally" | nil
 I.page = nil         -- build menu page for peasants: "eco" | "mil"
@@ -76,7 +77,7 @@ function I.Order(op, fn)
 end
 
 SK.OP_C = {smart = 1, move = 2, amove = 3, stop = 4, place = 5, wall = 6, train = 7, research = 8, cancel = 9,
-    rally = 10, gate = 11, delete = 12, unload = 13, form = 14, house = 15}
+    rally = 10, gate = 11, delete = 12, unload = 13, form = 14, house = 15, deal = 16, tribute = 17}
 
 function I.Train(b, ut, n)
     I.Order("train", function()
@@ -98,6 +99,32 @@ function I.HouseUp(list)
     local ids = {}
     for _, b in ipairs(list) do ids[#ids + 1] = b.id end
     if #ids > 0 then I.Order("house", function() SK.WriteIds(ids) end) SK.Snd.Play("place", 0.7) end
+end
+
+-- at the market: lots of a hundred for gold, or gold for them
+function I.Deal(res, buy, lots)
+    I.Order("deal", function()
+        net.WriteUInt(SK.RESIDX[res], 3)
+        net.WriteBool(buy and true or false)
+        net.WriteUInt(math.Clamp(lots or 1, 1, 10), 4)
+    end)
+end
+
+-- goods for another realm, friend or foe
+function I.Tribute(to, res, n)
+    I.Order("tribute", function()
+        net.WriteUInt(to, 5)
+        net.WriteUInt(SK.RESIDX[res], 3)
+        net.WriteUInt(math.Clamp(floor(n), 1, 1048575), 20)
+    end)
+end
+
+-- how many a ship or a horse holds: our own ports may have made the holds deeper
+function I.CargoRoom(u)
+    local d = SK.Units[u.t]
+    local n = d.cargo or 0
+    if d.naval and n > 0 and u.f == C.myF and C.techs and C.techs.holds then n = n + 8 end
+    return n
 end
 
 function I.CancelQ(b, idx)
@@ -174,7 +201,7 @@ local function unitScreenRadius(pos, worldR)
 end
 
 -- how much room each one takes on the screen and on the ground, for the mouse and for the rings
-local BIG = {knight = 22, ram = 22, catapult = 22, cannon = 30, bear = 24, transport = 34, warship = 34}
+local BIG = {knight = 22, ram = 22, catapult = 22, cannon = 30, bear = 24, transport = 34, warship = 34, trojan = 30, cart = 26}
 function I.RingOf(t) return BIG[t] or 14 end
 
 function I.PickUnit(mx, my, onlyOwn)
@@ -195,18 +222,23 @@ function I.PickUnit(mx, my, onlyOwn)
     return best
 end
 
--- the transport of ours that a right click here would board: only when people on foot are picked. It comes before
--- whoever is standing around it, so a crowded beach does not get in the way of the click
+-- the transport (or the wooden horse) of ours that a right click here would board: only when people who fit in are
+-- picked. It comes before whoever is standing around it, so a crowded beach does not get in the way of the click
 function I.PickFerry(mx, my)
-    local walkers = false
+    local walkers, small = false, false
     for id in pairs(C.sel) do
         local u = C.units and C.units[id]
-        if u and u.f == C.myF and not SK.Units[u.t].naval then walkers = true break end
+        local d = u and u.f == C.myF and SK.Units[u.t]
+        if d and not d.naval and not d.cargo then
+            walkers = true
+            if SK.FitsHorse(d) then small = true break end
+        end
     end
     if not walkers then return nil end
     local best, bd
     for _, u in pairs(C.units or {}) do
-        if u.f == C.myF and SK.Units[u.t].cargo then
+        local d = SK.Units[u.t]
+        if u.f == C.myF and d.cargo and (small or not d.horse) then
             local p = W.UnitPos(u)
             local sx, sy, ok = Cam.ToScreen(p + Vector(0, 0, 30))
             local r = unitScreenRadius(p, 64)
@@ -220,6 +252,7 @@ end
 local pH = {}
 local function propH(b)
     if pH[b.t] then return pH[b.t] end
+    if b.def.line then return 6 end
     local h = 40
     for _, d in ipairs(SK.Props[b.t] or SK.Props[(b.t == "wall" and "wall" or "palisade") .. "_post"] or {}) do
         if d.p then h = max(h, d.p[6] or 0) end
@@ -234,12 +267,15 @@ function I.PickBuilding(mx, my)
     local o, d = Cam.Ray(mx, my)
     local best, bd
     local CS = SK.CELL
+    -- people walk on roads and bridges: a click there means the ground, unless Alt asks for the thing itself
+    local alt = input.IsKeyDown(KEY_LALT)
     for _, b in pairs(C.blds) do
-        local bz = b.bz or g.hz[g:Idx(b.x, b.y) or 1] or g.oz
+        local line = b.def.line and b.done and not alt
+        local bz = b.def.line and b.done and g.hz[g:Idx(b.x, b.y) or 1] or b.bz or g.hz[g:Idx(b.x, b.y) or 1] or g.oz
         local h = b.done and propH(b) or max(20, propH(b) * b.prog)
         local mins = Vector(g.ox + b.x * CS, g.oy + b.y * CS, bz - 4)
         local maxs = Vector(g.ox + (b.x + b.w) * CS, g.oy + (b.y + b.h) * CS, bz + h)
-        local hit = not SK.Hidden(b) and util.IntersectRayWithOBB(o, d * 50000, vector_origin, angle_zero, mins, maxs)
+        local hit = not line and not SK.Hidden(b) and util.IntersectRayWithOBB(o, d * 50000, vector_origin, angle_zero, mins, maxs)
         if hit then
             local dist = hit:DistToSqr(o)
             if not bd or dist < bd then best, bd = b, dist end
@@ -346,9 +382,42 @@ end
 
 -- how many towers our realm has, going up or standing, and how many the rules allow (nil = no limit)
 function I.Towers()
-    local n, cap = 0, C.set and C.set.towers or 8
+    local n, cap = 0, C.set and C.set.towers or 12
     for _, b in pairs(C.blds or {}) do if b.t == "tower" and b.f == C.myF then n = n + 1 end end
     return n, cap > 0 and cap or nil
+end
+
+-- the field a coop here would belong to: the nearest one of ours that has none yet
+function I.CoopField(x, y)
+    local coops, taken = {}, {}
+    for _, b in pairs(C.blds or {}) do if b.def.coop and b.f == C.myF then coops[#coops + 1] = b end end
+    table.sort(coops, function(a, b) return a.id < b.id end)
+    local function nearest(px, py)
+        local best, bd
+        for _, b in pairs(C.blds or {}) do
+            if b.f == C.myF and b.def.farm and not b.def.fish and b.done and not taken[b.id] then
+                local d = max(b.x - (px + 2), px - (b.x + b.w), b.y - (py + 2), py - (b.y + b.h), 0)
+                if d <= SK.COOP_NEAR and (not bd or d < bd or (d == bd and b.id < best.id)) then best, bd = b, d end
+            end
+        end
+        return best
+    end
+    for _, c in ipairs(coops) do
+        local b = nearest(c.x, c.y)
+        if b then taken[b.id] = true end
+    end
+    return nearest(x, y)
+end
+
+-- the pieces a bridge or a road from here to there would take, planned by the server's own rules
+function I.LineCells(t, x0, y0, x1, y1)
+    local g, road = C.G, SK.Buildings[t].road
+    return SK.LinePlan(t, g, x0, y0, x1, y1, function(i)
+        if g.lay[i] or not (SK.CellExplored(i) or (not road and g.ter[i] == 3)) then return false end
+        if C.nodeAt and C.nodeAt[i] and C.nodes[C.nodeAt[i]] then return false end
+        local b = C.occ[i] and C.blds[C.occ[i]]
+        return not b or (road and b.def.gate) or false
+    end)
 end
 
 -- the same rules the server uses, from what this client knows. Returns whether it can stand there, what is in
@@ -368,7 +437,7 @@ function I.CanPlaceHere(t, x, y, rot)
             elseif not SK.CellExplored(i) then no(k, "unseen")
             else
                 -- a wall climbs where nothing else can stand
-                if g.ter[i] ~= 0 and not (def.wall and g.ter[i] == 4) then no(k, g.ter[i] == 3 and "water" or (g.mt and g.mt[i] and "mountain" or "terrain"))
+                if g.ter[i] ~= 0 and not (def.wall and g.ter[i] == 4) and not ((def.wall or def.gate) and g.under[i]) then no(k, g.ter[i] == 3 and "water" or (g.mt and g.mt[i] and "mountain" or "terrain"))
                 elseif g.head and g.head[i] and g.head[i] < (def.tall or 100) then no(k, "ceiling") end
                 local o = C.occ[i]
                 if o then
@@ -392,7 +461,8 @@ function I.CanPlaceHere(t, x, y, rot)
         local n, cap = I.Towers()
         if cap and n >= cap then return false, "towers" end
     end
-    if def.port and g:ShoreCount(x, y, w, h) < 3 then return false, "shore" end
+    if (def.port or def.fish) and g:ShoreCount(x, y, w, h) < 3 then return false, "shore" end
+    if def.coop and not I.CoopField(x, y) then return false, "field" end
     if hi - lo > (def.wall and 60 or (def.farm and 40 or 34)) then return false, "slope" end
     return true
 end
@@ -407,13 +477,18 @@ function I.DoPlace(gx, gy, keep)
     if not P then return end
     local def = SK.Buildings[P.t]
     local ids = I.Peasants()
-    if def.wall then
+    if def.wall or def.line then
         local x, y = floor(gx), floor(gy)
         if not P.wallFrom then
             P.wallFrom = {x, y}
             return
         end
         local from = P.wallFrom
+        if def.line and #I.LineCells(P.t, from[1], from[2], x, y) == 0 then
+            SK.Snd.Play("deny")
+            SK.Toast(SK.T("n_cant_" .. P.t), "bad")
+            return
+        end
         I.Order("wall", function()
             net.WriteUInt(SK.BLD_IDX[P.t], 5)
             net.WriteUInt(math.Clamp(from[1], 0, 511), 9)
@@ -468,7 +543,8 @@ function I.BoxSelect(x0, y0, x1, y1, add)
             local sx, sy, ok = Cam.ToScreen(W.UnitPos(u) + Vector(0, 0, 20))
             if ok and sx >= ax and sx <= bx and sy >= ay and sy <= by then
                 mine[#mine + 1] = u
-                if u.t ~= "peasant" then army[#army + 1] = u end
+                local cls = SK.Units[u.t].class
+                if cls ~= "worker" and cls ~= "trade" then army[#army + 1] = u end
             end
         end
     end
@@ -528,6 +604,22 @@ end
 
 ---------------------------------------------------------------- right click: the order
 
+-- what the picked ones would do with this building besides walking to it: "man" a wall of ours, "trade" at a market
+function I.UseOf(b)
+    local wall = b.t == "wall" and b.done and b.f == C.myF
+    local shop = (b.def.market or b.def.hall) and b.done
+    if not wall and not shop then return nil end
+    for id in pairs(C.sel) do
+        local u = C.units and C.units[id]
+        local d = u and u.f == C.myF and SK.Units[u.t]
+        if d then
+            if shop and d.trade then return "trade" end
+            if wall and d.class == "archer" and d.pop <= 1 then return "man" end
+        end
+    end
+    return nil
+end
+
 function I.Command(mx, my, queue)
     local e, kind, gx, gy, ferry = I.Hover(mx, my)
     if ferry then gx, gy = e.x, e.y end
@@ -537,14 +629,15 @@ function I.Command(mx, my, queue)
         local tid = (kind and e.id) or 0
         -- one of our own people is no target, except the transport that takes the others aboard
         if kind == "u" and SK.Allied(e.f) and not ferry then tid = 0 end
-        local attack = (kind == "u" or kind == "b") and not SK.Allied(e.f)
+        local use = kind == "b" and I.UseOf(e)
+        local attack = (kind == "u" or kind == "b") and not SK.Allied(e.f) and use ~= "trade"
         I.Order("smart", function()
             SK.WriteIds(ids)
             writePos(gx, gy)
             net.WriteUInt(tid, SK.ID_BITS)
             net.WriteBool(queue)
         end)
-        mark(gx, gy, attack and "attack" or ((ferry or kind == "n" or kind == "c") and "gather" or "move"))
+        mark(gx, gy, attack and "attack" or ((ferry or use or kind == "n" or kind == "c") and "gather" or "move"))
         SK.Snd.Play(attack and "ack_attack" or "ack_move", 0.55)
         return
     end
@@ -556,7 +649,7 @@ function I.Command(mx, my, queue)
         I.Order("rally", function()
             SK.WriteIds(bids)
             writePos(gx, gy)
-            local tid = (kind == "n" or (kind == "b" and e.def.farm and e.f == C.myF)) and e.id or 0
+            local tid = (kind == "n" or (kind == "b" and e.f == C.myF and e.def.farm)) and e.id or 0
             net.WriteUInt(tid, SK.ID_BITS)
         end)
         mark(gx, gy, "rally")
@@ -739,7 +832,13 @@ hook.Add("Think", "Stockade_Catcher", function()
     if want and C.G and not vgui.GetHoveredPanel() or (want and vgui.GetHoveredPanel() == I.catcher) then
         local mx, my = input.GetCursorPos()
         if not (SK.HUD and SK.HUD.Over(mx, my)) then
-            I.hover, I.hoverKind, I.hx, I.hy, I.hoverFerry = I.Hover(mx, my)
+            -- twenty looks a second are plenty, unless the mouse is moving
+            local now = RealTime()
+            if mx ~= I.lookX or my ~= I.lookY or now > (I.lookAt or 0) or I.lookAt > now + 1 then
+                I.lookX, I.lookY, I.lookAt = mx, my, now + 0.05
+                I.hover, I.hoverKind, I.hx, I.hy, I.hoverFerry = I.Hover(mx, my)
+            end
+            I.hoverUse = I.hoverKind == "b" and I.UseOf(I.hover) or nil
         else
             I.hover, I.hoverKind = nil, nil
             I.hx, I.hy = nil, nil
@@ -952,7 +1051,30 @@ function I.DrawWorld()
     if P and I.hx then
         local ci = C.myF and C.factions[C.myF].col or 1
         local def = SK.Buildings[P.t]
-        if def.wall then
+        if def.line then
+            local x1, y1 = floor(I.hx), floor(I.hy)
+            local from = P.wallFrom or {x1, y1}
+            -- planned again only when the mouse has moved to another cell
+            local key = from[1] .. ":" .. from[2] .. ":" .. x1 .. ":" .. y1
+            if P.lineKey ~= key or CurTime() - (P.lineAt or 0) > 0.5 then
+                P.lineKey, P.lineAt = key, CurTime()
+                P.cells = P.wallFrom and I.LineCells(P.t, from[1], from[2], x1, y1) or {}
+            end
+            -- where the planks or the stones will lie, a bridge already at its height
+            local CS = SK.CELL
+            cam.IgnoreZ(true)
+            render.SetMaterial(SK.A.flat)
+            local col = Color(70, 235, 95, 96 + 26 * math.sin(CurTime() * 6))
+            for _, c in ipairs(P.cells) do
+                local ax, ay, z = g.ox + c[1] * CS + 1.5, g.oy + c[2] * CS + 1.5, (c[4] or g.hz[c[3]]) + 3
+                render.DrawQuad(Vector(ax, ay, z), Vector(ax + CS - 3, ay, z), Vector(ax + CS - 3, ay + CS - 3, z), Vector(ax, ay + CS - 3, z), col)
+            end
+            cam.IgnoreZ(false)
+            P.wallCount = #P.cells
+            P.why = P.wallFrom and #P.cells == 0 and P.t or nil
+            if #P.cells == 0 then W.Plot(x1, y1, 1, 1, P.wallFrom == nil) end
+            if P.wallFrom then W.Plot(from[1], from[2], 1, 1, #P.cells > 0) end
+        elseif def.wall then
             local x1, y1 = floor(I.hx), floor(I.hy)
             if P.wallFrom then
                 local cells = SK.WallLine(P.wallFrom[1], P.wallFrom[2], x1, y1)
@@ -988,7 +1110,12 @@ function I.DrawWorld()
             local x, y = placeOrigin(P.t, I.hx, I.hy, P.rot)
             local ok, why, bad = I.CanPlaceHere(P.t, x, y, P.rot)
             P.why = why
-            if def.farm then
+            if def.coop then
+                -- the field these hens will live beside
+                local fb = I.CoopField(x, y)
+                if fb then W.Outline(fb, Color(255, 214, 110, 190)) end
+            end
+            if def.farm and not def.fish then
                 -- the mills of ours, each with the ring a farm has to stand in to yield more
                 local w, h = SK.Footprint(P.t, P.rot)
                 P.mill = SK.MillNear(x + w / 2, y + h / 2) ~= nil

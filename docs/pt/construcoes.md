@@ -16,7 +16,7 @@ Os prédios são erguidos pelos camponeses: quanto mais camponeses num prédio, 
 <p>O coração do seu reino. Treina camponeses, recebe todos os recursos e atira nos inimigos por perto.</p>
 <p><img src="../img/i_wood.png" width="20" align="absmiddle" alt="Madeira">&nbsp;400 &nbsp; <img src="../img/i_stone.png" width="20" align="absmiddle" alt="Pedra">&nbsp;300 &nbsp;·&nbsp; <kbd>K</kbd></p>
 <p>Treina: <a href="tropas.md#peasant">Camponês</a></p>
-<p>Pesquisa: <a href="tecnologias.md#wheelbarrow">Carrinho de Mão</a>, <a href="tecnologias.md#masonry">Alvenaria</a></p>
+<p>Pesquisa: <a href="tecnologias.md#wheelbarrow">Carrinho de Mão</a>, <a href="tecnologias.md#masonry">Alvenaria</a>, <a href="tecnologias.md#levy">Recrutamento</a></p>
 <p><sub>Vida 2400 · 6x6 casas · Um tiro a cada 2,2 s</sub></p>
 </td>
 </tr>
@@ -51,7 +51,7 @@ Os prédios são erguidos pelos camponeses: quanto mais camponeses num prédio, 
 <td align="center" width="250"><a id="minecamp"></a><img src="../img/b_minecamp.webp" alt="Acampamento de Mina" height="170"></td>
 <td>
 <h3>Acampamento de Mina</h3>
-<p>Pedra e ferro são entregues aqui. Construa ao lado das rochas. Pedra e ferro novos aparecem em volta.</p>
+<p>Pedra, ferro e ouro são entregues aqui. Construa ao lado das rochas. Pedra e ferro novos aparecem em volta.</p>
 <p><img src="../img/i_wood.png" width="20" align="absmiddle" alt="Madeira">&nbsp;80 &nbsp;·&nbsp; <kbd>M</kbd></p>
 <p>Pesquisa: <a href="tecnologias.md#picks">Picaretas de Ferro</a>, <a href="tecnologias.md#shaft">Mineração em Poço</a>, <a href="tecnologias.md#prospect">Prospecção</a></p>
 <p><sub>Vida 500 · 3x3 casas</sub></p>
@@ -74,6 +74,36 @@ Os prédios são erguidos pelos camponeses: quanto mais camponeses num prédio, 
 <p>Comida que nunca acaba, trabalhada por um camponês (mais, com os treinos do moinho). Mais lenta que as frutas, mas infinita, e 30% maior perto de um moinho.</p>
 <p><img src="../img/i_wood.png" width="20" align="absmiddle" alt="Madeira">&nbsp;60 &nbsp;·&nbsp; <kbd>F</kbd></p>
 <p><sub>Vida 150 · 4x4 casas</sub></p>
+</td>
+</tr>
+<tr>
+<td align="center" width="250"><a id="coop"></a><img src="../img/b_coop.webp" alt="Galinheiro" height="170"></td>
+<td>
+<h3>Galinheiro</h3>
+<p>Fica ao lado de uma fazenda e dá ovos sozinho. Um galinheiro para cada fazenda.</p>
+<p><img src="../img/i_wood.png" width="20" align="absmiddle" alt="Madeira">&nbsp;75 &nbsp; <img src="../img/i_food.png" width="20" align="absmiddle" alt="Comida">&nbsp;25 &nbsp;·&nbsp; <kbd>G</kbd></p>
+<p><sub>Vida 180 · 2x2 casas</sub></p>
+</td>
+</tr>
+<tr>
+<td align="center" width="250"><a id="fishery"></a><img src="../img/b_fishery.webp" alt="Cabana de Pesca" height="170"></td>
+<td>
+<h3>Cabana de Pesca</h3>
+<p>Fica na margem. Três camponeses podem pescar aqui, e o peixe nunca acaba.</p>
+<p><img src="../img/i_wood.png" width="20" align="absmiddle" alt="Madeira">&nbsp;110 &nbsp;·&nbsp; <kbd>X</kbd></p>
+<p>Pesquisa: <a href="tecnologias.md#nets">Redes Melhores</a></p>
+<p><sub>Vida 500 · 3x3 casas</sub></p>
+</td>
+</tr>
+<tr>
+<td align="center" width="250"><a id="market"></a><img src="../img/b_market.webp" alt="Mercado" height="170"></td>
+<td>
+<h3>Mercado</h3>
+<p>Compra e vende madeira, pedra, ferro e comida por ouro, e manda carroças de comércio. Mercadores que param aqui deixam ouro.</p>
+<p><img src="../img/i_wood.png" width="20" align="absmiddle" alt="Madeira">&nbsp;175 &nbsp;·&nbsp; <kbd>U</kbd></p>
+<p>Treina: <a href="tropas.md#cart">Carroça de Comércio</a></p>
+<p>Pesquisa: <a href="tecnologias.md#coinage">Cunhagem</a>, <a href="tecnologias.md#guild">Guilda dos Mercadores</a></p>
+<p><sub>Vida 900 · 4x4 casas</sub></p>
 </td>
 </tr>
 <tr>
@@ -110,6 +140,7 @@ Os prédios são erguidos pelos camponeses: quanto mais camponeses num prédio, 
 <p>Treina arqueiros.</p>
 <p><img src="../img/i_wood.png" width="20" align="absmiddle" alt="Madeira">&nbsp;160 &nbsp;·&nbsp; <kbd>R</kbd></p>
 <p>Treina: <a href="tropas.md#archer">Arqueiro</a></p>
+<p>Pesquisa: <a href="tecnologias.md#longbow">Arcos Longos</a></p>
 <p><sub>Vida 1000 · 4x4 casas</sub></p>
 </td>
 </tr>
@@ -120,6 +151,7 @@ Os prédios são erguidos pelos camponeses: quanto mais camponeses num prédio, 
 <p>Treina cavaleiros.</p>
 <p><img src="../img/i_wood.png" width="20" align="absmiddle" alt="Madeira">&nbsp;170 &nbsp; <img src="../img/i_stone.png" width="20" align="absmiddle" alt="Pedra">&nbsp;30 &nbsp;·&nbsp; <kbd>T</kbd></p>
 <p>Treina: <a href="tropas.md#knight">Cavaleiro</a></p>
+<p>Pesquisa: <a href="tecnologias.md#horseshoes">Ferraduras</a></p>
 <p><sub>Vida 1100 · 4x4 casas</sub></p>
 </td>
 </tr>
@@ -127,9 +159,10 @@ Os prédios são erguidos pelos camponeses: quanto mais camponeses num prédio, 
 <td align="center" width="250"><a id="workshop"></a><img src="../img/b_workshop.webp" alt="Oficina de Cerco" height="170"></td>
 <td>
 <h3>Oficina de Cerco</h3>
-<p>Constrói aríetes e catapultas.</p>
+<p>Constrói aríetes, catapultas e cavalos de madeira.</p>
 <p><img src="../img/i_wood.png" width="20" align="absmiddle" alt="Madeira">&nbsp;200 &nbsp; <img src="../img/i_iron.png" width="20" align="absmiddle" alt="Ferro">&nbsp;40 &nbsp;·&nbsp; <kbd>G</kbd></p>
-<p>Treina: <a href="tropas.md#ram">Aríete</a>, <a href="tropas.md#catapult">Catapulta</a></p>
+<p>Treina: <a href="tropas.md#ram">Aríete</a>, <a href="tropas.md#catapult">Catapulta</a>, <a href="tropas.md#trojan">Cavalo de Madeira</a></p>
+<p>Pesquisa: <a href="tecnologias.md#ironram">Reforços de Ferro</a></p>
 <p><sub>Vida 1100 · 4x4 casas</sub></p>
 </td>
 </tr>
@@ -139,7 +172,7 @@ Os prédios são erguidos pelos camponeses: quanto mais camponeses num prédio, 
 <h3>Ferraria</h3>
 <p>Pesquisa armas e armaduras melhores, e seteiras para as torres.</p>
 <p><img src="../img/i_wood.png" width="20" align="absmiddle" alt="Madeira">&nbsp;120 &nbsp; <img src="../img/i_stone.png" width="20" align="absmiddle" alt="Pedra">&nbsp;40 &nbsp;·&nbsp; <kbd>J</kbd></p>
-<p>Pesquisa: <a href="tecnologias.md#forging">Forja</a>, <a href="tecnologias.md#forging2">Fundição de Ferro</a>, <a href="tecnologias.md#fletching">Emplumação</a>, <a href="tecnologias.md#mail">Cota de Malha</a>, <a href="tecnologias.md#plate">Armadura de Placas</a>, <a href="tecnologias.md#barding">Barda de Cavalo</a>, <a href="tecnologias.md#arrowslits">Seteiras</a>, <a href="tecnologias.md#gunpowder">Pólvora</a></p>
+<p>Pesquisa: <a href="tecnologias.md#forging">Forja</a>, <a href="tecnologias.md#forging2">Fundição de Ferro</a>, <a href="tecnologias.md#fletching">Emplumação</a>, <a href="tecnologias.md#mail">Cota de Malha</a>, <a href="tecnologias.md#plate">Armadura de Placas</a>, <a href="tecnologias.md#barding">Barda de Cavalo</a>, <a href="tecnologias.md#arrowslits">Seteiras</a>, <a href="tecnologias.md#gunpowder">Pólvora</a>, <a href="tecnologias.md#steel">Aço Fino</a></p>
 <p><sub>Vida 900 · 3x3 casas</sub></p>
 </td>
 </tr>
@@ -160,6 +193,7 @@ Os prédios são erguidos pelos camponeses: quanto mais camponeses num prédio, 
 <p>Constrói navios. Precisa ficar em terra firme bem na beira da água.</p>
 <p><img src="../img/i_wood.png" width="20" align="absmiddle" alt="Madeira">&nbsp;180 &nbsp;·&nbsp; <kbd>O</kbd></p>
 <p>Treina: <a href="tropas.md#transport">Navio de Transporte</a>, <a href="tropas.md#warship">Galé de Guerra</a></p>
+<p>Pesquisa: <a href="tecnologias.md#holds">Porões Fundos</a>, <a href="tecnologias.md#shipguns">Canhões de Navio</a></p>
 <p><sub>Vida 1200 · 4x4 casas</sub></p>
 </td>
 </tr>
@@ -171,6 +205,7 @@ Clique onde a muralha começa e onde ela termina; os seus camponeses constroem a
 
 - Os portões abrem sozinhos para você e seus aliados e ficam fechados para os inimigos. Selecione um portão para deixar aberto ou trancar.
 - As torres atiram em tudo que conseguem ver. As seteiras da ferraria fazem elas acertarem mais forte.
+- Arqueiros e mosqueteiros sobem na muralha de pedra pronta, um em cada parte: selecione eles e clique com o botão direito na muralha. Lá em cima atiram quase duas casas mais longe e levam pouco mais da metade de cada golpe. Qualquer outra ordem faz eles descerem.
 - Ligue uma muralha ou um portão numa torre pronta e a torre guarnece: cada trecho até doze passos ao longo da linha leva um quarto a menos de dano e ganha a sua flâmula, e a torre com muralha ligada atira 1,5 casa mais longe. Enquanto você arrasta a muralha, as torres que ela vai ligar acendem.
 - Os lordes do computador também erguem muralhas, e mais quanto mais difíceis. Leve aríetes.
 
@@ -197,7 +232,7 @@ Clique onde a muralha começa e onde ela termina; os seus camponeses constroem a
 <td align="center" width="250"><a id="wall"></a><img src="../img/b_wall.webp" alt="Muralha de Pedra" height="170"></td>
 <td>
 <h3>Muralha de Pedra</h3>
-<p>Muralha de pedra, muito mais resistente que a paliçada. Clique no começo e depois no fim da linha.</p>
+<p>Muralha de pedra, muito mais resistente que a paliçada. Clique no começo e depois no fim da linha. Arqueiros e mosqueteiros podem subir nela: clique com o botão direito na muralha pronta com eles.</p>
 <p><img src="../img/i_stone.png" width="20" align="absmiddle" alt="Pedra">&nbsp;10 &nbsp;·&nbsp; <kbd>X</kbd></p>
 <p><sub>Vida 900 · 1x1 casas</sub></p>
 </td>
@@ -222,6 +257,31 @@ Clique onde a muralha começa e onde ela termina; os seus camponeses constroem a
 </tr>
 </table>
 
+## Pontes e estradas
+
+<table>
+<tr>
+<td align="center" width="250"><a id="bridge"></a><img src="../img/b_bridge.webp" alt="Ponte" height="170"></td>
+<td>
+<h3>Ponte</h3>
+<p>Três tábuas de largura, de uma margem à outra. Clique onde começa e depois onde termina. Qualquer um pode atravessar, e dá para erguer muralhas em cima. Segure Alt para clicar na própria ponte.</p>
+<p><img src="../img/i_wood.png" width="20" align="absmiddle" alt="Madeira">&nbsp;8 &nbsp;·&nbsp; <kbd>B</kbd></p>
+<p><sub>Vida 420 · 1x1 casas</sub></p>
+</td>
+</tr>
+<tr>
+<td align="center" width="250"><a id="road"></a><img src="../img/b_road.webp" alt="Estrada" height="170"></td>
+<td>
+<h3>Estrada</h3>
+<p>Todo mundo anda 40% mais rápido nela, carroças também. Clique onde começa e depois onde termina. Segure Alt para clicar na própria estrada.</p>
+<p><img src="../img/i_stone.png" width="20" align="absmiddle" alt="Pedra">&nbsp;1 &nbsp;·&nbsp; <kbd>Z</kbd></p>
+<p><sub>Vida 60 · 1x1 casas</sub></p>
+</td>
+</tr>
+</table>
+
+<img src="../img/bridge.jpg" alt="Uma muralha atravessando o lago em cima da ponte, com arqueiros na de trás" width="100%">
+
 ## Vilas livres
 
 <table>
@@ -234,6 +294,16 @@ Clique onde a muralha começa e onde ela termina; os seus camponeses constroem a
 </td>
 </tr>
 </table>
+
+## Ouro e comércio
+
+Ouro pode ser cavado, trocado, trazido para casa, dado ou roubado.
+
+- O mercado compra e vende madeira, pedra, ferro e comida em lotes de cem. Ele fica com uma parte de cada negócio. Vender muito de uma coisa baixa o preço dela para todos, e comprar aumenta.
+- As carroças vão sozinhas entre o seu mercado e o lugar que mais promete: o mercado de um aliado, uma vila livre ou outro mercado seu. Clique com o botão direito em qualquer mercado para mandar uma carroça lá, até no de um inimigo. O outro reino também ganha um pouco.
+- Quanto mais longo o caminho, mais ouro cada viagem traz, então proteja a estrada. Quem quebrar uma carroça leva o que está nela.
+- Estradas deixam carroças, exércitos e camponeses 40% mais rápidos. Pontes levam todos por cima dos rios. As duas ficam abertas para qualquer um, então pense no que mais pode vir por ali.
+- Com o botão de presente acima do minimapa você envia recursos para qualquer reino, amigo ou inimigo. Um lorde do computador que recebe ouro suficiente deixa você em paz por um tempo.
 
 ---
 

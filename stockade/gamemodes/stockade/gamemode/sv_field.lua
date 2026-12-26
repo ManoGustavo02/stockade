@@ -376,12 +376,17 @@ local function detectWhole(done)
     end)
 end
 
+-- how wide a field so many realms want (cells a side)
+function SK.WantField(players)
+    return math.Clamp(80 + players * 14, 96, SK.Config.maxField or 360)
+end
+
 -- pick the biggest open square on the map. players = how many factions will play
 function SK.DetectField(players, done)
     if SK.Config.fieldMode ~= "open" then return detectWhole(done) end
     runJob("detect", function()
         local st = {t = SysTime()}
-        local want = math.Clamp(64 + (players or 2) * 10, 72, SK.Config.maxField or 128)
+        local want = SK.WantField(players or 2)
         local list = candidates()
         -- also probe a coarse lattice over the map for big open ground
         for gx = -14000, 14000, 2000 do

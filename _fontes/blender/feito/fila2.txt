@@ -1,0 +1,14 @@
+el_chapeu       12.8s  338/128/46 tri 184px 66% | 42/14/14 tri 48px 36%
+el_nasal        30.3s  308/116/42 tri 176px 66% | 236/88/32 tri 208px 66%
+el_calota        6.2s  186/70/26 tri 128px 71%
+el_grande       35.7s  330/124/60 tri 224px 67% | 144/54/20 tri 104px 72%
+el_coroa        25.8s  446/168/62 tri 200px 53% | 64/24/14 tri 72px 72%
+es_redondo      16.2s  108/40/14 tri 168px 62% | 302/114/56 tri 168px 52%
+es_infante       8.3s  108/40/14 tri 168px 55% | 236/88/32 tri 136px 63%
+es_cavaleiro    16.1s  108/40/14 tri 192px 48% | 236/88/32 tri 152px 52%
+mao_e            9.3s  136/51/19 tri 80px 83%
+mao_d            8.0s  135/50/17 tri 80px 84%
+luva_e          13.4s  158/60/22 tri 88px 84%
+luva_d          33.7s  158/60/22 tri 96px 78%
+manopla_e       34.9s  164/62/22 tri 104px 79%
+manopla_d       19.9s  164/62/22 tri 104px 79%

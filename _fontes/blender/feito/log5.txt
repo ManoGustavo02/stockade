@@ -1,0 +1,3 @@
+bo_bota         71.4s  230/86/32 tri 120px 73%
+bo_sapato       33.7s  230/86/32 tri 112px 68%
+bo_greva        27.3s  270/102/36 tri 136px 67%

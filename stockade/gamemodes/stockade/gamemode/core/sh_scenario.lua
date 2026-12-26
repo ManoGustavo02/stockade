@@ -118,6 +118,9 @@ function SK.GrowResources(G, starts, rng, opts)
             if (ix - gx) ^ 2 + (iy - gy) ^ 2 < 25 then ix, iy = at(0.75, 11) end
             owed("iron", ix, iy, 6, 1.4, s[1], s[2])
         end
+        -- a little gold within reach, but not at the door
+        local ox, oy = at(2.6 + rng() * 0.6, 17)
+        owed("gold", ox, oy, 4, 1.3, s[1], s[2])
     end
     -- forests over the field
     local nz = SK.NoiseFn(floor(rng() * 100000))
@@ -173,6 +176,17 @@ function SK.GrowResources(G, starts, rng, opts)
                     if far and blob(kinds[turn % 3 + 1], x, y, 6 + floor(rng() * 4), 1.8) > 3 then break end
                 end
             end
+            -- gold is rare: a seam in every fourth square or so
+            if rng() < 0.26 * density then
+                for _ = 1, 6 do
+                    local x, y = floor((sx + rng()) * sector), floor((sy + rng()) * sector)
+                    local far = true
+                    for _, s in ipairs(starts) do
+                        if (s[1] - x) ^ 2 + (s[2] - y) ^ 2 < 21 * 21 then far = false break end
+                    end
+                    if far and blob("gold", x, y, 4 + floor(rng() * 3), 1.5) > 2 then break end
+                end
+            end
         end
     end
     -- everyone must reach everyone: cut lanes through forests if needed
@@ -218,6 +232,7 @@ function SK.SetupMatch(G, sc, slots, settings, seed)
         SK.ApplyMountains(G, sc.mt)
     elseif not (sc and sc.starts) then
         starts = SK.SeatTeams(starts, slots)
+        SK.CarveWater(G, starts, rng, settings and settings.water or 0)
         SK.ApplyMountains(G, SK.RaiseMountains(G, starts, rng, settings and settings.mountains or 0))
     end
     local nodes = sc and sc.nodes
@@ -227,7 +242,7 @@ function SK.SetupMatch(G, sc, slots, settings, seed)
     local factions = {}
     for k, s in ipairs(slots) do
         factions[k] = {name = s.name, col = s.col, team = s.team, kind = s.kind, ai = s.ai, sid = s.sid, start = starts[k],
-            realm = s.realm or s.name, king = s.king or s.name}
+            realm = s.realm or s.name, king = s.king or s.name, em = s.em, rgb = s.rgb}
     end
     local M = SK.NewMatch({grid = G, settings = settings, rng = rng, factions = factions})
     local main, mainCount = SK.MainLand(G)

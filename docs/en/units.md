@@ -13,7 +13,7 @@ Every soldier has a counter. Spearmen beat knights, knights run down archers and
 <td align="center" width="250"><a id="peasant"></a><img src="../img/u_peasant.webp" alt="Peasant" height="200"></td>
 <td>
 <h3>Peasant</h3>
-<p>Gathers wood, stone, iron and food, builds and repairs. Every holding stands on them.</p>
+<p>Gathers wood, stone, iron, food and gold, fishes, builds and repairs. Every holding stands on them.</p>
 <p><img src="../img/i_food.png" width="20" align="absmiddle" alt="Food">&nbsp;50 &nbsp;·&nbsp; From the <a href="buildings.md#keep">keep</a> &nbsp; <kbd>Z</kbd></p>
 <p><sub>Health 40 · Attack 3 · Armour 0/0 · Range melee · Speed 1.7</sub></p>
 </td>
@@ -71,9 +71,9 @@ Every soldier has a counter. Spearmen beat knights, knights run down archers and
 <td align="center" width="250"><a id="king"></a><img src="../img/u_king.webp" alt="King" height="200"></td>
 <td>
 <h3>King</h3>
-<p>In a king's match the realm lives and dies with this one. Strong, but not that strong.</p>
+<p>In a king's match the realm lives and dies with this one. A fine sword, but no match for a whole company.</p>
 <p>Best against infantry.</p>
-<p><sub>Health 280 · Attack 13 · Armour 3/3 · Range melee · Speed 1.6</sub></p>
+<p><sub>Health 340 · Attack 22 · Armour 3/3 · Range melee · Speed 1.6</sub></p>
 </td>
 </tr>
 </table>
@@ -87,7 +87,7 @@ Every soldier has a counter. Spearmen beat knights, knights run down archers and
 <h3>Battering Ram</h3>
 <p>Batters gates, walls and buildings. Ignores soldiers and shrugs off arrows.</p>
 <p><img src="../img/i_wood.png" width="20" align="absmiddle" alt="Wood">&nbsp;160 &nbsp; <img src="../img/i_iron.png" width="20" align="absmiddle" alt="Iron">&nbsp;40 &nbsp;·&nbsp; From the <a href="buildings.md#workshop">siege workshop</a> &nbsp; <kbd>Z</kbd></p>
-<p><sub>Health 200 · Attack 45 · Armour 0/8 · Range melee · Speed 0.95</sub></p>
+<p><sub>Health 320 · Attack 72 · Armour 2/9 · Range melee · Speed 1.15</sub></p>
 </td>
 </tr>
 <tr>
@@ -97,6 +97,15 @@ Every soldier has a counter. Spearmen beat knights, knights run down archers and
 <p>Hurls stones over walls at long range. Cannot hit anything standing too close.</p>
 <p><img src="../img/i_wood.png" width="20" align="absmiddle" alt="Wood">&nbsp;180 &nbsp; <img src="../img/i_iron.png" width="20" align="absmiddle" alt="Iron">&nbsp;60 &nbsp;·&nbsp; From the <a href="buildings.md#workshop">siege workshop</a> &nbsp; <kbd>X</kbd></p>
 <p><sub>Health 100 · Attack 32 · Armour 0/4 · Range 11 · Speed 0.85 · One shot every 5 s</sub></p>
+</td>
+</tr>
+<tr>
+<td align="center" width="250"><a id="trojan"></a><img src="../img/u_trojan.webp" alt="Wooden Horse" height="150"></td>
+<td>
+<h3>Wooden Horse</h3>
+<p>Hides up to ten foot soldiers. Guards open their gates to it and nobody shoots at it on their own. Press U to let everyone out.</p>
+<p><img src="../img/i_wood.png" width="20" align="absmiddle" alt="Wood">&nbsp;260 &nbsp; <img src="../img/i_gold.png" width="20" align="absmiddle" alt="Gold">&nbsp;40 &nbsp;·&nbsp; From the <a href="buildings.md#workshop">siege workshop</a> &nbsp; <kbd>C</kbd></p>
+<p><sub>Health 340 · Attack 0 · Armour 1/7 · Range melee · Speed 1.05</sub></p>
 </td>
 </tr>
 </table>
@@ -132,7 +141,7 @@ Every soldier has a counter. Spearmen beat knights, knights run down archers and
 <td align="center" width="250"><a id="transport"></a><img src="../img/u_transport.webp" alt="Transport Cog" height="150"></td>
 <td>
 <h3>Transport Cog</h3>
-<p>Carries up to seven people across water. Right-click it with soldiers or peasants to board, then right-click the far shore to land them.</p>
+<p>Carries up to fourteen people across water, more with Deeper Holds. Right-click it with soldiers or peasants to board, then right-click the far shore to land them.</p>
 <p><img src="../img/i_wood.png" width="20" align="absmiddle" alt="Wood">&nbsp;120 &nbsp;·&nbsp; From the <a href="buildings.md#port">harbour</a> &nbsp; <kbd>Z</kbd></p>
 <p><sub>Health 260 · Attack 0 · Armour 0/3 · Range melee · Speed 2.3</sub></p>
 </td>
@@ -141,10 +150,24 @@ Every soldier has a counter. Spearmen beat knights, knights run down archers and
 <td align="center" width="250"><a id="warship"></a><img src="../img/u_warship.webp" alt="War Galley" height="150"></td>
 <td>
 <h3>War Galley</h3>
-<p>Archers on a galley. Rules the water and shoots anything near the shore. Strong against other ships.</p>
+<p>Archers on a galley. Rules the water and shoots anything near the shore. Strong against other ships. The harbour can arm it with cannons.</p>
 <p><img src="../img/i_wood.png" width="20" align="absmiddle" alt="Wood">&nbsp;180 &nbsp; <img src="../img/i_iron.png" width="20" align="absmiddle" alt="Iron">&nbsp;40 &nbsp;·&nbsp; From the <a href="buildings.md#port">harbour</a> &nbsp; <kbd>X</kbd></p>
 <p>Best against ships.</p>
-<p><sub>Health 340 · Attack 8 · Armour 1/4 · Range 8 · Speed 2 · One shot every 2 s</sub></p>
+<p><sub>Health 340 · Attack 10 · Armour 1/4 · Range 8 · Speed 2 · One shot every 1.8 s</sub></p>
+</td>
+</tr>
+</table>
+
+## Trade
+
+<table>
+<tr>
+<td align="center" width="250"><a id="cart"></a><img src="../img/u_cart.webp" alt="Trade Cart" height="150"></td>
+<td>
+<h3>Trade Cart</h3>
+<p>Travels between your market and another one, or a village, and comes home with gold. The longer the road, the more it earns. Right-click a market to choose where it goes.</p>
+<p><img src="../img/i_wood.png" width="20" align="absmiddle" alt="Wood">&nbsp;90 &nbsp; <img src="../img/i_food.png" width="20" align="absmiddle" alt="Food">&nbsp;40 &nbsp;·&nbsp; From the <a href="buildings.md#market">market</a> &nbsp; <kbd>Z</kbd></p>
+<p><sub>Health 110 · Attack 0 · Armour 0/2 · Range melee · Speed 1.3</sub></p>
 </td>
 </tr>
 </table>
@@ -197,7 +220,9 @@ Armour has two numbers: against blows and against arrows. Arrows fly in an arc: 
 
 **Chests.** Old chests lie about the field and more turn up during the match. Once found, they stay on the minimap as gold diamonds. Right-click one with any unit on foot; whoever pries it open first takes the materials inside for their realm.
 
-**Water.** Build a Harbour on firm ground at the shore. A Transport Cog carries up to seven people: select them and right-click the ship to board, then right-click land to put them ashore (or press U). War Galleys guard the water and shoot along the coast.
+**Water.** Build a Harbour on firm ground at the shore. A Transport Cog carries fourteen people, or twenty-two with Deeper Holds: select them and right-click the ship to board, then right-click land to put them ashore (or press U). War Galleys guard the water and shoot along the coast, and Ship Cannons turn them against walls too.
+
+**The wooden horse.** Up to ten foot soldiers hide inside. Right-click it with them, then send it to the enemy. Nobody shoots at it on their own, and the guards open any gate that is not barred. Press U behind the walls and out they come. If somebody breaks it open first, only half of them get out.
 
 ---
 

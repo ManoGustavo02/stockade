@@ -22,12 +22,15 @@ A mesa vem pronta para oito reinos; quem comanda o lobby pode pedir de dois até
 - Preencha as bandeiras como quiser, até só com computadores, e assista.
 - O Fácil constrói devagar, ataca tarde e deixa pausas longas entre um ataque e outro. O Normal joga limpo. O Difícil se expande, se cerca de muralhas e ataca em ondas. O Brutal coleta mais rápido, constrói em pedra e põe cerco em todo exército.
 - Se um jogador sair, um lorde do computador pode assumir.
+- A pena na sua bandeira muda o nome, a cor e o brasão do seu reino. Tudo fica guardado para a próxima partida.
+- Quem comanda o lobby pode pedir rios e lagos em mapas que não têm água.
 
 ## Vilas e mata
 
 <img src="../img/village.jpg" alt="Tomando uma vila livre à noite" width="100%">
 
 - Entre os reinos existem vilas livres, com salão, casas e guardas. Vença os guardas e mantenha soldados na praça: a vila vira sua, manda um pouco de cada recurso e abriga mais gente. Qualquer um pode retomar do mesmo jeito.
+- Carroças de mercadores vão de vila em vila e de mercado em mercado com alguns guardas. Elas pagam ouro ao reino dono do mercado onde chegam. Roube uma e o ouro é seu, se você passar pelos guardas.
 - Cervos fogem, lobos caçam em bando, ursos só ficam bravos se você chegar perto. Todos viram comida.
 - Quando anoitece, todo mundo enxerga menos longe, e os lobos vão atrás de quem tem o estoque cheio. Soldados, torres e muralha seguram eles.
 - Três missões ficam sempre abertas, na esquerda da tela: fácil, média e difícil. Quanto mais difícil, maior a recompensa.

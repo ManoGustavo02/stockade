@@ -1,3 +1,7 @@
+if not string.TrimRight then
+    function string.TrimRight(s) return (string.gsub(s, "%s+$", "")) end
+    function string.TrimLeft(s) return (string.gsub(s, "^%s+", "")) end
+end
 -- O lado Lua do mini GMod (ver gmock.py): tipos, bibliotecas e um Derma simplificado.
 CLIENT, SERVER, NOW = true, false, 1000
 local M, ST, TB = math, string, table
@@ -41,7 +45,13 @@ function HSVToColor(h, s, v)
 	local t = ({ { c, x, 0 }, { x, c, 0 }, { 0, c, x }, { 0, x, c }, { x, 0, c }, { c, 0, x } })[M.floor(h / 60) + 1]
 	return Color((t[1] + m) * 255, (t[2] + m) * 255, (t[3] + m) * 255)
 end
-function ColorToHSV() return 0, 0.5, 0.5 end
+function ColorToHSV(c)
+	local r, g, b = c.r / 255, c.g / 255, c.b / 255
+	local mx, mn = math.max(r, g, b), math.min(r, g, b)
+	local d = mx - mn
+	local h = d == 0 and 0 or (mx == r and (g - b) / d % 6 or (mx == g and (b - r) / d + 2 or (r - g) / d + 4))
+	return h * 60, mx == 0 and 0 or d / mx, mx
+end
 
 local VM = {}
 VM.__index = VM
@@ -737,11 +747,13 @@ GAMEMODE = GM
 local DIRG = "gamemodes/stockade/gamemode/"
 function include(path)
 	path = path:gsub("^stockade/gamemode/", "")
-	local f, e = loadstring(PYREAD(DIRG .. path), "@" .. path)
+	local code = PYREAD(DIRG .. path)
+	if not code then print("NÃO EXISTE " .. path) return end
+	local f, e = loadstring(code, "@" .. path)
 	if not f then error(e) end
 	local ok, er = xpcall(f, function(x) return tostring(x) .. "\n" .. debug.traceback("", 2) end)
 	if not ok then print("FALHOU " .. path .. ": " .. er) end
 end
 surface.SetAlphaMultiplier = function(a) PY.mul = a end
 include("shared.lua")
-for _, f in ipairs({ "core/sh_sim.lua", "core/sh_wild.lua", "core/sh_ai.lua", "core/sh_scenario.lua" }) do include(f) end
+for _, f in ipairs({ "core/sh_sim.lua", "core/sh_men.lua", "core/sh_wild.lua", "core/sh_trade.lua", "core/sh_ai.lua", "core/sh_water.lua", "core/sh_scenario.lua" }) do include(f) end

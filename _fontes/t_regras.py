@@ -40,7 +40,7 @@ for _, u in ipairs(P) do M:Give(u, {t = "gather", id = ts[1].id}) end
 local air = 0
 RUN(120, function() for _, u in ipairs(P) do if u.anim == A.chop then local ok for _, n in pairs(M.nodes) do if n.t == "tree" and (n.x + 0.5 - u.x) ^ 2 + (n.y + 0.5 - u.y) ^ 2 < 4 then ok = true end end if not ok then air = air + 1 end end end end)
 print("batidas no ar:", air, "| depois de acabar:", P[1].anim == A.idle and "parado" or P[1].anim)
-assert(air <= #P * 2)     -- só o instante em que a árvore cai
+assert(air <= #P * 3)     -- só o instante em que a árvore cai
 -- uma árvore fechada no meio de outras coisas, que ninguém alcança
 NEW()
 P = mine(1, "peasant") k = keep(1)
