@@ -232,6 +232,10 @@ SK.COOP_FOOD, SK.COOP_EVERY, SK.COOP_NEAR = 7, 30, 3     -- eggs, seconds betwee
 SK.ROAD_SPEED, SK.ROAD_COST = 1.4, 0.7
 SK.BRIDGE_MAX = 40
 SK.TALL_WALL = 1.8        -- how much farther an archer reaches from the top of a wall
+-- the king's command: what his soldiers around him gain, how far his voice carries, and the wait between two commands
+SK.KING_CMDS = {"war", "guard"}
+SK.KING_R, SK.KING_WAR, SK.KING_GUARD, SK.KING_WAIT = 8, 0.25, 0.25, 8
+function SK.HearsKing(d) return SK.IsSoldier(d) and d.class ~= "royal" end
 SK.WALL_COVER = 0.55      -- and how much of a blow gets through to him there
 
 -- Technologies. eff = list of {modifier, value}

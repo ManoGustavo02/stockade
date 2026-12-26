@@ -1532,7 +1532,7 @@ end
 local ringCache = {}
 function W.Ring(pos, r, col, thick)
     thick = thick or 2.5
-    local seg = 20
+    local seg = r > 120 and 48 or 20
     render.SetMaterial(A.flat)
     local g = G()
     for k = 0, seg - 1 do

@@ -4,7 +4,7 @@ local L = SK.Lobby
 local PS = SK.POS_SCALE
 
 SK.OP = {smart = 1, move = 2, amove = 3, stop = 4, place = 5, wall = 6, train = 7, research = 8, cancel = 9,
-    rally = 10, gate = 11, delete = 12, unload = 13, form = 14, house = 15, deal = 16, tribute = 17}
+    rally = 10, gate = 11, delete = 12, unload = 13, form = 14, house = 15, deal = 16, tribute = 17, king = 18}
 
 local function readPos()
     return net.ReadUInt(16) / PS, net.ReadUInt(16) / PS
@@ -112,6 +112,8 @@ net.Receive("sk_order", function(_, ply)
         if res and not M:Tribute(f, to, res, n) then SK.Notice(ply, "n_cant_cost") end
     elseif op == SK.OP.form then
         M:SetForm(f, SK.FORMS[net.ReadUInt(2) + 1])
+    elseif op == SK.OP.king then
+        M:KingOrder(f, SK.KING_CMDS[net.ReadUInt(2)])
     elseif op == SK.OP.unload then
         -- land everyone right here, on the nearest shore
         for _, id in ipairs(SK.ReadIds()) do

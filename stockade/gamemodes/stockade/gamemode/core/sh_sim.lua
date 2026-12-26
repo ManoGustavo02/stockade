@@ -449,6 +449,7 @@ function Match:AttackPower(u, e)
         if d.vsTower and e.t == "tower" then p = p * d.vsTower end
         if (e.def.wall or e.def.gate) and d.dmg ~= "s" then p = p * 0.6 end
     end
+    if u.led == "war" and u.ledT > self.t then p = p * (1 + SK.KING_WAR) end
     return p
 end
 
@@ -497,6 +498,7 @@ function Match:Hurt(e, amount, dtype, f, src)
     local dmg = amount
     if e.kind == "u" then dmg = max(1, amount - self:Armor(e, dtype)) end
     if e.linked then dmg = dmg * SK.LINK_GUARD end
+    if e.led == "guard" and e.ledT > self.t then dmg = dmg * (1 - SK.KING_GUARD) end
     if e.wall then dmg = dmg * SK.WALL_COVER end        -- the merlons take their share
     if e.def.horse then e.quiet = nil end
     if dmg <= 0 then return end

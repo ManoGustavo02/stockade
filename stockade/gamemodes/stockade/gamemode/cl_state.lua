@@ -213,6 +213,22 @@ function SK.RemoveBuilding(id)
     return b
 end
 
+-- the kings on the field, by realm, and the command one of their soldiers hears (nil: too far, or no king)
+local kings, kingsAt = {}, 0
+function SK.KingOf(f)
+    local now = CurTime()
+    if now - kingsAt > 0.25 or now < kingsAt then
+        kings, kingsAt = {}, now
+        for _, u in pairs(C.units or {}) do if u.t == "king" then kings[u.f] = u end end
+    end
+    return kings[f]
+end
+function SK.LedBy(u)
+    local k = SK.KingOf(u.f)
+    if not k or not SK.HearsKing(SK.Units[u.t]) then return nil end
+    return (k.x - u.x) ^ 2 + (k.y - u.y) ^ 2 <= SK.KING_R * SK.KING_R and (k.cmd or "guard") or nil
+end
+
 net.Receive("sk_snap", function()
     if not C.G then return end
     local now = CurTime()
@@ -249,6 +265,8 @@ net.Receive("sk_snap", function()
         if SK.Units[t].cargo then carry = load end      -- how many are on board
         local up = net.ReadBit() == 1
         local idle = net.ReadBit() == 1
+        local cmd
+        if t == "king" then cmd = net.ReadBit() == 1 and "war" or "guard" end
         seen[id] = true
         local u = C.units[id]
         if not u then
@@ -261,6 +279,8 @@ net.Receive("sk_snap", function()
             if (u.ox - x) ^ 2 + (u.oy - y) ^ 2 > 16 then u.ox, u.oy = x, y end
         end
         u.t, u.f, u.x, u.y, u.yaw, u.anim, u.hp, u.carry, u.idle, u.load, u.up = t, f, x, y, yaw, anim, hp, carry, idle, load, up
+        if u.cmd and cmd ~= u.cmd then u.cmdT, u.cmdAt = now, C.t end
+        u.cmd = cmd
         u.at = now
     end
     for id, u in pairs(C.units) do

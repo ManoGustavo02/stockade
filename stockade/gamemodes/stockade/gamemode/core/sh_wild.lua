@@ -479,6 +479,33 @@ function Match:WardTick()
     end
 end
 
+---------------------------------------------------------------- the king's command
+
+-- One of two always holds: "war" (they hit harder) or "guard" (they take less). It reaches his own soldiers around him.
+function Match:KingTick()
+    if self.set.victory ~= "king" then return end
+    for _, F in ipairs(self.factions) do
+        local k = F.kingId and self.units[F.kingId]
+        if k then
+            local cmd, t = k.cmd or "guard", self.t + 1.5
+            self:UnitsNear(k.x, k.y, SK.KING_R, function(u)
+                if u.f == F.i and SK.HearsKing(u.def) then u.led, u.ledT = cmd, t end
+            end)
+        end
+    end
+end
+
+function Match:KingOrder(f, cmd)
+    local F = self.factions[f]
+    local k = F and F.kingId and self.units[F.kingId]
+    if not k or (cmd ~= "war" and cmd ~= "guard") then return false end
+    if (k.cmd or "guard") == cmd then return true end
+    if self.t - (k.cmdAt or -99) < SK.KING_WAIT then return false end
+    k.cmd, k.cmdAt = cmd, self.t
+    self:KingTick()
+    return true
+end
+
 ---------------------------------------------------------------- missions
 
 -- Three stand open at a time, one of each weight. What is done is counted from the realm's own tallies, from
@@ -662,5 +689,6 @@ function Match:WildStep()
     elseif k == 3 then self:Safe(self.WardTick)
     elseif k == 4 then self:Safe(self.MissionTick)
     elseif k == 5 then self:Safe(self.ModeTick)
-    elseif k == 6 then self:Safe(self.WoodsTick) end
+    elseif k == 6 then self:Safe(self.WoodsTick)
+    elseif k == 7 then self:Safe(self.KingTick) end
 end

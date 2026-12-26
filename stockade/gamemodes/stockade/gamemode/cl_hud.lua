@@ -802,6 +802,18 @@ local function buildCard()
             card[8] = {icon = "i_repair", key = nil, fn = nil, passive = true,
                 tip = {{T("c_repair"), SK.F(19, "B")}, {T("d_repair"), SK.F(15), UI.INK2, wrap = true}}}
         end
+        -- what the king calls to those around him: one of the two always holds
+        local king = SK.KingOf(C.myF)
+        if king and C.sel[king.id] then
+            local wait, at = math.ceil(I.KingWait(king)), peasants and 10 or 5
+            for k, m in ipairs({{"war", "i_attack", "R", SK.KING_WAR}, {"guard", "i_shield", "T", SK.KING_GUARD}}) do
+                local on = (king.cmd or "guard") == m[1]
+                card[at + k] = {icon = m[2], key = m[3], crown = true, active = on, disabled = not on and wait > 0, badge = not on and wait > 0 and tostring(wait) or nil,
+                    fn = function() I.KingCmd(m[1]) end,
+                    tip = {{T("c_k_" .. m[1]), SK.F(19, "B")}, {T("d_k_" .. m[1], floor(m[4] * 100 + 0.5)), SK.F(15), UI.INK2, wrap = true},
+                        on and {T("s_k_on"), SK.F(15), UI.GREEN} or (wait > 0 and {T("s_k_wait", wait), SK.F(15), UI.RED}) or nil}}
+            end
+        end
         for k = 1, 14 do if card[k] == nil then card[k] = false end end
         card[15] = {icon = "i_delete", key = "Del", fn = function() I.Delete() end, danger = true,
             tip = {{T("c_delete"), SK.F(19, "B")}, {T("d_delete_units"), SK.F(15), UI.INK2, wrap = true}}}
@@ -945,6 +957,7 @@ local function drawCard(card, used, x, y, cols, bs, gap)
                 UI.Icon(it.icon, cx + pad, cy + pad, bs - pad * 2, (it.disabled or it.passive) and Color(138, 130, 122) or nil)
                 if it.locked then UI.Icon("i_lock", cx + bs - S(25), cy + bs - S(27), S(21)) end
                 if it.done then UI.Icon("i_check", cx + bs - S(26), cy + S(3), S(23)) end
+                if it.crown then UI.Icon("i_crown", cx + bs - S(26), cy + S(3), S(22), it.disabled and Color(138, 130, 122) or nil) end
                 if it.badge then
                     local bf = SK.F(15, "B")
                     surface.SetFont(bf)
@@ -1072,7 +1085,11 @@ local function drawUnitInfo(u, x, y, w, h)
     if u.up then state = "s_onwall" end
     if d.trade then state = (u.anim or 0) == 0 and "s_cart_idle" or "s_cart" end
     local line = T(state)
-    if arms.bonus and not u.up then
+    local led = u.t == "king" and (u.cmd or "guard") or SK.LedBy(u)
+    if led then
+        local what = T((u.t == "king" and "s_k_" or "s_led_") .. led, floor((led == "war" and SK.KING_WAR or SK.KING_GUARD) * 100 + 0.5))
+        line = u.t == "king" and what or line .. "   ·   " .. what
+    elseif arms.bonus and not u.up then
         local parts = {}
         for cls, v in SortedPairs(arms.bonus) do parts[#parts + 1] = "+" .. v .. " " .. T("cls_" .. cls) end
         line = line .. "   ·   " .. T("s_bonus") .. " " .. table.concat(parts, ", ")
@@ -1355,9 +1372,21 @@ local function drawFieldBars()
     local CS = SK.CELL
     local sw, sh = ScrW(), ScrH()
     for _, u in pairs(C.units or {}) do
+        if u.t == "king" then
+            -- over every king: what he is calling right now
+            local sx, sy, ok = Cam.ToScreen(W.UnitPos(u) + Vector(0, 0, HEADZ.king))
+            if ok and sx > -50 and sy > -50 and sx < sw + 50 and sy < sh + 50 then
+                local r, cmd = S(28), u.cmd or "guard"
+                UI.Icon("seal", sx - r / 2, sy - r - S(5), r, facCol(u.f))
+                UI.Icon(cmd == "war" and "i_attack" or "i_shield", sx - r * 0.31, sy - r * 0.81 - S(5), r * 0.62)
+            end
+        end
         local ci = G.head and G:Idx(floor(u.x), floor(u.y))
         local indoors = ci and G.head[ci]
-        if (u.hp or 100) < 100 or C.sel[u.id] or hov == u or indoors then
+        -- with the king picked, everybody who hears him shows it
+        local led = SK.LedBy(u)
+        local heard = led and u.f == C.myF and C.sel[SK.KingOf(u.f).id]
+        if (u.hp or 100) < 100 or C.sel[u.id] or hov == u or indoors or heard then
             local sx, sy, ok = Cam.ToScreen(W.UnitPos(u) + Vector(0, 0, HEADZ[u.t] or 56))
             if ok and sx > -50 and sy > -50 and sx < sw + 50 and sy < sh + 50 then
                 if indoors then
@@ -1366,9 +1395,14 @@ local function drawFieldBars()
                     UI.Icon("seal", sx - r / 2, sy - r - S(2), r, facCol(u.f, C.sel[u.id] and 255 or 215))
                     UI.Icon("p_" .. u.t, sx - r * 0.36, sy - r * 0.86 - S(2), r * 0.72)
                 end
-                if (u.hp or 100) < 100 or C.sel[u.id] or hov == u then
+                if (u.hp or 100) < 100 or C.sel[u.id] or hov == u or heard then
                     local frac = (u.hp or 100) / 100
                     lifeBar(sx, sy, S(BARW[u.t] or 30), S(5), frac, lifeColor(u.f, frac))
+                    -- a soldier who hears his king carries the sign of the command beside the bar
+                    if led then
+                        local r = S(15)
+                        UI.Icon(led == "war" and "i_attack" or "i_shield", sx - S(BARW[u.t] or 30) / 2 - r - S(2), sy + S(5) / 2 - r / 2, r)
+                    end
                 end
             end
         end

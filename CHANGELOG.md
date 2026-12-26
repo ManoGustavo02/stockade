@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.4.2
+
+### English
+
+- In Kill the king, your king now gives commands. Pick him and choose: attack (R) makes the soldiers around him deal 25% more damage, hold fast (T) makes them take 25% less.
+- Only one command holds at a time, and he needs 8 seconds before changing it.
+- Pick the king to see how far his voice reaches and who hears him. The seal over each king shows what he is commanding, the enemy's too.
+- Computer kings from Normal up change their command on their own during a fight.
+- Fixed Backspace also stopping your picked soldiers when leaving the on-foot view.
+
+### Português
+
+- No Morte ao rei, o seu rei agora dá comandos. Selecione ele e escolha: combate (R) faz os soldados em volta causarem 25% mais dano, defesa (T) faz eles receberem 25% menos.
+- Só um comando vale por vez, e ele precisa de 8 segundos para trocar.
+- Selecione o rei para ver até onde a voz dele chega e quem está ouvindo. O selo em cima de cada rei mostra o comando que ele está dando, inclusive o do inimigo.
+- Os reis do computador, do Normal para cima, trocam de comando sozinhos durante a luta.
+- Corrigido o Backspace que também mandava parar os soldados selecionados ao sair do modo a pé.
+
 ## 1.4.1
 
 ### English

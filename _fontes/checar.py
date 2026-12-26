@@ -78,7 +78,8 @@ LL = LuaRuntime(encoding="utf-8")
 LL.execute("SK = {COLOR_KEYS = {" + re.search(r"SK\.COLOR_KEYS = \{(.*?)\}", src["core/sh_defs.lua"], re.S).group(1) + "}}")
 for n in ["sh_lang.lua"] + sorted(k for k in src if re.match(r"sh_lang_\w+\.lua$", k)): LL.execute(src[n])
 linguas = {c: dict(t.items()) for c, t in LL.eval("SK.Lang").items()}
-marca = lambda s: re.findall(r"%[sd%](?![0-9])", s)
+# o "%%" pode mudar de lado (em turco se escreve %25); a ordem que importa é a dos valores
+marca = lambda s: (lambda m: [x for x in m if x != "%%"] + ["%%"] * m.count("%%"))(re.findall(r"%[sd%](?![0-9])", s))
 for c, t in sorted(linguas.items()):
     for k in sorted(linguas["en"].keys() - t.keys()): print("FALTA EM", c, k); bad += 1
     for k in sorted(t.keys() - linguas["en"].keys()): print("SOBRA EM", c, k); bad += 1

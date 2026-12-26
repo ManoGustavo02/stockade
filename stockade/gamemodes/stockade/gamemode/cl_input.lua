@@ -77,7 +77,7 @@ function I.Order(op, fn)
 end
 
 SK.OP_C = {smart = 1, move = 2, amove = 3, stop = 4, place = 5, wall = 6, train = 7, research = 8, cancel = 9,
-    rally = 10, gate = 11, delete = 12, unload = 13, form = 14, house = 15, deal = 16, tribute = 17}
+    rally = 10, gate = 11, delete = 12, unload = 13, form = 14, house = 15, deal = 16, tribute = 17, king = 18}
 
 function I.Train(b, ut, n)
     I.Order("train", function()
@@ -145,6 +145,16 @@ function I.Stop()
     local ids = I.OwnSelectedUnits()
     if #ids == 0 then return end
     I.Order("stop", function() SK.WriteIds(ids) end)
+end
+
+-- the king changes what he calls to the soldiers around him; false while he has to wait
+function I.KingWait(k) return max(0, SK.KING_WAIT - (SK.Now() - (k.cmdAt or -99))) end
+function I.KingCmd(cmd)
+    local k = SK.KingOf(C.myF)
+    if not k or (k.cmd or "guard") == cmd then return end
+    if I.KingWait(k) > 0 then SK.Snd.Play("deny", 0.5) return end
+    I.Order("king", function() net.WriteUInt(cmd == "war" and 1 or 2, 2) end)
+    SK.Snd.Play(cmd == "war" and "ack_attack" or "ack_move", 0.7)
 end
 
 -- the formation armies march in; remembered for the whole match
@@ -875,6 +885,9 @@ local function pressed(k)
     return d and not was
 end
 
+-- a key that already did its work somewhere else does not count again until it is let go
+function I.Spent(k) held[k] = true end
+
 local NUMS = {KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9}
 local LETTER = {}
 for c = string.byte("A"), string.byte("Z") do LETTER[string.char(c)] = _G["KEY_" .. string.char(c)] end
@@ -1001,6 +1014,7 @@ end)
 
 ---------------------------------------------------------------- drawing in the world
 
+SK.KING_COL = {war = Color(240, 120, 62), guard = Color(112, 176, 240)}
 function I.DrawWorld()
     local g = C.G
     if not g then return end
@@ -1038,6 +1052,20 @@ function I.DrawWorld()
             W.Ring(W.UnitPos({x = e.x + 0.5, y = e.y + 0.5}), 18, Color(255, 240, 180, 90), 1.2)
         elseif I.hoverKind == "c" then
             W.Ring(W.UnitPos({x = e.x + 0.5, y = e.y + 0.5}), 20, Color(255, 214, 120, 130), 1.6)
+        end
+    end
+    -- how far the king's voice carries: shown for one that is picked or pointed at, and when the command changes
+    for _, u in pairs(C.units or {}) do
+        if u.t == "king" then
+            local age = now - (u.cmdT or -9)
+            local c = SK.KING_COL[u.cmd or "guard"]
+            if C.sel[u.id] or (I.hover == u and not C.placing) then
+                W.Ring(W.UnitPos(u), SK.KING_R * SK.CELL, Color(c.r, c.g, c.b, 130), 2.4)
+            end
+            if age < 0.9 then
+                local k = 1 - (1 - age / 0.9) ^ 2
+                W.Ring(W.UnitPos(u), 14 + (SK.KING_R * SK.CELL - 14) * k, Color(c.r, c.g, c.b, 230 * (1 - age / 0.9)), 4)
+            end
         end
     end
     -- a village changing hands: the ground that has to be held, and how much of it is won

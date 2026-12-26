@@ -71,7 +71,7 @@ Todo soldado tem um contra. Lanceiros vencem cavaleiros, cavaleiros atropelam ar
 <td align="center" width="250"><a id="king"></a><img src="../img/u_king.webp" alt="Rei" height="200"></td>
 <td>
 <h3>Rei</h3>
-<p>Na partida do rei, o reino vive e morre com ele. É bom de espada, mas não dá conta de uma companhia inteira.</p>
+<p>Na partida do rei, o reino vive e morre com ele. É bom de espada, mas não dá conta de uma companhia inteira. Os soldados em volta dele batem mais forte ou aguentam mais, conforme o comando que ele der.</p>
 <p>Bom contra infantaria.</p>
 <p><sub>Vida 340 · Ataque 22 · Armadura 3/3 · Alcance corpo a corpo · Velocidade 1,6</sub></p>
 </td>

@@ -71,7 +71,7 @@ Every soldier has a counter. Spearmen beat knights, knights run down archers and
 <td align="center" width="250"><a id="king"></a><img src="../img/u_king.webp" alt="King" height="200"></td>
 <td>
 <h3>King</h3>
-<p>In a king's match the realm lives and dies with this one. A fine sword, but no match for a whole company.</p>
+<p>In a king's match the realm lives and dies with this one. A fine sword, but no match for a whole company. Soldiers around him hit harder or hold out longer, whichever he commands.</p>
 <p>Best against infantry.</p>
 <p><sub>Health 340 · Attack 22 · Armour 3/3 · Range melee · Speed 1.6</sub></p>
 </td>

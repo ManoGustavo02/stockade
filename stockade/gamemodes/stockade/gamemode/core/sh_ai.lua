@@ -793,6 +793,18 @@ function Match:AIRaid(F, c, B)
     self:Order(F.i, riders, {t = "amove", x = best.x, y = best.y})
 end
 
+-- the lord's own command: with the upper hand around him he calls to strike, otherwise to hold
+function Match:AIKing(F)
+    local k = F.kingId and self.units[F.kingId]
+    if not k then return end
+    local ours, foes = 0, 0
+    self:UnitsNear(k.x, k.y, SK.KING_R + 2, function(u)
+        if not SK.IsSoldier(u.def) then return end
+        if u.f == F.i then ours = ours + max(1, u.def.pop) elseif self:Enemy(F.i, u.f) then foes = foes + max(1, u.def.pop) end
+    end)
+    self:KingOrder(F.i, foes > 0 and ours >= foes * 1.2 and "war" or "guard")
+end
+
 function Match:AIArmy(F, c, B)
     local P = B.P
     local bx, by = self:AIBase(F, c)
@@ -811,6 +823,7 @@ function Match:AIArmy(F, c, B)
     local armyPop = 0
     for _, u in ipairs(c.army) do ids[#ids + 1] = u.id armyPop = armyPop + u.def.pop end
     if self:Peace() then return end
+    if (P.wit or 0) > 0 then self:AIKing(F) end
     -- defend: something hit us at home
     if F.hurtAt and self.t - F.hurtAt < 6 and F.hurtX and dist(F.hurtX, F.hurtY, bx, by) < 20 then
         local defenders = {}

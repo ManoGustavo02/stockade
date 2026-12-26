@@ -309,6 +309,7 @@ hook.Add("Think", "Stockade_WalkBack", function()
     backDown = down
     if not down or was or not WK.Active() then return end
     if vgui.GetKeyboardFocus() ~= nil or gui.IsGameUIVisible() or SK.Input.chatOpen or UI.AnyOpen() then return end
+    SK.Input.Spent(KEY_BACKSPACE)       -- up there the same key tells the picked ones to stop
     SK.SetMode("command")
 end)
 

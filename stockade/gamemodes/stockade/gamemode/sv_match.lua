@@ -397,6 +397,7 @@ function SK.SendSnapshot(ply)
         if c > 0 then net.WriteUInt(Clamp(floor(much + 0.5), 0, 31), 5) end
         net.WriteBit(u.wall ~= nil)
         net.WriteBit(#u.ord == 0)
+        if u.t == "king" then net.WriteBit(u.cmd == "war") end
     end
     -- changed buildings (at most 160 per snapshot, the rest next time)
     net.Send(ply)
