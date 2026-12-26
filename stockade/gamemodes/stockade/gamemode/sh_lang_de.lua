@@ -2,6 +2,7 @@
 SK = SK or {}
 SK.Lang = SK.Lang or {}
 SK.Lang.de = {
+    n_onfoot = "Zu Fuß gibst du die Befehle und deine Soldaten kämpfen. F2 oder Rücktaste führt zurück zur Ansicht von oben.",
     r_wood = "Holz",
     r_stone = "Stein",
     r_iron = "Eisen",

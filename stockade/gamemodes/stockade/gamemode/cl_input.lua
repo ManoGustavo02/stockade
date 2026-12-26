@@ -745,8 +745,7 @@ function CATCH:OnMouseReleased(mc)
     if mc == MOUSE_MIDDLE then I.dragCam = nil return end
     if mc == MOUSE_RIGHT and I.look then
         local l = I.look
-        I.look = nil
-        self:SetCursor(self.skCursor or "arrow")
+        self:EndLook()
         if l[3] < 7 and C.G then self:RightClick(l[1], l[2], l[4]) end
         return
     end
@@ -769,6 +768,12 @@ function CATCH:OnMouseReleased(mc)
             I.ClickSelect(d[1], d[2], shift, double)
         end
     end
+end
+
+-- the pointer is hidden while the view turns: however that ends, it has to come back
+function CATCH:EndLook()
+    I.look = nil
+    self:SetCursor(self.skCursor or "arrow")
 end
 
 function CATCH:OnMouseWheeled(delta)
@@ -815,16 +820,28 @@ hook.Add("Think", "Stockade_Catcher", function()
         if not IsValid(I.catcher) then
             I.catcher = vgui.Create("SKCatcher")
             I.catcher:SetPos(0, 0)
+            -- a window of its own, like every menu: the game shows the pointer over it without being asked
+            I.catcher:MakePopup()
+            I.catcher:SetKeyboardInputEnabled(false)
         end
         I.catcher:SetSize(ScrW(), ScrH())
         if not I.catcher:IsVisible() then I.catcher:SetVisible(true) end
         I.catcher:MoveToBack()
+        -- the button came up somewhere we were not told of (another window, Alt+Tab)
+        if I.look and not input.IsMouseDown(MOUSE_RIGHT) then
+            I.catcher:MouseCapture(false)
+            I.catcher:EndLook()
+        end
         -- other addons switch the cursor off for everyone when they close a window (a chat box, a Tab list):
         -- whenever it is gone while the table needs it, it comes back
         if not I.clicker or not vgui.CursorVisible() then gui.EnableScreenClicker(true) I.clicker = true end
     else
         if IsValid(I.catcher) and I.catcher:IsVisible() then I.catcher:SetVisible(false) end
         if I.clicker then gui.EnableScreenClicker(false) I.clicker = false end
+        if I.look and IsValid(I.catcher) then
+            I.catcher:MouseCapture(false)
+            I.catcher:EndLook()
+        end
         I.drag, I.dragCam, I.look = nil, nil, nil
     end
     I.dragging = I.drag ~= nil or I.dragCam ~= nil or (I.look ~= nil and I.look[3] >= 7)

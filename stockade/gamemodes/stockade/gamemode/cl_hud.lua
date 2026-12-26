@@ -1623,7 +1623,7 @@ end
 
 -- cursor shape follows what a right click would do
 local function updateCursor()
-    if not IsValid(I.catcher) then return end
+    if not IsValid(I.catcher) or I.look then return end
     local want = "arrow"
     if C.placing then want = "crosshair"
     elseif I.cmd then want = "crosshair"

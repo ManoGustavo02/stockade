@@ -14,6 +14,24 @@ function GM:PlayerLoadout(ply)
     return true
 end
 
+-- Nobody carries anything here: no weapons, no ammunition, nothing off the ground. The gamemode says no, and so
+-- does a hook of its own; what another addon hands over all the same is gone a moment later.
+function GM:PlayerCanPickupWeapon() return false end
+function GM:PlayerCanPickupItem() return false end
+function GM:AllowPlayerPickup() return false end
+local function no() return false end
+for _, what in ipairs({"PlayerCanPickupWeapon", "PlayerCanPickupItem", "AllowPlayerPickup"}) do hook.Add(what, "Stockade_BareHands", no) end
+
+local function bareHands(ply)
+    if not IsValid(ply) then return end
+    if #ply:GetWeapons() > 0 then ply:StripWeapons() end
+    if next(ply:GetAmmo()) then ply:RemoveAllAmmo() end
+end
+hook.Add("WeaponEquip", "Stockade_BareHands", function(_, ply) timer.Simple(0, function() bareHands(ply) end) end)
+timer.Create("Stockade_BareHands", 0.5, 0, function()
+    for _, p in ipairs(player.GetAll()) do bareHands(p) end
+end)
+
 function GM:PlayerSetModel(ply)
     local idx = (tonumber(ply:SteamID64() or "0") or 0) % #MODELS + 1
     ply:SetModel(MODELS[idx] or MODELS[1])
@@ -28,6 +46,7 @@ function GM:PlayerSpawn(ply, transition)
     ply:SetCustomCollisionCheck(true)
     ply:SetAvoidPlayers(false)
     ply:AllowFlashlight(true)
+    ply.SKHome, ply.SKSpawnAt = nil, CurTime()
     timer.Simple(0, function() if IsValid(ply) then SK.PlaceCommander(ply) end end)
 end
 
@@ -123,8 +142,11 @@ function SK.PlaceCommander(ply, stay)
     elseif playing then
         -- commanding: the body waits out of sight, above the place the camera looks at
         ply:SetMoveType(MOVETYPE_NOCLIP)
+        ply:SetLocalVelocity(Vector(0, 0, 0))
         show(ply, false)
         bodySize(ply, false)
+        -- a map's or an addon's camera left behind would show its own picture instead of the field from above
+        if ply:GetViewEntity() ~= ply then ply:SetViewEntity(ply) end
         local F = f and M.factions[f]
         local p = F and fieldPoint(F.start[1], F.start[2]) or fieldPoint(M.G.W / 2, M.G.H / 2)
         if p then
@@ -175,18 +197,36 @@ net.Receive("sk_mode", function(_, ply)
     ply.SKMode = want
     ply.SKWalkAt = (fx > 0 or fy > 0) and {fx, fy} or nil
     SK.PlaceCommander(ply)
+    if want == "walk" and inMatch() and SK.FactionOf(ply) then SK.Notice(ply, "n_onfoot") end
 end)
 
--- The staff can move a commander like anyone else (goto, bring, jail, a teleport from any admin mod):
--- whoever is taken away from their table stands on the ground at the place they were taken to.
+-- The staff can move a commander like anyone else (goto, bring, jail, a teleport from any admin mod): whoever
+-- they put next to somebody standing on the field, or hold, stands there on foot. Anything else that moves the
+-- hidden body (the map, a spawn point, another addon) is no reason to take the view from above away: the body
+-- simply stays hidden, and follows the camera again a moment later.
+local function takenAway(p)
+    if SK.Held(p) then return true end
+    if CurTime() - (p.SKSpawnAt or -9) < 3 then return false end
+    for _, q in ipairs(player.GetAll()) do
+        if q ~= p and q:Alive() and not q:GetNoDraw() and q:GetPos():DistToSqr(p:GetPos()) < 260 * 260 then return true end
+    end
+    return false
+end
+
 timer.Create("Stockade_Bodies", 0.3, 0, function()
     if not inMatch() then return end
     for _, p in ipairs(player.GetHumans()) do
         if p:Alive() and p.SKMode ~= "walk" and p.SKHome and p:GetObserverMode() == OBS_MODE_NONE and not p:InVehicle() then
-            if p:GetPos():DistToSqr(p.SKHome) > 170 * 170 then
+            local away = p:GetPos():DistToSqr(p.SKHome) > 170 * 170
+            if away and takenAway(p) then
                 p.SKMode = "walk"
                 SK.PlaceCommander(p, true)
                 SK.Notice(p, "n_moved")
+            elseif away then
+                p.SKHome = p:GetPos()
+                p:SetMoveType(MOVETYPE_NOCLIP)
+                p:SetLocalVelocity(Vector(0, 0, 0))
+                show(p, false)
             elseif p:GetMoveType() ~= MOVETYPE_NOCLIP or not p:GetNoDraw() then
                 p:SetMoveType(MOVETYPE_NOCLIP)
                 show(p, false)

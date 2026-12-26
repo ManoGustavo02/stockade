@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.4.1
+
+### English
+
+- Fixed being dropped into the on-foot view with no mouse pointer, stuck there instead of seeing the field from above. This happened when the map or another addon moved your character.
+- Other addons with their own camera, like third person ones, no longer take over the view from above.
+- Fixed the mouse pointer staying hidden after turning the camera with the right button and switching windows.
+- On foot, Backspace now also takes you back to the view from above, for keyboards where F2 is hard to reach.
+- New crosshair on foot. It turns gold over your own people, blue over allies and red over enemies.
+- A message now explains how it works on foot: you give the orders and your soldiers do the fighting.
+- Nobody can carry weapons or items in Stockade anymore, even if another addon hands them out.
+
+### Português
+
+- Corrigido o jogador que caía sozinho no modo a pé, sem o mouse, e ficava preso lá em vez de ver o campo de cima. Acontecia quando o mapa ou outro addon movia o personagem.
+- Outros addons com câmera própria, como os de terceira pessoa, não tomam mais o lugar da visão de cima.
+- Corrigido o mouse que continuava escondido depois de girar a câmera com o botão direito e trocar de janela.
+- A pé, a tecla Backspace também volta para a visão de cima, para teclados em que o F2 é difícil de usar.
+- Mira nova no modo a pé. Fica dourada na sua gente, azul nos aliados e vermelha nos inimigos.
+- Uma mensagem agora explica como funciona a pé: você dá as ordens e os seus soldados lutam.
+- Ninguém mais carrega armas ou itens no Stockade, mesmo que outro addon tente dar.
+
 ## 1.4.0
 
 ### English

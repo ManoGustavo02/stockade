@@ -2,6 +2,7 @@
 SK = SK or {}
 SK.Lang = SK.Lang or {}
 SK.Lang.tr = {
+    n_onfoot = "Yayayken emirleri sen verirsin, askerlerin savaşır. F2 veya Backspace yukarıdan görünüme döner.",
     r_wood = "Odun",
     r_stone = "Taş",
     r_iron = "Demir",

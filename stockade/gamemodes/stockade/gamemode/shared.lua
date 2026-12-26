@@ -6,7 +6,7 @@ GM.Website = ""
 GM.TeamBased = false
 
 SK = SK or {}
-SK.Version = "1.4.0"
+SK.Version = "1.4.1"
 
 SK.Files = {
     shared = {"core/sh_defs.lua", "core/sh_grid.lua", "core/sh_works.lua", "core/sh_match.lua", "core/sh_terrain.lua", "sh_lang.lua",

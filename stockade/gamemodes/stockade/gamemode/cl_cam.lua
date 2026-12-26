@@ -289,6 +289,25 @@ function Cam.Drag(dx, dy)
     Cam.y = Cam.y - (ry * dx - fy * dy) * k
 end
 
+-- Another addon with a camera of its own (third person, a body in first person, a swaying head) may be asked
+-- before us, and then the field would never be seen from above: while our camera works, theirs keep quiet.
+local quiet = {}
+local function hush()
+    for id, fn in pairs(hook.GetTable().CalcView or {}) do
+        if id ~= "Stockade_Cam" and id ~= "Stockade_Walk" and quiet[id] ~= fn then
+            local own = fn
+            local function polite(...)
+                if Cam.Active() then return end
+                return own(...)
+            end
+            quiet[id] = polite
+            hook.Add("CalcView", id, polite)
+        end
+    end
+end
+hook.Add("StockadeMode", "Stockade_Cam", hush)
+timer.Create("Stockade_Cam", 2, 0, function() if Cam.Active() then hush() end end)
+
 hook.Add("CalcView", "Stockade_Cam", function(ply, pos, ang, fov)
     if not Cam.Active() then Cam.view = nil return end
     local origin, a = Cam.View()

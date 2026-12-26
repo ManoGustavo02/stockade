@@ -2,6 +2,7 @@
 SK = SK or {}
 SK.Lang = SK.Lang or {}
 SK.Lang.fr = {
+    n_onfoot = "À pied, tu donnes les ordres et tes soldats se battent. F2 ou Retour arrière ramène à la vue d'en haut.",
     r_wood = "Bois",
     r_stone = "Pierre",
     r_iron = "Fer",

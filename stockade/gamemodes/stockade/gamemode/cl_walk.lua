@@ -301,6 +301,17 @@ hook.Add("PlayerBindPress", "Stockade_Walk", function(ply, bind, down)
     end
 end)
 
+-- many laptops keep F2 for themselves: Backspace leads back to the view from above as well
+local backDown = false
+hook.Add("Think", "Stockade_WalkBack", function()
+    local down = input.IsKeyDown(KEY_BACKSPACE)
+    local was = backDown
+    backDown = down
+    if not down or was or not WK.Active() then return end
+    if vgui.GetKeyboardFocus() ~= nil or gui.IsGameUIVisible() or SK.Input.chatOpen or UI.AnyOpen() then return end
+    SK.SetMode("command")
+end)
+
 -- soldiers told to follow are sent after you as you move, a little behind your back
 hook.Add("Think", "Stockade_WalkFollow", function()
     if not WK.follow then return end
@@ -396,17 +407,31 @@ local function drawStores()
     end
 end
 
-local function drawCrosshair(hasTarget)
-    local cx, cy = ScrW() / 2, ScrH() / 2
-    local r = hasTarget and S(5) or S(2)
-    surface.SetDrawColor(0, 0, 0, 160)
-    surface.DrawRect(cx - r - 1, cy - r - 1, r * 2 + 2, r * 2 + 2)
-    surface.SetDrawColor(hasTarget and UI.GOLD or Color(240, 232, 214))
-    if hasTarget then
-        surface.DrawOutlinedRect(cx - r, cy - r, r * 2, r * 2, 1)
-    else
-        surface.DrawRect(cx - r, cy - r, r * 2, r * 2)
+-- four short strokes around a dot, edged in black so they show on snow and at night alike. They draw together
+-- over something that can be aimed at: gold for what is ours, blue for an ally, red for an enemy.
+local AIM, AIM_ALLY, AIM_FOE, AIM_EDGE = Color(246, 238, 220), Color(130, 190, 245), Color(240, 84, 66), Color(0, 0, 0, 170)
+local aimGap = 1
+local function drawCrosshair(tg)
+    local cx, cy = floor(ScrW() / 2), floor(ScrH() / 2)
+    local col = AIM
+    if tg then
+        local f = tg.kind ~= "n" and tg.e.f
+        col = (not f or f == C.myF) and UI.GOLD or (SK.Allied(f) and AIM_ALLY or AIM_FOE)
     end
+    aimGap = Lerp(min(1, FrameTime() * 12), aimGap, tg and 0 or 1)
+    local th = max(2, floor(S(2)))
+    local h, len, gap = floor(th / 2), S(8), floor(S(4) + S(4) * aimGap)
+    local function bar(x, y, w, t)
+        surface.SetDrawColor(AIM_EDGE)
+        surface.DrawRect(x - 1, y - 1, w + 2, t + 2)
+        surface.SetDrawColor(col)
+        surface.DrawRect(x, y, w, t)
+    end
+    bar(cx - h, cy - h, th, th)
+    bar(cx - h - gap - len, cy - h, len, th)
+    bar(cx - h + th + gap, cy - h, len, th)
+    bar(cx - h, cy - h - gap - len, th, len)
+    bar(cx - h, cy - h + th + gap, th, len)
 end
 
 local ANIM_STATE = {[0] = "s_idle", "s_moving", "s_fighting", "s_working", "s_working", "s_building", "s_working", "s_working"}
@@ -459,7 +484,7 @@ local function drawKeys()
             keys[#keys + 1] = {key("+reload"), T("wk_k_dismiss")}
         end
     end
-    keys[#keys + 1] = {"F2", T("wk_k_table")}
+    keys[#keys + 1] = {"F2 / Backspace", T("wk_k_table")}
     local fk, ft = SK.F(15, "B"), SK.F(17)
     local w = S(26)
     for _, k in ipairs(keys) do
@@ -498,7 +523,7 @@ function WK.Paint()
     end
     drawCompass()
     drawStores()
-    drawCrosshair(cached ~= nil)
+    drawCrosshair(cached)
     if cached then drawTargetCard(cached) end
     drawKeys()
 end

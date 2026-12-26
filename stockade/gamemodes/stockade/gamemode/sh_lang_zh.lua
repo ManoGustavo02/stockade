@@ -2,6 +2,7 @@
 SK = SK or {}
 SK.Lang = SK.Lang or {}
 SK.Lang.zh = {
+    n_onfoot = "步行时由你下令，士兵负责战斗。按 F2 或退格键返回俯视视角。",
     r_wood = "木材",
     r_stone = "石料",
     r_iron = "铁",

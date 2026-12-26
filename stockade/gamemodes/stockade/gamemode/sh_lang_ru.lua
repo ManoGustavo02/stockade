@@ -2,6 +2,7 @@
 SK = SK or {}
 SK.Lang = SK.Lang or {}
 SK.Lang.ru = {
+    n_onfoot = "Пешком вы отдаёте приказы, а сражаются ваши солдаты. F2 или Backspace возвращает вид сверху.",
     r_wood = "Дерево",
     r_stone = "Камень",
     r_iron = "Железо",
